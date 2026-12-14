@@ -294,6 +294,27 @@ const pl: Messages = {
     drill: 'Instruktor musztry',
   },
   coachStyles: { friendly: 'Życzliwy trener', drill: 'Instruktor musztry' },
+  heartRate: {
+    title: 'Tętno',
+    connect: 'Połącz pas na klatkę',
+    /** connection status when the strap has no name */
+    device: 'pas na klatkę',
+    tip: 'Opcjonalnie: dowolny pas Bluetooth na klatkę piersiową ze standardowym sygnałem tętna (np. Polar H10, Garmin HRM). Trening działa także bez niego.',
+    maxHr: 'Tętno maksymalne',
+    birthYear: 'Rok urodzenia',
+    maxEstimated: (n: number) => `Szacowane maksimum: ${n} bpm (208 − 0,7 × wiek)`,
+    maxSet: (n: number) => `Strefy na podstawie ${n} bpm`,
+    noMax: 'Podaj rok urodzenia lub tętno maksymalne, aby zobaczyć strefy tętna.',
+    bpm: 'bpm',
+    avg: 'Śr. tętno',
+    max: 'Najwyższe tętno',
+    history: 'Tętno śr. / maks.',
+    /** short zone label in the workout display */
+    zone: (n: number) => `S${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Bardzo lekko', 'Lekko', 'Umiarkowanie', 'Ciężko', 'Maksymalnie'],
+    lost: 'Pas rozłączony – łączenie ponownie …',
+  },
   coach,
 };
 

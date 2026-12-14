@@ -288,6 +288,27 @@ const pt: Messages = {
     drill: 'Instrutor militar',
   },
   coachStyles: { friendly: 'Treinador gentil', drill: 'Instrutor militar' },
+  heartRate: {
+    title: 'Frequência cardíaca',
+    connect: 'Ligar cinta cardíaca',
+    /** connection status when the strap has no name */
+    device: 'cinta cardíaca',
+    tip: 'Opcional: qualquer cinta cardíaca Bluetooth com o sinal padrão de frequência cardíaca (p. ex. Polar H10, Garmin HRM). O treino também funciona sem ela.',
+    maxHr: 'Frequência cardíaca máx.',
+    birthYear: 'Ano de nascimento',
+    maxEstimated: (n: number) => `Máximo estimado: ${n} bpm (208 − 0,7 × idade)`,
+    maxSet: (n: number) => `Zonas com base em ${n} bpm`,
+    noMax: 'Indica o teu ano de nascimento ou a frequência cardíaca máxima para ver as zonas.',
+    bpm: 'bpm',
+    avg: 'FC média',
+    max: 'FC mais alta',
+    history: 'FC média / máx.',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Muito leve', 'Leve', 'Moderada', 'Intensa', 'Máxima'],
+    lost: 'Cinta cardíaca desligada – a ligar de novo …',
+  },
   coach,
 };
 

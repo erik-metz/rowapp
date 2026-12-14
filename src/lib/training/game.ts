@@ -17,6 +17,8 @@ import { computeZone, type PowerZone, type RateZone } from './zones';
 export interface StrokeLogEntry {
   t: number; p: number; spm: number; q: number | null; inZone: boolean; dr: number; rc: number;
   seg: Segment['kind']; c: number[] | null; is: IssueKey[] | null;
+  /** heart rate (bpm) at the stroke, null without a strap */
+  hr: number | null;
 }
 export interface SegStat { strokes: number; inZone: number; pSum: number; spmSum: number; powerOk: number }
 export interface TestState { lowFor: number; lowStart: number | null; warned: number; result: TestResult | null }
@@ -50,6 +52,8 @@ export interface GameDeps {
   onStart(): void;
   /** workout ends: stop metronome/keep-awake, show the result */
   onFinish(aborted: boolean): void;
+  /** current heart rate in bpm, null if none (no strap or no recent reading) */
+  hr?: () => number | null;
   now?: () => number;
 }
 
@@ -209,7 +213,8 @@ export class Game {
     st.strokes++; st.pSum += dev.power; st.spmSum += dev.spm; if (inZone) st.inZone++; if (pz === 'ok') st.powerOk++;
     s.strokeLog.push({ t: s.elapsed, p: dev.power, spm: dev.spm, q: fresh ? q : null, inZone, dr: dev.drive, rc: dev.recovery,
       seg: s.plan!.segs[Math.max(0, s.segIdx)].kind,
-      c: fresh ? resample(a!.raw, 24).map((v) => Math.round(v)) : null, is: fresh ? a!.issues : null });
+      c: fresh ? resample(a!.raw, 24).map((v) => Math.round(v)) : null, is: fresh ? a!.issues : null,
+      hr: this.d.hr?.() ?? null });
     if (fresh && (!s.bestCurve || a!.score > s.bestCurve.score)) s.bestCurve = a!;
     // estimate the stroke length from the energy per stroke (for the fixed target curve)
     if (fresh && dev.power > 5 && dev.spm > 8) {
