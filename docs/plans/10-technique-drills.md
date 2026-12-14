@@ -1,7 +1,7 @@
 # Plan 10 – Technique drills during training
 
 Status: **proposal, not implemented** (added 2026-12-14, open questions decided the same day). Depends on the i18n work (all drill texts in every UI language).
-Shares its engine with Plan 7 (technique warm-up/cooldown), uses Plan 8 thresholds, Plan 5 for display, Plan 9 for the
+Shares its engine with [Plan 7](07-warmup-cooldown-drills.md) (technique warm-up/cooldown), uses [Plan 8](08-coach-technique-calibration.md) thresholds, [Plan 5](05-ui-redesign.md) for display, [Plan 9](09-coach-boat-opponent.md) for the
 coach boat's behaviour during a drill.
 
 ## Idea
@@ -286,10 +286,10 @@ interface Drill {
 
 ## Follow-ups in other plans
 
-- Plan 2: add the experience step and the device profile (rower type, straps, force curves) to the profile wizard.
-- Plan 4: `Workout.techniqueSetting` and `Workout.drills` (JSON: id, start, duration, result).
-- Plan 5: drill card (name, one sentence, strokes left) and the zone label “Technique”.
-- Plan 7: build-up warm-up/cooldown implemented as drill sequences from this catalog.
+- [Plan 2](02-accounts-profile-strava.md): add the experience step and the device profile (rower type, straps, force curves) to the profile wizard.
+- [Plan 4](04-database-workout-history.md): `Workout.techniqueSetting` and `Workout.drills` (JSON: id, start, duration, result).
+- [Plan 5](05-ui-redesign.md): drill card (name, one sentence, strokes left) and the zone label “Technique”.
+- [Plan 7](07-warmup-cooldown-drills.md): build-up warm-up/cooldown implemented as drill sequences from this catalog.
 
 ## Sources for the drill list
 

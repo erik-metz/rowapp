@@ -19,6 +19,8 @@
 | Sustained power, last step test | training plans (today `settings.ref`) |
 | Coach style, voice, rate, metronome | today in `settings` |
 | Device | ESP32 name + calibration values (inertia, drag, radius) – for comparing several devices later |
+| Device profile | rower type (water/air/magnetic/other), adjustable straps, sends force curves – filters technique drills ([Plan 10](10-technique-drills.md)) |
+| Rowing experience | new / some / experienced / competitive – sets technique defaults (frequency, level, jargon), see [Plan 10](10-technique-drills.md) |
 
 ## Strava
 
@@ -36,7 +38,7 @@
 ## Steps
 
 1. Prisma schema: `User`, `Account`, `Session` (managed by Neon Auth), `Profile`.
-2. Sign-in page + profile wizard (3 steps: name → body data → offer a step test).
+2. Sign-in page + profile wizard (4 steps: name → body data → rowing experience and device → offer a step test).
 3. Move settings from localStorage into the profile (one-time migration).
 4. Connect/disconnect Strava in the settings; upload route + TCX generator with tests.
 5. Privacy: a "My data" page with export (JSON) and account deletion.
