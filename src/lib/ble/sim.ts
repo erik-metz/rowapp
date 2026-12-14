@@ -1,4 +1,4 @@
-/** Simulation zum Testen ohne Gerät. Verhalten unverändert aus prototype/app.js. */
+/** Simulation for testing without a device. Behaviour unchanged from prototype/app.js. */
 import { clamp, now, speedFromPower } from '../format';
 import { simCurve } from '../analysis/curve';
 import { conn } from './conn';
@@ -9,20 +9,21 @@ export interface SimTarget { active(): boolean; target(): { watt: number; spm: n
 export const sim = {
   level: 1.0, running: false, dist: 0, strokes: 0, timer: null as ReturnType<typeof setInterval> | null, nextStroke: 0, lastT: 0, curP: 0,
   game: { active: () => false, target: () => ({ watt: 60, spm: 20 }) } as SimTarget,
-  /** Kraftkurve weiterreichen (forcesIn) */
+  /** pass on the force curve (forcesIn) */
   onForces: (_f: number[]) => {},
   onLevel: () => {},
   start() {
     dev.source = 'sim'; dev.connected = true; this.running = true;
     this.lastT = now(); this.nextStroke = now() + 1500;
-    conn.set('Simulation aktiv', true);
+    conn.set('sim', true);
     if (this.timer) clearInterval(this.timer);
     this.timer = setInterval(() => this.step(), 100);
     this.onLevel();
   },
   up() { this.level = Math.min(1.6, this.level + 0.1); this.onLevel(); },
   down() { this.level = Math.max(0.4, this.level - 0.1); this.onLevel(); },
-  levelText() { return Math.round(this.level * 100) + ' % vom Ziel'; },
+  /** simulated effort in % of the target */
+  levelPct() { return Math.round(this.level * 100); },
   step() {
     const t = now(), dt = (t - this.lastT) / 1000; this.lastT = t;
     const active = this.game.active();

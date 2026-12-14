@@ -1,8 +1,9 @@
 "use client";
-/** Die ganze App im Browser: Startseite ↔ Training ↔ Ergebnis, wie die drei Abschnitte im Prototyp.
- *  Bluetooth, Trainingslogik und Ton laufen nur hier im Client. */
-import { useEffect, useSyncExternalStore } from "react";
-import { METRO_MODES, type MetroMode } from "@/lib/audio/metronome";
+/** The whole app in the browser: start page ↔ workout ↔ result, like the three sections of the prototype.
+ *  Bluetooth, training logic and sound only run here in the client. */
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { METRO_MODES } from "@/lib/audio/metronome";
+import { detectLocale, i18n } from "@/lib/i18n";
 import { ensureSettings, saveSettings, settings } from "@/lib/training/settings";
 import { appState, awake, dev, game, metro, sim, voice, wire } from "@/lib/session";
 import { frameHooks, uiPrefs } from "@/lib/uiPrefs";
@@ -13,7 +14,7 @@ import ResultScreen from "./ResultScreen";
 const subscribeNoop = () => () => {};
 
 export default function RowApp() {
-  // Erst im Browser rendern: Einstellungen und Historie liegen in localStorage.
+  // Render in the browser only: settings and history live in localStorage.
   const isClient = useSyncExternalStore(subscribeNoop, () => true, () => false);
   if (!isClient) return null;
   return <ClientApp />;
@@ -23,19 +24,23 @@ function ClientApp() {
   ensureSettings();
   wire();
   const app = useSyncExternalStore(appState.subscribe, appState.get, appState.get);
+  // language: the user's choice, otherwise the browser language; wait until its dictionary is loaded
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    // Beim ersten Klick/Tastendruck den Audio-Kontext starten (Browser verlangen das).
+    i18n.set(settings.lang ?? detectLocale(navigator.languages)).finally(() => setReady(true));
+    // Start the audio context on the first click/key press (browsers require that).
     const unlock = () => voice.unlock();
     ["pointerdown", "keydown"].forEach((ev) => document.addEventListener(ev, unlock, { capture: true }));
     const onVis = () => awake.onVisibility();
     document.addEventListener("visibilitychange", onVis);
     const onKey = (e: KeyboardEvent) => {
       if ((e.key === "m" || e.key === "M") && game.s.active) {
-        const order = Object.keys(METRO_MODES) as MetroMode[], next = order[(order.indexOf(metro.mode) + 1) % order.length];
+        const next = METRO_MODES[(METRO_MODES.indexOf(metro.mode) + 1) % METRO_MODES.length];
         settings.metro = next; saveSettings();
         metro.init(next).then(() => metro.start());
-        game.banner("Metronom: " + METRO_MODES[next]);
+        const m = i18n.get().m;
+        game.banner(m.game.metronome(m.metro.modes[next]));
         return;
       }
       if (dev.source !== "sim") return;
@@ -44,7 +49,7 @@ function ClientApp() {
       if (e.key === "ArrowDown") sim.down();
     };
     window.addEventListener("keydown", onKey);
-    // Spielschleife: läuft immer, rechnet nur während eines Trainings
+    // game loop: always running, computes only during a workout
     let raf = 0;
     const loop = () => {
       if (game.s.active) {
@@ -62,6 +67,7 @@ function ClientApp() {
     };
   }, []);
 
+  if (!ready) return null;
   if (app.view === "game" && game.s.plan) return <TrainingScreen key={app.run} />;
   if (app.view === "result" && app.result) return <ResultScreen result={app.result} onAgain={() => appState.set({ view: "setup" })} />;
   return <SetupScreen />;

@@ -1,24 +1,30 @@
-/** Trainingsplan: Abschnitte, Zielwatt, Coach-Strecke. Verhalten unverändert aus prototype/app.js. */
-import { clamp, fmtDist, speedFromPower } from '../format';
+/** Training plan: segments, target watts, coach distance. Behaviour unchanged from prototype/app.js;
+ *  segments carry a language-neutral name (`name`, `part`/`parts`, `n`), the text comes from `segLabel`. */
+import { clamp, speedFromPower } from '../format';
 
 export type Intensity = 'easy' | 'mod' | 'hard';
 export type Mode = 'time' | 'dist' | 'test';
 export type SegKind = 'warm' | 'base' | 'sprint' | 'work' | 'rest' | 'cool' | 'step';
+/** Display name of a segment: the kind, or `build` for the short progressions in the easy plan (kind `sprint`). */
+export type SegName = SegKind | 'build';
 
 export interface Segment {
   kind: SegKind;
-  label: string;
+  name: SegName;
+  /** numbering within the plan, e.g. warm-up 2 of 3, sprint 1 of 4 */
+  part?: number;
+  parts?: number;
   dur: number;
-  /** Anteil der Dauerleistung */
+  /** fraction of the steady power */
   pf: number;
   spm: number;
   start: number;
-  /** nur Stufentest: Nummer der Stufe */
+  /** fitness test only: step number */
   n?: number;
   watt: number;
-  /** Coach-Geschwindigkeit m/s */
+  /** coach speed m/s */
   v: number;
-  /** Coach-Strecke beim Abschnittsbeginn */
+  /** coach distance at the start of the segment */
   d0: number;
 }
 
@@ -33,27 +39,26 @@ export interface Plan {
   test?: { start: number; inc: number };
 }
 
-type BlockDef = [SegKind, string, number, number, number];
+type BlockDef = [SegKind, SegName, number, number, number];
 interface IntensityDef {
-  name: string;
   warm: [number, number][];
   cool: [number, number][];
   block: BlockDef[];
-  fill: [SegKind, string, number, number];
+  fill: [SegKind, SegName, number, number];
   blockLen: number;
 }
 
 export const INTENSITY: Record<Intensity, IntensityDef> = {
-  easy: { name: 'Gemütlich', warm: [[0.5, 18], [0.6, 19], [0.65, 19]], cool: [[0.6, 19], [0.45, 18]],
-    block: [['base', 'Dauerzug', 280, 0.75, 20], ['sprint', 'Steigerung', 20, 1.0, 24]], fill: ['base', 'Dauerzug', 0.75, 20], blockLen: 300 },
-  mod: { name: 'Moderat', warm: [[0.55, 18], [0.65, 20], [0.75, 21]], cool: [[0.6, 20], [0.45, 18]],
-    block: [['base', 'Dauerzug', 210, 0.95, 22], ['sprint', 'Sprint', 30, 1.35, 27]], fill: ['base', 'Dauerzug', 0.95, 22], blockLen: 240 },
-  hard: { name: 'Auf Zug', warm: [[0.6, 18], [0.7, 20], [0.85, 22]], cool: [[0.65, 20], [0.45, 18]],
-    block: [['work', 'Belastung', 180, 1.15, 25], ['rest', 'Erholung', 60, 0.65, 20], ['sprint', 'Sprint', 30, 1.7, 30], ['rest', 'Erholung', 90, 0.65, 20]],
-    fill: ['base', 'Dauerzug', 0.9, 23], blockLen: 360 },
+  easy: { warm: [[0.5, 18], [0.6, 19], [0.65, 19]], cool: [[0.6, 19], [0.45, 18]],
+    block: [['base', 'base', 280, 0.75, 20], ['sprint', 'build', 20, 1.0, 24]], fill: ['base', 'base', 0.75, 20], blockLen: 300 },
+  mod: { warm: [[0.55, 18], [0.65, 20], [0.75, 21]], cool: [[0.6, 20], [0.45, 18]],
+    block: [['base', 'base', 210, 0.95, 22], ['sprint', 'sprint', 30, 1.35, 27]], fill: ['base', 'base', 0.95, 22], blockLen: 240 },
+  hard: { warm: [[0.6, 18], [0.7, 20], [0.85, 22]], cool: [[0.65, 20], [0.45, 18]],
+    block: [['work', 'work', 180, 1.15, 25], ['rest', 'rest', 60, 0.65, 20], ['sprint', 'sprint', 30, 1.7, 30], ['rest', 'rest', 90, 0.65, 20]],
+    fill: ['base', 'base', 0.9, 23], blockLen: 360 },
 };
 
-/** Abschnitte ohne Zielwatt (die kommen in finalizePlan dazu). */
+/** Segments without target watts (finalizePlan adds them). */
 export function buildPlan(totalSec: number, intensity: Intensity): Plan {
   const cfg = INTENSITY[intensity];
   const S = Math.max(180, Math.round(totalSec));
@@ -61,36 +66,36 @@ export function buildPlan(totalSec: number, intensity: Intensity): Plan {
   let cool = clamp(Math.round((S * 0.1) / 30) * 30, 120, 300);
   if (S < 900) { warm = Math.round(S * 0.2); cool = Math.round(S * 0.15); }
   const segs: Segment[] = [];
-  const add = (kind: SegKind, label: string, dur: number, pf: number, spm: number) => {
-    if (dur > 0.5) segs.push({ kind, label, dur, pf, spm, start: 0, watt: 0, v: 0, d0: 0 });
+  const add = (kind: SegKind, name: SegName, dur: number, pf: number, spm: number, part?: number, parts?: number) => {
+    if (dur > 0.5) segs.push({ kind, name, ...(part ? { part, parts } : {}), dur, pf, spm, start: 0, watt: 0, v: 0, d0: 0 });
   };
 
-  cfg.warm.forEach(([pf, spm], i) => add('warm', `Warm-up ${i + 1}/${cfg.warm.length}`, warm / cfg.warm.length, pf, spm));
+  cfg.warm.forEach(([pf, spm], i) => add('warm', 'warm', warm / cfg.warm.length, pf, spm, i + 1, cfg.warm.length));
   const main = S - warm - cool;
   const nBlocks = Math.floor(main / cfg.blockLen);
   const rest = main - nBlocks * cfg.blockLen;
   const [fk, fl, fpf, fspm] = cfg.fill;
   add(fk, fl, rest, fpf, fspm);
   for (let b = 0; b < nBlocks; b++) cfg.block.forEach(([k, l, d, pf, spm]) => add(k, l, d, pf, spm));
-  cfg.cool.forEach(([pf, spm], i) => add('cool', `Cooldown ${i + 1}/${cfg.cool.length}`, cool / cfg.cool.length, pf, spm));
+  cfg.cool.forEach(([pf, spm], i) => add('cool', 'cool', cool / cfg.cool.length, pf, spm, i + 1, cfg.cool.length));
 
-  // gleiche Nachbarn zusammenfassen
+  // merge equal neighbours
   const merged: Segment[] = [];
   for (const s of segs) {
     const last = merged[merged.length - 1];
-    if (last && last.kind === s.kind && last.pf === s.pf && last.spm === s.spm && last.label === s.label) last.dur += s.dur;
+    if (last && last.kind === s.kind && last.pf === s.pf && last.spm === s.spm && last.name === s.name && last.part === s.part) last.dur += s.dur;
     else merged.push({ ...s });
   }
   const nSprint = merged.filter((s) => s.kind === 'sprint').length;
   let t = 0, k = 0;
   for (const s of merged) {
     s.start = t; t += s.dur;
-    if (s.kind === 'sprint') s.label = `${s.label} ${++k}/${nSprint}`;
+    if (s.kind === 'sprint') { s.part = ++k; s.parts = nSprint; }
   }
   return { segs: merged, total: t, intensity, warm, cool, nSprint, coachTotal: 0 };
 }
 
-/** Plan mit Zielwatt versehen und Coach-Strecke berechnen. */
+/** Add target watts to the plan and compute the coach distance. */
 export function finalizePlan(plan: Plan, ref: number): Plan {
   let d = 0;
   for (const s of plan.segs) {
@@ -102,7 +107,7 @@ export function finalizePlan(plan: Plan, ref: number): Plan {
   return plan;
 }
 
-/** Stufentest: 5 min Warm-up, dann jede Minute mehr Watt, bis die Stufe nicht mehr gehalten wird. */
+/** Fitness test: 5 min warm-up, then more watts every minute until the step can no longer be held. */
 export function testSteps(ref: number) {
   return { start: Math.max(20, Math.round((ref * 0.55) / 5) * 5), inc: Math.max(5, Math.round((ref * 0.15) / 5) * 5) };
 }
@@ -112,10 +117,10 @@ export function makeTestPlan(ref: number): Plan {
   const segs: Segment[] = [];
   const seg = (s: Omit<Segment, 'start' | 'watt' | 'v' | 'd0'>): Segment => ({ ...s, start: 0, watt: 0, v: 0, d0: 0 });
   ([[0.4, 18, 120], [0.5, 19, 90], [0.6, 20, 90]] as const).forEach(([pf, spm, dur], i) =>
-    segs.push(seg({ kind: 'warm', label: `Warm-up ${i + 1}/3`, dur, pf, spm })));
+    segs.push(seg({ kind: 'warm', name: 'warm', part: i + 1, parts: 3, dur, pf, spm })));
   for (let k = 0; k < 30; k++) {
     const watt = start + k * inc;
-    segs.push(seg({ kind: 'step', label: `Stufe ${k + 1}`, n: k + 1, dur: 60, pf: watt / ref, spm: Math.min(34, 20 + k) }));
+    segs.push(seg({ kind: 'step', name: 'step', n: k + 1, dur: 60, pf: watt / ref, spm: Math.min(34, 20 + k) }));
   }
   let t = 0;
   for (const x of segs) { x.start = t; t += x.dur; }
@@ -125,14 +130,14 @@ export function makeTestPlan(ref: number): Plan {
 export function makePlan(mode: Mode, amount: number, intensity: Intensity, ref: number): Plan {
   if (mode === 'test') return makeTestPlan(ref);
   if (mode === 'time') return finalizePlan(buildPlan(amount * 60, intensity), ref);
-  // Strecke: Gesamtzeit so wählen, dass das Coach-Boot genau die Strecke fährt
+  // distance: choose the total time so that the coach boat covers exactly the distance
   let S = amount / speedFromPower(ref * 0.9), plan: Plan;
   for (let i = 0; i < 4; i++) {
     plan = finalizePlan(buildPlan(S, intensity), ref);
     S = S * (amount / plan.coachTotal);
   }
   plan = finalizePlan(buildPlan(S, intensity), ref);
-  // Restfehler auf den letzten Abschnitt verteilen
+  // put the remaining error into the last segment
   const last = plan.segs[plan.segs.length - 1];
   last.dur = Math.max(10, last.dur + (amount - plan.coachTotal) / last.v);
   plan.total = last.start + last.dur;
@@ -154,7 +159,5 @@ export const segAt = (plan: Plan, t: number) => {
 };
 
 export const AMOUNTS: Record<'time' | 'dist', number[]> = { time: [15, 20, 30, 45, 60], dist: [1000, 2000, 5000, 10000] };
-export const planLabel = (mode: Mode, amount: number, int: Intensity) =>
-  mode === 'test' ? 'Leistungstest' : `${mode === 'time' ? amount + ' min' : fmtDist(amount)} · ${INTENSITY[int].name}`;
-/** Schlüssel für Bestleistungen/Geisterboot, wie im Prototyp. */
+/** Key for personal bests / the ghost boat, as in the prototype (also stored in the history). */
 export const planKey = (mode: Mode, amount: number, int: Intensity) => (mode === 'test' ? 'test' : `${mode}|${amount}|${int}`);

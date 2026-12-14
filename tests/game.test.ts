@@ -5,27 +5,31 @@ import { forces, forcesIn } from "@/lib/analysis/forces";
 import { simCurve } from "@/lib/analysis/curve";
 import { speedFromPower } from "@/lib/format";
 import { summarize } from "@/lib/training/result";
+import { makeFmt } from "@/lib/format";
+import de from "@/lib/i18n/locales/de";
+import en from "@/lib/i18n/locales/en";
+import type { Messages } from "@/lib/i18n";
 import { rng } from "./prototype";
 
-/** Smoke-Test: ein ganzes simuliertes Training durch die Spiellogik (ohne Browser). */
-describe("Spielablauf (Simulation)", () => {
+/** Smoke test: a whole simulated workout through the game logic (without a browser). */
+describe("Game flow (simulation)", () => {
   let clock = 0;
   beforeEach(() => { vi.useFakeTimers(); vi.spyOn(performance, "now").mockImplementation(() => clock); });
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-  function run(mode: "time" | "test", amount: number, level: (t: number) => number) {
+  function run(mode: "time" | "test", amount: number, level: (t: number) => number, m: Messages = de) {
     const said: string[] = [];
     let finished: boolean | null = null;
     const game = new Game({
       dev, forces,
       voice: { on: true, say: (t) => said.push(t), hint: (t) => { said.push(t); return true; }, prefetch: () => {} },
-      bestRun: () => null, style: () => "nett",
+      bestRun: () => null, style: () => "friendly", messages: () => m,
       onStart: () => {}, onFinish: (aborted) => { finished = aborted; },
     });
     deviceHooks.onStroke = () => game.onStroke();
     forces.onCurve = (a) => game.onCurve(a, forces.analyses);
     Object.assign(dev, { source: "sim", connected: true, distance: 0, strokes: 0, lastActivity: 0, lastDistAt: 0, power: 0, spm: 0 });
-    game.start({ mode, amount, intensity: "mod", ref: 40, best: false, voice: true, coachStyle: "nett" });
+    game.start({ mode, amount, intensity: "mod", ref: 40, best: false, voice: true, coachStyle: "friendly" });
     const r = rng(3);
     let dist = 0, strokes = 0, next = 1000;
     for (clock = 0; clock < 40 * 60 * 1000 && finished === null; clock += 50) {
@@ -45,7 +49,7 @@ describe("Spielablauf (Simulation)", () => {
     return { game, said, finished };
   }
 
-  it("Zeit-Training: startet mit dem ersten Zug, sagt Abschnitte an, endet planmäßig", () => {
+  it("timed workout: starts with the first stroke, announces segments, ends as planned", () => {
     const { game, said, finished } = run("time", 5, () => 1);
     expect(finished).toBe(false);
     const s = game.s;
@@ -56,18 +60,29 @@ describe("Spielablauf (Simulation)", () => {
     expect(said).toContain("Los gehts. Warm-up.");
     expect(said.some((t) => t.startsWith("Cooldown."))).toBe(true);
     expect(said.at(-1)).toBe("Geschafft! Super Training.");
-    const res = summarize(s, forces.analyses, false, 40);
+    const res = summarize(s, forces.analyses, false, 40, de, makeFmt("de-DE"));
     expect(res.title).toBe("Geschafft!");
     expect(res.rows.length).toBeGreaterThan(2);
+    expect(res.rows[0].label).toBe("Warm-up 1/3");
   });
 
-  it("Stufentest: endet, wenn die Stufe nicht mehr gehalten wird, und wertet aus", () => {
-    // hält bis 9 min Trainingszeit jede Stufe, danach nur noch 70 %
+  it("speaks and shows the active language", () => {
+    const { game, said } = run("time", 5, () => 1, en);
+    expect(said[0]).toBe("Workout ready. Your first stroke starts the clock.");
+    expect(said).toContain("Let's go. Warm-up.");
+    expect(said.at(-1)).toBe("Done! Great workout.");
+    const res = summarize(game.s, forces.analyses, false, 40, en, makeFmt("en-US"));
+    expect(res.title).toBe("Done!");
+    expect(res.cards.map(([l]) => l)).toContain("Avg stroke rate");
+  });
+
+  it("step test: ends when the step can no longer be held, and evaluates", () => {
+    // holds every step until 9 min workout time, then only 70 %
     const { game, finished } = run("test", 0, (t) => (t < 540 ? 1.02 : 0.7));
     expect(finished).toBe(false);
     const tr = game.s.test!.result!;
     expect(tr).not.toBeNull();
-    // Stufen ab 5:00 (ref 40 → 20 W, +5 W/min): 4 volle Stufen bis 9:00, MAP = 35 W + Anteil
+    // steps from 5:00 (ref 40 → 20 W, +5 W/min): 4 full steps until 9:00, MAP = 35 W + share
     expect(tr.done).toBe(4);
     expect(tr.map).toBeGreaterThanOrEqual(35);
     expect(tr.map).toBeLessThan(40);

@@ -1,4 +1,4 @@
-// Prisma-CLI-Konfiguration. Verbindungsdaten kommen aus .env.local (lokal) bzw. den Vercel-Umgebungsvariablen.
+// Prisma CLI configuration. Connection data comes from .env.local (locally) or the Vercel environment variables.
 import { config } from "dotenv";
 import { defineConfig } from "prisma/config";
 
@@ -8,6 +8,6 @@ config({ quiet: true });
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: { path: "prisma/migrations" },
-  // Migrationen über die direkte (nicht gepoolte) Verbindung
+  // migrations use the direct (unpooled) connection
   datasource: { url: process.env.DATABASE_URL_UNPOOLED ?? process.env.DATABASE_URL ?? "" },
 });

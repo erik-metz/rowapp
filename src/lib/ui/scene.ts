@@ -1,12 +1,13 @@
-/** Rennszene (2D-Canvas): eigenes Boot, Coach-Boot, Geisterboot der Bestleistung.
- *  Zeichnet nur – liest den Spielzustand, ändert ihn nicht. Unverändert aus prototype/app.js. */
+/** Race scene (2D canvas): own boat, coach boat, ghost boat of the personal best.
+ *  Only draws – reads the game state, never changes it. Unchanged from prototype/app.js apart from the language. */
 import { clamp, now } from '../format';
 import { coachDistAt, segAt } from '../training/plan';
 import { ghostDistAt } from '../training/history';
 import type { GameState } from '../training/game';
+import type { Messages } from '../i18n/locales/en';
 import type { CanvasView } from './canvas';
 
-/** Kamera der Szene (weicher Zoom) – Darstellungszustand, kein Spielzustand. */
+/** Camera of the scene (smooth zoom) – display state, not game state. */
 export interface SceneView extends CanvasView { ppm?: number; left?: number; lastT?: number }
 
 export function drawBoat(ctx: CanvasRenderingContext2D, x: number, y: number, ppm: number, color: string, ghost: boolean, phi: number, label?: string) {
@@ -14,7 +15,7 @@ export function drawBoat(ctx: CanvasRenderingContext2D, x: number, y: number, pp
   ctx.save();
   ctx.translate(x, y);
   ctx.globalAlpha = ghost ? 0.55 : 1;
-  // Ruder
+  // oars
   const drive = 0.36;
   const a = phi < drive ? -0.75 + (phi / drive) * 1.5 : 0.75 - ((phi - drive) / (1 - drive)) * 1.5;
   const inWater = phi < drive;
@@ -30,7 +31,7 @@ export function drawBoat(ctx: CanvasRenderingContext2D, x: number, y: number, pp
       ctx.beginPath(); ctx.arc(ex + ppm * 0.5, ey, ppm * 0.35, 0, Math.PI * 2); ctx.fill();
     }
   }
-  // Rumpf
+  // hull
   ctx.fillStyle = color;
   if (ghost) { ctx.setLineDash([6, 5]); ctx.strokeStyle = color; ctx.lineWidth = 2; }
   ctx.beginPath();
@@ -41,7 +42,7 @@ export function drawBoat(ctx: CanvasRenderingContext2D, x: number, y: number, pp
   ctx.closePath();
   if (ghost) { ctx.globalAlpha = 0.28; ctx.fill(); ctx.globalAlpha = 0.8; ctx.stroke(); } else ctx.fill();
   ctx.setLineDash([]);
-  // Ruderer
+  // rower
   ctx.globalAlpha = ghost ? 0.6 : 1;
   ctx.fillStyle = ghost ? '#ffffff' : '#0b1420';
   const seat = inWater ? -0.6 + (phi / drive) * 1.0 : 0.4 - ((phi - drive) / (1 - drive)) * 1.0;
@@ -54,20 +55,20 @@ export function drawBoat(ctx: CanvasRenderingContext2D, x: number, y: number, pp
   }
 }
 
-export function drawScene(scene: SceneView, g: GameState, planTime: number) {
+export function drawScene(scene: SceneView, g: GameState, planTime: number, m: Messages) {
   const { ctx, w, h } = scene;
   if (!w || !ctx) return;
   const seg = g.plan ? g.plan.segs[segAt(g.plan, planTime)] : null;
   const me = g.dispDist;
-  // Alle Boote sammeln, damit die Kamera sie zeigen kann
+  // collect all boats so the camera can show them
   const lanes = g.bestGhost ? [0.24, 0.5, 0.76] : [0.33, 0.67];
   const laneY = (i: number) => h * lanes[i];
   const items: { d: number; y: number; color: string; name: string }[] = [];
   if (g.plan) {
-    if (g.bestGhost) items.push({ d: ghostDistAt(g.bestGhost, g.elapsed), y: laneY(0), color: '#c792ff', name: 'Bestleistung' });
-    items.push({ d: coachDistAt(g.plan, g.elapsed), y: laneY(g.bestGhost ? 1 : 0), color: '#7fd4ff', name: 'Coach' });
+    if (g.bestGhost) items.push({ d: ghostDistAt(g.bestGhost, g.elapsed), y: laneY(0), color: '#c792ff', name: m.scene.best });
+    items.push({ d: coachDistAt(g.plan, g.elapsed), y: laneY(g.bestGhost ? 1 : 0), color: '#7fd4ff', name: m.scene.coach });
   }
-  // Automatischer Zoom: normal 45 m sichtbar, bei großem Abstand so weit raus, dass alle Boote passen
+  // automatic zoom: normally 45 m visible, with a large gap zoom out until all boats fit
   const t = now(), dt = Math.min(0.1, (t - (scene.lastT || t)) / 1000); scene.lastT = t;
   const basePpm = clamp(w / 45, 8, 40), margin = 7, pad = 30;
   const ds = [me, ...items.map((it) => it.d)];
@@ -85,13 +86,13 @@ export function drawScene(scene: SceneView, g: GameState, planTime: number) {
   const camX = toX(me);
   const zoomed = ppm < basePpm * 0.95;
 
-  // Wasser
+  // water
   const grd = ctx.createLinearGradient(0, 0, 0, h);
   grd.addColorStop(0, '#0d3a5c'); grd.addColorStop(1, '#072540');
   ctx.fillStyle = grd; ctx.fillRect(0, 0, w, h);
   if (seg && seg.kind === 'sprint') { ctx.fillStyle = 'rgba(255,176,32,0.12)'; ctx.fillRect(0, 0, w, h); }
 
-  // Wellen (bewegen sich mit der eigenen Strecke)
+  // waves (move with your own distance)
   ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 2;
   const sp = Math.max(24, 3 * ppm);
   for (let row = 0; row < 9; row++) {
@@ -100,12 +101,12 @@ export function drawScene(scene: SceneView, g: GameState, planTime: number) {
       ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + sp * 0.25, y - 4, x + sp * 0.5, y); ctx.stroke();
     }
   }
-  // Bahnen
+  // lanes
   ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.setLineDash([2, 10]);
   for (let i = 0; i < lanes.length - 1; i++) { const y = h * (lanes[i] + lanes[i + 1]) / 2; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
   ctx.setLineDash([]);
 
-  // Distanzmarken
+  // distance marks
   ctx.font = '600 13px system-ui'; ctx.textAlign = 'center';
   const step = [10, 50, 100, 250, 500, 1000].find((st) => st * ppm >= 14) || 1000, bigStep = step * 5;
   const d0 = Math.floor(left / step) * step, d1 = left + w / ppm;
@@ -116,11 +117,11 @@ export function drawScene(scene: SceneView, g: GameState, planTime: number) {
     if (big) {
       const lbl = g.mode === 'dist' ? Math.max(0, g.amount - d) + ' m' : d + ' m';
       ctx.fillText(lbl, x, h - 32);
-      // Bojen
+      // buoys
       for (const ly of [0.06, 0.94]) { ctx.fillStyle = d % (bigStep * 2) === 0 ? '#ff7a45' : '#ffd166'; ctx.beginPath(); ctx.arc(x, h * ly, 5, 0, Math.PI * 2); ctx.fill(); }
     }
   }
-  // Ziellinie
+  // finish line
   if (g.mode === 'dist' && g.plan) {
     const x = toX(g.amount);
     if (x > -20 && x < w + 20) {
@@ -129,17 +130,17 @@ export function drawScene(scene: SceneView, g: GameState, planTime: number) {
   }
   if (!g.plan) return;
 
-  // Boote (beim Herauszoomen nicht kleiner als gut erkennbar)
+  // boats (when zoomed out, not smaller than clearly visible)
   const bs = Math.max(ppm, Math.min(basePpm, 9));
   if (zoomed) {
     ctx.save(); ctx.font = '600 13px system-ui'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.fillText(`Ansicht: ${Math.round(w / ppm)} m (herausgezoomt)`, 14, 22); ctx.restore();
+    ctx.fillText(m.scene.zoomed(Math.round(w / ppm)), 14, 22); ctx.restore();
   }
   for (const it of items) {
     const x = toX(it.d), diff = it.d - me;
     const lbl = `${it.name} ${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(0)} m`;
     if (x < -4 * bs || x > w + 4 * bs) {
-      // außerhalb: Pfeil am Rand
+      // outside: arrow at the edge
       const ax = x < 0 ? 18 : w - 18;
       ctx.fillStyle = it.color; ctx.globalAlpha = 0.85;
       ctx.beginPath();
@@ -153,5 +154,5 @@ export function drawScene(scene: SceneView, g: GameState, planTime: number) {
       drawBoat(ctx, x, it.y, bs, it.color, true, coachPhi, lbl);
     }
   }
-  drawBoat(ctx, camX, laneY(lanes.length - 1), bs, '#ffb020', false, g.phi, 'Du');
+  drawBoat(ctx, camX, laneY(lanes.length - 1), bs, '#ffb020', false, g.phi, m.scene.you);
 }

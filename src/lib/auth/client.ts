@@ -1,5 +1,5 @@
 "use client";
 import { createAuthClient } from "@neon/auth/next";
 
-/** Browser-Client: spricht mit /api/auth (gleiche Herkunft). */
+/** Browser client: talks to /api/auth (same origin). */
 export const authClient = createAuthClient();

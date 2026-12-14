@@ -1,4 +1,4 @@
-/** localStorage mit dem Präfix des Prototyps (`ruderspiel.*`), damit Historie, Tests und Zugdaten erhalten bleiben. */
+/** localStorage with the prototype's prefix (`ruderspiel.*`), so that history, tests and stroke data are kept. */
 const PREFIX = 'ruderspiel.';
 
 export const store = {
@@ -14,7 +14,7 @@ export const store = {
     try {
       localStorage.setItem(PREFIX + k, JSON.stringify(v));
     } catch {
-      /* egal */
+      /* ignore (storage full or blocked) */
     }
   },
 };

@@ -1,31 +1,32 @@
-/** Zielbereiche im Training und Trainingsbereiche aus dem Stufentest. Verhalten unverändert aus prototype/app.js. */
+/** Target zones during the workout and training zones from the step test. Behaviour unchanged from prototype/app.js. */
+import type { Messages } from '../i18n/locales/en';
 import type { Segment } from './plan';
 
 export type PowerZone = 'low' | 'ok' | 'high';
 export type RateZone = 'low' | 'ok' | 'high';
 
-/** Liegt der Ruderer im Ziel? Warm-up/Cooldown sind Richtwerte und großzügig (kein „mehr Druck“, Zugrate ±4). */
+/** Is the rower on target? Warm-up/cool-down are guide values and generous (no "more pressure", stroke rate ±4). */
 export function computeZone(seg: Pick<Segment, 'kind' | 'watt' | 'spm'>, pSmooth: number, spm: number): { pz: PowerZone; sz: RateZone } {
   const hardSeg = ['sprint', 'work', 'step'].includes(seg.kind);
   const pr = seg.watt ? pSmooth / seg.watt : 1;
-  const easy = ['warm', 'cool'].includes(seg.kind); // Warm-up/Cooldown: Richtwerte, kein Druck
+  const easy = ['warm', 'cool'].includes(seg.kind); // warm-up/cool-down: guide values, no pressure
   const pz: PowerZone = easy ? (pr > 1.35 ? 'high' : 'ok') : pr < 0.9 ? 'low' : pr > 1.25 && !hardSeg ? 'high' : 'ok';
   const tol = easy ? 4 : 2;
   const sz: RateZone = spm < seg.spm - tol ? (easy ? 'ok' : 'low') : spm > seg.spm + tol ? 'high' : 'ok';
   return { pz, sz };
 }
 
-/** Trainingsbereiche in % der Maximalleistung (MAP) aus dem Stufentest. */
-export const ZONES: [string, string, number, number, string][] = [
-  ['1', 'Regeneration', 0, 0.5, 'ganz locker, ausrudern'],
-  ['2', 'Grundlage', 0.5, 0.65, 'lange Einheiten, Unterhaltung möglich – Großteil des Trainings'],
-  ['3', 'Tempo', 0.65, 0.75, 'zügig, ganze Sätze werden schwer'],
-  ['4', 'Schwelle', 0.75, 0.85, 'hart, 2–4 × 8–10 min'],
-  ['5', 'VO₂max', 0.85, 1.0, 'sehr hart, 4–6 × 3 min'],
-  ['6', 'Anaerob', 1.0, 1.5, 'Sprints 20–40 s'],
+/** Training zones in % of maximum power (MAP) from the step test: [number, from, to]. Names: `Messages['zones'].list`. */
+export const ZONES: [number, number, number][] = [
+  [1, 0, 0.5],
+  [2, 0.5, 0.65],
+  [3, 0.65, 0.75],
+  [4, 0.75, 0.85],
+  [5, 0.85, 1.0],
+  [6, 1.0, 1.5],
 ];
 
-/** Wattbereich-Text je Trainingsbereich, wie in der Ergebnistabelle des Prototyps. */
-export function zoneWattText(map: number, [n, , a, b]: (typeof ZONES)[number]): string {
-  return (n === '1' ? 'bis ' + Math.round(map * b) : n === '6' ? 'über ' + Math.round(map * a) : Math.round(map * a) + '–' + Math.round(map * b)) + ' W';
+/** Watt range per training zone, as in the prototype's result table. */
+export function zoneWattText(map: number, [n, a, b]: (typeof ZONES)[number], m: Messages): string {
+  return n === 1 ? m.zones.upTo(Math.round(map * b)) : n === 6 ? m.zones.over(Math.round(map * a)) : Math.round(map * a) + '–' + Math.round(map * b) + ' W';
 }

@@ -1,5 +1,5 @@
-/** Web Bluetooth zum ESP Rowing Monitor (Cycling Power 0x1818, FTMS-Rower, erweiterte Dienste).
- *  Verhalten unverändert aus prototype/app.js. */
+/** Web Bluetooth to the ESP Rowing Monitor (Cycling Power 0x1818, FTMS rower, extended services).
+ *  Behaviour unchanged from prototype/app.js. */
 import { conn } from './conn';
 import { dataIn, dev } from './device';
 
@@ -10,7 +10,7 @@ export const UUID = {
   forces: '3d9c2760-cf91-41ee-87e9-fd99d5f129a4',
 };
 
-/* Minimaltypen für Web Bluetooth (nicht in lib.dom enthalten). */
+/* Minimal types for Web Bluetooth (not part of lib.dom). */
 interface BleChar extends EventTarget { value: DataView; startNotifications(): Promise<BleChar> }
 interface BleService { getCharacteristic(u: number | string): Promise<BleChar> }
 interface BleServer { getPrimaryService(u: number | string): Promise<BleService> }
@@ -19,7 +19,7 @@ interface BleNavigator { bluetooth?: { requestDevice(o: unknown): Promise<BleDev
 
 export const ble: { device: BleDevice | null; forceBuf: number[]; wanted: boolean } = { device: null, forceBuf: [], wanted: false };
 
-/** Hooks: Kraftkurve fertig empfangen, Verbindung verloren (Banner im Training). */
+/** Hooks: force curve fully received, connection lost (banner in the workout). */
 export const bleHooks: { onForces: (f: number[]) => void; onLost: () => void } = { onForces: () => {}, onLost: () => {} };
 
 export function parseCps(dv: DataView) {
@@ -53,19 +53,20 @@ export function parseForces(dv: DataView) {
   if (idx === total) { bleHooks.onForces(ble.forceBuf.slice()); ble.forceBuf = []; }
 }
 
-export async function bleConnect() {
+/** Ask for the device and connect. `noBluetooth` is the (translated) message for browsers without Web Bluetooth. */
+export async function bleConnect(noBluetooth: string) {
   const nav = navigator as Navigator & BleNavigator;
   if (!nav.bluetooth) {
-    alert('Dieser Browser hat kein Web Bluetooth. Bitte Chrome verwenden (bei Brave: brave://flags/#brave-web-bluetooth-api aktivieren).');
+    alert(noBluetooth);
     return;
   }
-  conn.set('suche …');
+  conn.set('searching');
   try {
     ble.device = await nav.bluetooth.requestDevice({
       filters: [{ namePrefix: 'ESP Rowing' }],
       optionalServices: [UUID.cps, UUID.ftms, UUID.csc, UUID.ext],
     });
-  } catch { conn.set('nicht verbunden'); return; }
+  } catch { conn.set('idle'); return; }
   ble.wanted = true;
   ble.device.addEventListener('gattserverdisconnected', onBleDisconnect);
   await bleSetup();
@@ -76,20 +77,20 @@ const listen = (ch: BleChar, fn: (dv: DataView) => void) =>
 
 async function bleSetup() {
   try {
-    conn.set('verbinde …');
+    conn.set('connecting');
     const server = await ble.device!.gatt.connect();
     let base = false;
     try {
       const ch = await (await server.getPrimaryService(UUID.cps)).getCharacteristic(UUID.cpm);
       listen(ch, parseCps);
       await ch.startNotifications(); base = true;
-    } catch { /* evtl. FTMS */ }
+    } catch { /* maybe FTMS */ }
     if (!base) {
       try {
         const ch = await (await server.getPrimaryService(UUID.ftms)).getCharacteristic(UUID.rower);
         listen(ch, parseFtmsRower);
         await ch.startNotifications(); base = true;
-      } catch { /* weiter */ }
+      } catch { /* go on */ }
     }
     try {
       const svc = await server.getPrimaryService(UUID.ext);
@@ -99,22 +100,22 @@ async function bleSetup() {
       const fc = await svc.getCharacteristic(UUID.forces);
       listen(fc, parseForces);
       await fc.startNotifications();
-    } catch (e) { console.warn('Erweiterte Daten nicht verfügbar', e); }
-    if (!base) throw new Error('Keine Ruderdaten gefunden');
+    } catch (e) { console.warn('Extended data not available', e); }
+    if (!base) throw new Error('No rowing data found');
     dev.source = 'ble'; dev.connected = true;
-    conn.set('verbunden mit ' + (ble.device!.name || 'Rudergerät'), true);
+    conn.set('connected', true, ble.device!.name || undefined);
   } catch (e) {
     console.error(e);
-    conn.set('Verbindung fehlgeschlagen – nochmal versuchen');
+    conn.set('failed');
   }
 }
 
 async function onBleDisconnect() {
   dev.connected = false;
-  conn.set('Verbindung verloren – verbinde neu …');
+  conn.set('lost');
   bleHooks.onLost();
   for (let i = 0; i < 10 && ble.wanted && !dev.connected; i++) {
     await new Promise((r) => setTimeout(r, 1500));
-    try { await bleSetup(); } catch { /* nächster Versuch */ }
+    try { await bleSetup(); } catch { /* next attempt */ }
   }
 }

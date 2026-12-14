@@ -1,22 +1,25 @@
 "use client";
-/** Ergebnis nach dem Training (showResult im Prototyp). Die Auswertung kommt aus lib/training/result.ts. */
+/** Result after the workout (showResult in the prototype). The evaluation comes from lib/training/result.ts. */
 import { useEffect, useRef, useState } from "react";
 import type { RunResult } from "@/lib/training/result";
 import { saveSettings, settings } from "@/lib/training/settings";
 import { attach, fit, makeView } from "@/lib/ui/canvas";
 import { drawCurveInto } from "@/lib/ui/forceChart";
+import { useI18n } from "@/lib/i18n/useI18n";
 import { ZoneTable } from "./ZoneTable";
 
 export default function ResultScreen({ result, onAgain }: { result: RunResult; onAgain: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [saved, setSaved] = useState(false);
   const tr = result.test;
+  const { m } = useI18n();
+  const R = m.result;
 
   useEffect(() => {
     const v = makeView();
     attach(v, canvas.current!); fit(v);
-    drawCurveInto(v, result.bestCurve ? [result.bestCurve.raw] : [], { ideal: true, zones: true, prev: false });
-  }, [result]);
+    drawCurveInto(v, result.bestCurve ? [result.bestCurve.raw] : [], { ideal: true, zones: true, prev: false }, m);
+  }, [result, m]);
 
   const applyRef = () => {
     if (!result.refSuggestion) return;
@@ -28,39 +31,33 @@ export default function ResultScreen({ result, onAgain }: { result: RunResult; o
       <h1 id="result-title">{result.title}</h1>
       {tr && (
         <div className="card" id="result-test" style={{ marginBottom: 18 }}>
-          <h2>Dein Ergebnis</h2>
+          <h2>{R.yourResult}</h2>
           <div className="grid">
-            <div className="m"><label>Maximalleistung (MAP)</label><div>{tr.map} W</div></div>
-            <div className="m"><label>Schwelle (geschätzt)</label><div>{tr.ftp} W</div></div>
-            <div className="m"><label>Stufen geschafft</label><div>{tr.done}</div></div>
-            <div className="m"><label>Spitze (1 Zug)</label><div>{Math.round(tr.peak)} W</div></div>
-            <div className="m"><label>Max. Zugrate</label><div>{Math.round(tr.maxSpm)}</div></div>
-            <div className="m"><label>Seit letztem Test</label><div>{tr.delta == null ? "erster Test" : (tr.delta >= 0 ? "+" : "") + tr.delta + " W"}</div></div>
+            <div className="m"><label>{R.map}</label><div>{tr.map} W</div></div>
+            <div className="m"><label>{R.ftp}</label><div>{tr.ftp} W</div></div>
+            <div className="m"><label>{R.steps}</label><div>{tr.done}</div></div>
+            <div className="m"><label>{R.peak}</label><div>{Math.round(tr.peak)} W</div></div>
+            <div className="m"><label>{R.maxRate}</label><div>{Math.round(tr.maxSpm)}</div></div>
+            <div className="m"><label>{R.sinceLast}</label><div>{tr.delta == null ? R.firstTest : (tr.delta >= 0 ? "+" : "") + tr.delta + " W"}</div></div>
           </div>
-          <p>
-            <b>Maximalleistung</b> = die höchste Stufe, die du gehalten hast (anteilig für die angefangene Minute). Die <b>Schwelle</b> (≈ 75 %) ist die Leistung,
-            die du etwa eine Stunde lang durchhalten könntest. Daraus ergeben sich deine Trainingsbereiche:
-          </p>
+          <p dangerouslySetInnerHTML={{ __html: R.explain }} />
           <ZoneTable map={tr.map} />
-          <p className="muted" style={{ fontSize: 14 }}>
-            Wie fit du bist, misst du am besten an dir selbst: Wiederhole den Test alle 4–6 Wochen unter gleichen Bedingungen. Die Watt-Werte des WP1000 sind aus der
-            Kalibrierung geschätzt und nicht direkt mit Concept2 oder anderen Geräten vergleichbar – Veränderungen von Test zu Test sind aber aussagekräftig.
-          </p>
+          <p className="muted" style={{ fontSize: 14 }}>{R.note}</p>
         </div>
       )}
       <div className="grid" id="result-grid">
         {result.cards.map(([l, v]) => <div className="m" key={l}><label>{l}</label><div>{v}</div></div>)}
       </div>
       <div className="card" style={{ marginTop: 18 }}>
-        <h2>Dein bester Zug (Technik)</h2>
+        <h2>{R.bestStroke}</h2>
         <canvas id="result-force" ref={canvas} />
         <p id="result-tip" dangerouslySetInnerHTML={{ __html: result.tip }} />
       </div>
       <div className="card">
-        <h2>Abschnitte</h2>
+        <h2>{R.segments}</h2>
         <table id="result-table">
           <tbody>
-            <tr><th>Abschnitt</th><th>Ziel</th><th>Ist (Ø)</th><th>im Ziel</th></tr>
+            <tr><th>{R.segment}</th><th>{R.target}</th><th>{R.actual}</th><th>{R.inZone}</th></tr>
             {result.rows.map((r, i) => <tr key={i}><td>{r.label}</td><td>{r.target}</td><td>{r.actual}</td><td>{r.inZone}</td></tr>)}
           </tbody>
         </table>
@@ -69,7 +66,7 @@ export default function ResultScreen({ result, onAgain }: { result: RunResult; o
         {result.refSuggestion && (
           <button id="ref-update" disabled={saved} onClick={applyRef}>{saved ? result.refSuggestion.saved : result.refSuggestion.label}</button>
         )}
-        <button id="again-btn" className="primary" onClick={onAgain}>Zurück zur Auswahl</button>
+        <button id="again-btn" className="primary" onClick={onAgain}>{R.back}</button>
       </div>
     </section>
   );
