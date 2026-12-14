@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impulstest</title>
+<style>
+  :root { --bg:#f4f5f7; --fg:#15181d; --muted:#5d6570; --card:#fff; --ok:#1f9d55; --warn:#c77700; --flash:#2f80ed; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111418; --fg:#eef1f4; --muted:#9aa3ad; --card:#1b2027; } }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--fg);
+         font-family:-apple-system,system-ui,sans-serif; display:flex; flex-direction:column;
+         align-items:center; justify-content:center; padding:16px; gap:18px; }
+  #status { font-size:18px; color:var(--warn); text-align:center; }
+  #status.ok { color:var(--ok); }
+  #box { width:min(420px,100%); aspect-ratio:1; border-radius:28px; background:var(--card);
+         display:flex; flex-direction:column; align-items:center; justify-content:center;
+         transition:background .5s; box-shadow:0 2px 12px #0002; }
+  #box.flash { background:var(--flash); color:#fff; transition:none; }
+  #count { font-size:clamp(80px,30vw,160px); font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+  #label { font-size:18px; color:inherit; opacity:.7; }
+  #last { color:var(--muted); font-size:15px; text-align:center; min-height:1.4em; font-variant-numeric:tabular-nums; }
+  button { font-size:17px; padding:12px 26px; border-radius:12px; border:0; background:var(--card); color:var(--fg);
+           box-shadow:0 1px 6px #0002; }
+</style>
+</head>
+<body>
+  <div id="status">verbinde …</div>
+  <div id="box"><div id="count">0</div><div id="label">Impulse</div></div>
+  <div id="last"></div>
+  <button onclick="fetch('/reset')">Zähler auf 0</button>
+<script>
+  let prev = null;
+  const $ = id => document.getElementById(id);
+  async function tick() {
+    try {
+      const s = await (await fetch('/state', {cache:'no-store'})).json();
+      $('status').textContent = s.status;
+      $('status').className = s.status === 'verbunden' ? 'ok' : '';
+      $('count').textContent = s.count;
+      $('last').textContent = s.last.length ? 'Abstand der letzten Impulse (ms): ' + s.last.join(' · ') : '';
+      if (prev !== null && s.count > prev) {
+        $('box').classList.add('flash');
+        setTimeout(() => $('box').classList.remove('flash'), 120);
+      }
+      prev = s.count;
+    } catch (e) {
+      $('status').textContent = 'Programm am Mac läuft nicht';
+      $('status').className = '';
+    }
+    setTimeout(tick, 150);
+  }
+  tick();
+</script>
+</body>
+</html>

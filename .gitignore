@@ -1,0 +1,11 @@
+# Prototyp: lokale Stimmen, Python-Umgebung und Sprach-Cache nicht einchecken
+prototype/tts/
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+.env*
+!.env.example
+
+# Firmware-Binärdateien (ESP Rowing Monitor hat keine Lizenz zur Weitergabe)
+*.bin
