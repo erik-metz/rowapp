@@ -1,10 +1,10 @@
-/** Darstellungs-Einstellungen und Frame-Hook (kein Spielzustand). */
+/** Display preferences and frame hook (not game state). */
 export const uiPrefs = {
-  /** Takt-Figur sichtbar (Taste T) */
+  /** pacer figure visible (key T) */
   pacerShow: true,
   onPacer: (_show: boolean) => {},
   togglePacer() { this.pacerShow = !this.pacerShow; this.onPacer(this.pacerShow); },
 };
 
-/** Wird nach jedem Spiel-Tick aufgerufen, solange ein Training läuft (Anzeige zeichnen). */
+/** Called after every game tick while a workout is running (draws the display). */
 export const frameHooks = { onFrame: () => {} };

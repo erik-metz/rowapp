@@ -1,10 +1,11 @@
-/** Trainingshistorie, Stufentests und Geisterboot – lokal im Browser unter `ruderspiel.history` / `ruderspiel.tests`. */
+/** Workout history, step tests and ghost boat – stored in the browser under `ruderspiel.history` / `ruderspiel.tests`. */
 import { store } from '../store';
 import type { TestResult } from './fitnessTest';
 
 export interface HistoryRun {
   date: string;
   key: string;
+  /** plan label in the language active when it was saved (display uses `runLabel`) */
   label: string;
   complete: boolean;
   secs: number;
@@ -15,9 +16,9 @@ export interface HistoryRun {
   inZone: number;
   strokes: number;
   kcal: number;
-  /** [Zeit s, Strecke m] alle 2 s */
+  /** [time s, distance m] every 2 s */
   track: [number, number][];
-  /** jede Zeile: [Zeit s, Watt, Zugrate, Technik, Zug s, Erholung s, Abschnitt, Kraftkurve N (24 Punkte), Befunde] */
+  /** each row: [time s, watts, stroke rate, technique, drive s, recovery s, segment kind, force curve N (24 points), issues] */
   strokeData?: unknown[][];
 }
 export interface StoredTest extends TestResult { date: string }
@@ -47,7 +48,7 @@ export function saveTest(tr: TestResult) {
 export function saveRun(run: HistoryRun) {
   const h = history();
   h.unshift(run);
-  // Zugdaten (~60 KB je Training) nur für die letzten 10 Trainings behalten – der Browser-Speicher ist auf ~5 MB begrenzt
+  // keep stroke data (~60 KB per workout) only for the last 10 workouts – browser storage is limited to ~5 MB
   h.forEach((x, i) => { if (i >= 10) delete x.strokeData; });
   store.set('history', h.slice(0, 60));
 }

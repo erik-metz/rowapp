@@ -1,4 +1,4 @@
-/** Canvas mit Größe in CSS-Pixeln (wie scene/force/pacer im Prototyp). */
+/** Canvas with its size in CSS pixels (like scene/force/pacer in the prototype). */
 export interface CanvasView {
   cv: HTMLCanvasElement | null;
   ctx: CanvasRenderingContext2D | null;
@@ -12,7 +12,7 @@ export function attach(o: CanvasView, cv: HTMLCanvasElement) {
   o.cv = cv; o.ctx = cv.getContext('2d');
 }
 
-/** An die angezeigte Größe anpassen (Retina-scharf). */
+/** Fit to the displayed size (sharp on Retina). */
 export function fit(o: CanvasView) {
   if (!o.cv || !o.ctx) return;
   const r = o.cv.getBoundingClientRect();

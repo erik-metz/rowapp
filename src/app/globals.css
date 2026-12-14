@@ -1,4 +1,4 @@
-/* Stile unverändert aus prototype/index.html (gleiche IDs und Klassen). */
+/* Styles unchanged from prototype/index.html (same ids and classes). */
 :root {
   --bg: #0b1420; --panel: #121e2d; --panel2: #18283b; --line: #26384f;
   --fg: #eef3f8; --muted: #8ea2b8;
@@ -92,7 +92,7 @@ button:disabled { opacity: .45; cursor: default; }
 #sim-box { position: absolute; left: 14px; bottom: 12px; background: #000a; padding: 8px 12px; border-radius: 12px; font-size: 13px; }
 #sim-box button { padding: 4px 10px; font-size: 13px; }
 
-/* ---------- Ergebnis ---------- */
+/* ---------- Result ---------- */
 #result { max-width: 980px; margin: 0 auto; padding: 28px 16px 60px; }
 #result h1 { margin: 0 0 18px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }

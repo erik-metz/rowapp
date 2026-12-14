@@ -1,14 +1,14 @@
-/** Gerätezustand (Live-Daten vom Rudergerät oder der Simulation). Verhalten unverändert aus prototype/app.js. */
+/** Device state (live data from the rowing machine or the simulation). Behaviour unchanged from prototype/app.js. */
 import { now } from '../format';
 
 export interface DeviceState {
   source: 'ble' | 'sim' | null;
   connected: boolean;
-  /** m, kumuliert seit ESP-Start */
+  /** m, cumulative since the ESP started */
   distance: number;
   lastDistAt: number;
   strokes: number | null;
-  /** W, letzter Zug */
+  /** W, last stroke */
   power: number;
   spm: number;
   drive: number;
@@ -40,7 +40,7 @@ export const dev: DeviceState = {
   strokeTimes: [],
 };
 
-/** Wird nach jedem erkannten Zug aufgerufen (350 ms verzögert, damit Leistung/Kraftkurve auch da sind). */
+/** Called after every detected stroke (delayed by 350 ms so that power and force curve have arrived too). */
 export const deviceHooks: { onStroke: () => void } = { onStroke: () => {} };
 
 export function dataIn(d: DataIn, state: DeviceState = dev, t: number = now()) {
@@ -65,7 +65,7 @@ export function dataIn(d: DataIn, state: DeviceState = dev, t: number = now()) {
           if (dt > 0.8 && dt < 8) state.spm = 60 / dt;
         }
         state.lastStrokeAt = t;
-        // kurz warten, bis Leistung/Kraftkurve des Zugs auch angekommen sind
+        // wait briefly until the stroke's power and force curve have arrived too
         setTimeout(() => deviceHooks.onStroke(), 350);
       }
     }

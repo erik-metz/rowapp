@@ -1,6 +1,6 @@
-// RowApp – Datenbankschema (Neon Postgres).
-// Benutzer und Sitzungen verwaltet Neon Auth im Schema `neon_auth` (nicht hier).
-// Konten/Profil (Plan 2) und Trainings (Plan 4) kommen später dazu.
+// RowApp – database schema (Neon Postgres).
+// Users and sessions are managed by Neon Auth in the schema `neon_auth` (not here).
+// Accounts/profile (plan 2) and workouts (plan 4) will be added later.
 
 generator client {
   provider = "prisma-client"
@@ -11,9 +11,10 @@ datasource db {
   provider = "postgresql"
 }
 
-/// Zwischengespeicherte Sprachansagen: jede Kombination aus Stimme, Tempo und Text wird nur einmal erzeugt.
+/// Cached voice announcements: each combination of voice, speed and text is generated only once.
+/// The voice id is unique across languages, so clips of different languages never collide.
 model TtsClip {
-  /// sha1(Stimme|Tempo|Text)
+  /// sha1(voice|speed|text)
   hash      String   @id
   voice     String
   text      String

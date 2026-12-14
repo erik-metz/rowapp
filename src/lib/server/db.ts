@@ -2,7 +2,7 @@ import "server-only";
 import { PrismaNeon } from "@prisma/adapter-neon";
 import { PrismaClient } from "@/generated/prisma/client";
 
-/** Prisma-Client über den Neon-Treiber (gepoolte Verbindung). null, wenn keine Datenbank konfiguriert ist. */
+/** Prisma client over the Neon driver (pooled connection). null when no database is configured. */
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient | null };
 
 export function db(): PrismaClient | null {

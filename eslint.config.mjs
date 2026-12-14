@@ -7,7 +7,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     rules: {
-      // leere Standard-Hooks wie `onCurve: (_a) => {}` sind gewollt
+      // empty default hooks like `onCurve: (_a) => {}` are intended
       "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_" }],
     },
   },
@@ -18,7 +18,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Prototyp bleibt unverändert (Referenzstand)
+    // the prototype stays unchanged (reference implementation)
     "prototype/**",
     "src/generated/**",
   ]),

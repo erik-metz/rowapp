@@ -1,12 +1,16 @@
-/** Sprachausgabe: Server-Stimmen über /api/tts (Azure oder lokaler Piper/edge-Server), sonst Browser-Stimme.
- *  Wiedergabe immer über den gemeinsamen Web-Audio-Kontext. Verhalten unverändert aus prototype/app.js. */
+/** Speech output: server voices via /api/tts (Azure or the local Piper/edge server), otherwise the browser voice.
+ *  Playback always goes through the shared Web Audio context. Behaviour unchanged from prototype/app.js. */
 import { now } from '../format';
+import { matchLocale, type Locale } from '../i18n/locales';
 import { sound } from './sound';
 
 export type VoiceState = 'loading' | 'playing' | 'ended' | 'error';
 
-/** Gespeicherte Stimmen-IDs: 'piper:<id>' = Server-Stimme (Name aus dem Prototyp beibehalten), sonst Browser-voiceURI. */
+/** Stored voice ids: 'piper:<id>' = server voice (prefix kept from the prototype), otherwise a browser voiceURI. */
 export const SERVER_PREFIX = 'piper:';
+
+/** Detail text of the error when the browser blocks sound until the page is clicked. */
+export const AUDIO_BLOCKED = 'audio blocked';
 
 export const ttsUrl = (id: string, rate: number, text: string) =>
   `/api/tts?v=${encodeURIComponent(id)}&rate=${rate}&text=${encodeURIComponent(text)}`;
@@ -16,6 +20,10 @@ export const voice = {
   lastAt: 0,
   uri: null as string | null,
   rate: 1.0,
+  /** active language: browser voices are picked from it */
+  locale: 'en' as Locale,
+  /** BCP 47 tag for the browser voice */
+  lang: 'en-US',
   src: null as AudioBufferSourceNode | null,
   pending: false,
   tok: 0,
@@ -26,26 +34,26 @@ export const voice = {
   speaking() {
     return this.pending || !!this.src || ('speechSynthesis' in window && speechSynthesis.speaking);
   },
-  /** Wichtige Ansagen (Abschnittswechsel, Sprint) unterbrechen alles andere. */
+  /** Important announcements (segment change, sprint) interrupt everything else. */
   say(text: string) { return this._speak(text, true); },
-  /** Coaching-Hinweise: nur wenn gerade nichts gesagt wird. */
+  /** Coaching hints: only when nothing else is being said. */
   hint(text: string) { return this.speaking() ? false : this._speak(text, false); },
-  /** Ansagen vorab erzeugen lassen, damit sie ohne Verzögerung kommen. */
+  /** Have announcements generated ahead of time so they play without delay. */
   async prefetch(texts: string[]) {
     if (!this.isServer()) return;
     const run = (this._prefetchRun = (this._prefetchRun || 0) + 1);
-    // nacheinander, damit Live-Ansagen nie lange hinter der Vorab-Erzeugung warten
+    // one after another, so live announcements never wait long behind the prefetch
     for (const t of texts) {
       if (run !== this._prefetchRun) return;
       try { await fetch(this.serverUrl(t)); } catch { return; }
     }
   },
-  /** Zustand melden (Knopf „Probe“) und für die Fehlersuche an den Server schicken. */
+  /** Report the state (sample button) and send errors to the server for debugging. */
   state(st: VoiceState, detail?: string) {
-    if (this.onState) try { this.onState(st, detail); } catch { /* egal */ }
+    if (this.onState) try { this.onState(st, detail); } catch { /* ignore */ }
     if (st === 'error') {
-      console.warn('Stimme:', detail);
-      try { navigator.sendBeacon('/api/log', `Stimme ${this.uri}: ${detail} | ${navigator.userAgent}`); } catch { /* egal */ }
+      console.warn('Voice:', detail);
+      try { navigator.sendBeacon('/api/log', `Voice ${this.uri}: ${detail} | ${navigator.userAgent}`); } catch { /* ignore */ }
     }
   },
   _speak(text: string, interrupt: boolean) {
@@ -58,20 +66,20 @@ export const voice = {
   async _server(text: string) {
     const tok = ++this.tok;
     this.pending = true; this.state('loading');
-    let step = 'Audio-Kontext';
+    let step = 'audio context';
     try {
       const ctx = sound.get();
-      step = 'Laden';
+      step = 'loading';
       const res = await fetch(this.serverUrl(text));
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.arrayBuffer();
       if (tok !== this.tok) return;
-      step = 'Dekodieren';
+      step = 'decoding';
       const buf = await ctx.decodeAudioData(data);
       if (tok !== this.tok) return;
-      step = 'Abspielen (Audio-Kontext ' + ctx.state + ')';
+      step = 'playing (audio context ' + ctx.state + ')';
       if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise((r) => setTimeout(r, 500))]);
-      if (ctx.state !== 'running') throw new Error('Ton blockiert – einmal auf die Seite klicken');
+      if (ctx.state !== 'running') throw new Error(AUDIO_BLOCKED);
       const src = ctx.createBufferSource(); src.buffer = buf;
       const g = ctx.createGain(); g.gain.value = 1; src.connect(g); g.connect(ctx.destination);
       src.onended = () => { if (this.src === src) { this.src = null; this.state('ended'); } };
@@ -83,23 +91,23 @@ export const voice = {
       this.pending = false;
       const err = e as Error | undefined;
       this.state('error', `${step}: ${err && (err.name + ' ' + err.message)}`);
-      this._browser(text); // Ersatzstimme, damit überhaupt etwas zu hören ist
+      this._browser(text); // fallback voice, so that something can be heard at all
     }
   },
-  /** Beim ersten Klick/Tastendruck den Audio-Kontext starten (Browser verlangen das). */
-  unlock() { try { sound.get(); } catch { /* egal */ } },
+  /** Start the audio context on the first click/key press (browsers require that). */
+  unlock() { try { sound.get(); } catch { /* ignore */ } },
   stop() {
     this.tok++; this.pending = false;
-    if (this.src) { const s = this.src; this.src = null; try { s.onended = null; s.stop(); } catch { /* egal */ } }
+    if (this.src) { const s = this.src; this.src = null; try { s.onended = null; s.stop(); } catch { /* ignore */ } }
     if ('speechSynthesis' in window) speechSynthesis.cancel();
   },
   _browser(text: string) {
     if (!('speechSynthesis' in window)) return false;
     try {
       const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'de-DE'; u.rate = this.rate || 1.0;
+      u.lang = this.lang; u.rate = this.rate || 1.0;
       const all = speechSynthesis.getVoices();
-      const chosen = all.find((v) => v.voiceURI === this.uri) || all.find((v) => v.lang && v.lang.startsWith('de'));
+      const chosen = all.find((v) => v.voiceURI === this.uri && matchLocale(v.lang) === this.locale) || all.find((v) => matchLocale(v.lang) === this.locale);
       if (chosen) { u.voice = chosen; u.lang = chosen.lang; }
       speechSynthesis.speak(u);
       return true;

@@ -12,8 +12,8 @@ export default function LoginTest() {
     setMsg("…");
     try {
       const { error } = await f();
-      setMsg(error ? `Fehler: ${error.message ?? "unbekannt"}` : "ok");
-    } catch (e) { setMsg(`Fehler: ${(e as Error).message}`); }
+      setMsg(error ? `Error: ${error.message ?? "unknown"}` : "ok");
+    } catch (e) { setMsg(`Error: ${(e as Error).message}`); }
   };
   const checkServer = async () => {
     const r = await fetch("/api/me", { cache: "no-store" });
@@ -22,29 +22,29 @@ export default function LoginTest() {
 
   return (
     <section id="setup">
-      <h1>Login-Test</h1>
-      <div className="sub">Neon Auth – nur zum Prüfen. Anmeldeseite und Profil folgen in Plan 2.</div>
+      <h1>Login test</h1>
+      <div className="sub">Neon Auth – for testing only. Sign-in page and profile follow in plan 2.</div>
       <div className="card">
-        <h2>Sitzung</h2>
-        <p>{isPending ? "lädt …" : session?.user ? `angemeldet als ${session.user.name || session.user.email}` : "nicht angemeldet"}</p>
+        <h2>Session</h2>
+        <p>{isPending ? "loading …" : session?.user ? `signed in as ${session.user.name || session.user.email}` : "not signed in"}</p>
         <div className="row">
-          <button onClick={checkServer}>Server fragen (/api/me)</button>
-          {session?.user && <button onClick={() => run(() => authClient.signOut())}>Abmelden</button>}
+          <button onClick={checkServer}>Ask the server (/api/me)</button>
+          {session?.user && <button onClick={() => run(() => authClient.signOut())}>Sign out</button>}
           <span className="muted">{server}</span>
         </div>
       </div>
       {!session?.user && (
         <div className="card">
-          <h2>Anmelden</h2>
+          <h2>Sign in</h2>
           <div className="row" style={{ marginBottom: 12 }}>
-            <button className="primary" onClick={() => run(() => authClient.signIn.social({ provider: "google", callbackURL: "/login-test" }))}>Mit Google anmelden</button>
+            <button className="primary" onClick={() => run(() => authClient.signIn.social({ provider: "google", callbackURL: "/login-test" }))}>Sign in with Google</button>
           </div>
           <div className="row">
             <input className="num" style={{ width: 160 }} placeholder="Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            <input className="num" style={{ width: 220 }} placeholder="E-Mail" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-            <input className="num" style={{ width: 160 }} placeholder="Passwort" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-            <button onClick={() => run(() => authClient.signUp.email({ name: form.name || form.email, email: form.email, password: form.password }))}>Registrieren</button>
-            <button onClick={() => run(() => authClient.signIn.email({ email: form.email, password: form.password }))}>Anmelden</button>
+            <input className="num" style={{ width: 220 }} placeholder="Email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <input className="num" style={{ width: 160 }} placeholder="Password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+            <button onClick={() => run(() => authClient.signUp.email({ name: form.name || form.email, email: form.email, password: form.password }))}>Sign up</button>
+            <button onClick={() => run(() => authClient.signIn.email({ email: form.email, password: form.password }))}>Sign in</button>
           </div>
         </div>
       )}

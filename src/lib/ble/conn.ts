@@ -1,13 +1,15 @@
-/** Verbindungsanzeige („nicht verbunden“, „verbunden mit …“) als kleiner abonnierbarer Zustand für React. */
-export interface ConnStatus { text: string; ok: boolean }
+/** Connection status ("not connected", "connected to …") as a small subscribable state for React.
+ *  Language-neutral: the UI turns `state` into text (`Messages['conn']`). */
+export type ConnState = 'idle' | 'searching' | 'connecting' | 'connected' | 'failed' | 'lost' | 'sim';
+export interface ConnStatus { state: ConnState; ok: boolean; /** device name when connected */ name?: string }
 
-let status: ConnStatus = { text: 'nicht verbunden', ok: false };
+let status: ConnStatus = { state: 'idle', ok: false };
 const listeners = new Set<() => void>();
 
 export const conn = {
   get: () => status,
-  set(text: string, ok = false) {
-    status = { text, ok };
+  set(state: ConnState, ok = false, name?: string) {
+    status = { state, ok, name };
     listeners.forEach((l) => l());
   },
   subscribe(l: () => void) {

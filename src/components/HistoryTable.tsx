@@ -1,23 +1,24 @@
-import { fmtDist, fmtTime } from "@/lib/format";
+import { fmtTime } from "@/lib/format";
 import type { HistoryRun } from "@/lib/training/history";
+import { runLabel } from "@/lib/training/labels";
+import { useI18n } from "@/lib/i18n/useI18n";
 
-/** Letzte Trainings (lokal gespeichert). */
+/** Recent workouts (stored locally). */
 export default function HistoryTable({ runs }: { runs: HistoryRun[] }) {
+  const { m, fmt } = useI18n();
   if (!runs.length) return null;
+  const h = m.history;
   return (
     <div className="card" id="history-card" style={{ marginTop: 18 }}>
-      <h2>Letzte Trainings</h2>
+      <h2>{h.title}</h2>
       <div id="history">
         <table>
           <tbody>
-            <tr><th>Datum</th><th>Training</th><th>Zeit</th><th>Strecke</th><th>Ø W</th><th>Technik</th><th>Punkte</th></tr>
+            <tr><th>{h.date}</th><th>{h.workout}</th><th>{h.time}</th><th>{h.distance}</th><th>{h.avgW}</th><th>{h.technique}</th><th>{h.points}</th></tr>
             {runs.slice(0, 10).map((r, i) => (
               <tr key={r.date + i}>
-                <td>
-                  {new Date(r.date).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}{" "}
-                  {new Date(r.date).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}
-                </td>
-                <td>{r.label}{r.complete ? "" : " (abgebrochen)"}</td><td>{fmtTime(r.secs)}</td><td>{fmtDist(r.dist)}</td>
+                <td>{fmt.dayTime(r.date)}</td>
+                <td>{runLabel(r, m, fmt)}{r.complete ? "" : h.aborted}</td><td>{fmtTime(r.secs)}</td><td>{fmt.dist(r.dist)}</td>
                 <td>{r.avgP}</td><td>{r.quality ?? "–"}</td><td>{r.score}</td>
               </tr>
             ))}

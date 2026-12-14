@@ -1,8 +1,8 @@
-/** Kraftkurven-Analyse. Verhalten unverändert aus prototype/app.js. */
+/** Force-curve analysis. Behaviour unchanged from prototype/app.js. */
 import { clamp } from '../format';
 import type { IssueKey } from '../coach/phrases';
 
-export const IDEAL_EXP = Math.log(0.5) / Math.log(0.4); // Spitze bei 40 % des Zugs
+export const IDEAL_EXP = Math.log(0.5) / Math.log(0.4); // peak at 40 % of the drive
 export const idealAt = (x: number) => Math.sin(Math.PI * Math.pow(clamp(x, 0, 1), IDEAL_EXP));
 
 export function smooth(a: number[]): number[] {
@@ -47,7 +47,7 @@ export function analyzeCurve(raw: number[] | null | undefined): CurveAnalysis | 
   const peakPos = pi / (n - 1);
   let se = 0; for (let i = 0; i < n; i++) { const d = y[i] - idealAt(i / (n - 1)); se += d * d; }
   const rmse = Math.sqrt(se / n);
-  // Rauigkeit auf den Rohdaten
+  // roughness on the raw data
   const yr = raw.map((v) => Math.max(0, v) / peakRaw);
   let rough = 0; for (let i = 1; i < yr.length - 1; i++) rough += Math.abs(yr[i - 1] - 2 * yr[i] + yr[i + 1]);
   rough /= Math.max(1, yr.length - 2);
@@ -56,7 +56,7 @@ export function analyzeCurve(raw: number[] | null | undefined): CurveAnalysis | 
   if (y[Math.round(0.12 * (n - 1))] < 0.35) issues.push('startSlow');
   if (peakPos > 0.55) issues.push('latePeak');
   if (peakPos < 0.28 && meanRange(y, 0.5, 0.8) < 0.5) issues.push('earlyDrop');
-  // Delle: lokales Minimum zwischen 25 % und 80 %, das deutlich unter beiden Seiten liegt
+  // dip: local minimum between 25 % and 80 % that lies clearly below both sides
   for (let i = Math.round(0.25 * (n - 1)); i <= Math.round(0.8 * (n - 1)); i++) {
     const before = Math.max(...y.slice(0, i)), after = Math.max(...y.slice(i + 1));
     if (y[i] < 0.82 * Math.min(before, after) && after > 0.5) { issues.push('dip'); break; }
@@ -69,16 +69,16 @@ export function analyzeCurve(raw: number[] | null | undefined): CurveAnalysis | 
   return { score, peakPos, issues, norm: y, peak: peakRaw, raw };
 }
 
-/** Häufigstes Technik-Thema in einer Liste von Analysen: [Schlüssel, Anzahl] oder undefined. */
+/** Most frequent technique issue in a list of analyses: [key, count] or undefined. */
 export function topIssue(analyses: (CurveAnalysis | null)[]): [IssueKey, number] | undefined {
   const cnt: Partial<Record<IssueKey, number>> = {};
   analyses.forEach((x) => x && x.issues.forEach((k) => (cnt[k] = (cnt[k] || 0) + 1)));
   return (Object.entries(cnt) as [IssueKey, number][]).sort((p, q) => q[1] - p[1])[0];
 }
 
-/** Simulierte Kraftkurve (zum Testen ohne Gerät). */
+/** Simulated force curve (for testing without a device). */
 export function simCurve(power: number, cyc: number, rnd: () => number = Math.random): number[] {
-  // Energie pro Zug / Zuglänge ≈ mittlere Kraft
+  // energy per stroke / stroke length ≈ mean force
   const meanF = (power * cyc) / 1.2, peak = meanF / 0.62;
   const n = 22 + Math.round(rnd() * 6);
   const r = rnd();

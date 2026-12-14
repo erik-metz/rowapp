@@ -1,5 +1,5 @@
-/** Laufzeit im Browser: verbindet Gerät, Simulation, Kraftkurven, Stimme, Metronom und Spiel
- *  (im Prototyp waren das globale Objekte in app.js). Keine Browser-Zugriffe beim Import – SSR-sicher. */
+/** Browser runtime: wires device, simulation, force curves, voice, metronome and game
+ *  (global objects in the prototype's app.js). No browser access on import – safe for SSR. */
 import { awake } from './training/awake';
 import { bleHooks } from './ble/esp';
 import { dev, deviceHooks } from './ble/device';
@@ -9,12 +9,13 @@ import { metro } from './audio/metronome';
 import { voice } from './audio/voice';
 import { Game } from './training/game';
 import { bestRun } from './training/history';
+import { i18n } from './i18n';
 import { summarize, type RunResult } from './training/result';
 import { settings } from './training/settings';
 
 export type View = 'setup' | 'game' | 'result';
 
-/** Ansicht + Ergebnis als abonnierbarer Zustand für React. */
+/** View + result as a subscribable state for React. */
 let app: { view: View; result: RunResult | null; run: number } = { view: 'setup', result: null, run: 0 };
 const listeners = new Set<() => void>();
 export const appState = {
@@ -23,7 +24,7 @@ export const appState = {
   subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },
 };
 
-/** Darstellungs-Hooks, die die Trainingsansicht setzt (Kraftkurve neu zeichnen, Simulationsstufe). */
+/** Display hooks set by the workout view (redraw the force curve, simulation level). */
 export const uiHooks = { redrawForce: () => {}, simLevel: () => {} };
 
 export const game = new Game({
@@ -32,6 +33,7 @@ export const game = new Game({
   voice,
   bestRun: (key) => bestRun(key),
   style: () => settings.coachStyle,
+  messages: () => i18n.get().m,
   onStart: () => {
     appState.set({ view: 'game', result: null, run: app.run + 1 });
     metro.init(settings.metro).then(() => metro.start());
@@ -39,20 +41,23 @@ export const game = new Game({
   },
   onFinish: (aborted) => {
     metro.stop(); awake.off();
-    const result = summarize(game.s, forces.analyses, aborted, settings.ref);
+    const { m, fmt } = i18n.get();
+    const result = summarize(game.s, forces.analyses, aborted, settings.ref, m, fmt);
     appState.set({ view: 'result', result });
   },
 });
 
 let wired = false;
-/** Einmalig im Browser aufrufen. */
+/** Call once in the browser. */
 export function wire() {
   if (wired) return;
   wired = true;
   voice.uri = settings.voiceURI; voice.rate = settings.rate;
+  const syncLang = () => { const { locale, tag } = i18n.get(); voice.locale = locale; voice.lang = tag; };
+  syncLang(); i18n.subscribe(syncLang);
   deviceHooks.onStroke = () => game.onStroke();
   bleHooks.onForces = forcesIn;
-  bleHooks.onLost = () => game.banner('Verbindung zum Rudergerät verloren – verbinde neu …');
+  bleHooks.onLost = () => game.banner(i18n.get().m.game.connectionLost);
   forces.onCurve = (a) => game.onCurve(a, forces.analyses);
   forces.onChange = () => uiHooks.redrawForce();
   sim.game = {
@@ -64,7 +69,10 @@ export function wire() {
   metro.source = {
     running: () => { const s = game.s; return s.active && !s.finished && s.started && !s.paused; },
     spm: () => game.currentTarget().spm,
-    drill: () => settings.coachStyle === 'drill',
+    words: () => {
+      const w = i18n.get().m.metro;
+      return { stroke: settings.coachStyle === 'drill' ? w.strokeDrill : w.stroke, and: w.and };
+    },
   };
 }
 
