@@ -3,9 +3,27 @@ prototype/tts/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Abhängigkeiten und Build
 node_modules/
+/.next/
+/out/
+/build
+/coverage
+*.tsbuildinfo
+next-env.d.ts
+# von `prisma generate` erzeugt (läuft bei npm install)
+src/generated/
+
+# Umgebungsvariablen (Geheimnisse) – nur .env.example einchecken
 .env*
 !.env.example
+
+# Vercel
+.vercel
+
+# Logs
+npm-debug.log*
 
 # Firmware-Binärdateien (ESP Rowing Monitor hat keine Lizenz zur Weitergabe)
 *.bin

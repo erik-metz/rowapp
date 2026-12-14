@@ -11,14 +11,34 @@ mit der Firmware [ESP Rowing Monitor](https://github.com/Abasz/ESPRowingMonitor)
 
 | Ordner | Inhalt |
 |---|---|
+| `src/app/` | Next.js-App (Startseite, Training) und API-Routen (`/api/tts`, `/api/auth`, …) |
+| `src/lib/` | Spiellogik im Browser: `ble/` (Gerät, Simulation), `training/` (Plan, Zonen, Stufentest, Spielstand), `coach/` (Sätze, Regeln), `analysis/` (Kraftkurve), `audio/` (Stimme, Metronom), `ui/` (Canvas-Szenen) |
+| `src/components/` | React-Oberfläche (Startseite, Training, Ergebnis) |
+| `prisma/` | Datenbankschema und Migrationen (Neon Postgres) |
+| `tests/` | Vitest – vergleicht die Module unter anderem 1:1 mit dem Prototyp |
 | `docs/plans/` | Umsetzungspläne – Start: [00-uebersicht.md](docs/plans/00-uebersicht.md) |
 | `prototype/` | lauffähiger Prototyp (HTML/JS + kleiner Python-Server für Sprachansagen) |
 | `firmware/` | Kalibrierung, Rudergerät-Profil, Impulsanzeige, Aufnahme von 100 Zügen |
 
-Geplante Zielarchitektur: Next.js auf Vercel, Neon Postgres, Neon Auth (Google/Apple) – siehe
-[docs/plans/01-architektur.md](docs/plans/01-architektur.md).
+Architektur: Next.js auf Vercel, Neon Postgres, Neon Auth (Google/Apple) – siehe
+[docs/plans/01-architektur.md](docs/plans/01-architektur.md). Die Trainingslogik läuft komplett im Browser;
+der Server macht nur Anmeldung, Speichern und Sprachansagen.
 
-## Prototyp starten
+## App starten (Next.js)
+
+```sh
+npm install                 # erzeugt auch den Prisma-Client
+cp .env.example .env.local  # Neon-Verbindung und Auth eintragen
+npm run dev                 # http://localhost:3000
+npm test                    # Vitest
+```
+
+Sprachansagen (`/api/tts`): mit `AZURE_SPEECH_KEY`/`AZURE_SPEECH_REGION` über Azure Speech (zwischengespeichert in
+Postgres), sonst optional über den lokalen Python-Server (`TTS_LOCAL_URL=http://localhost:8090`), sonst Browser-Stimme.
+Ohne Gerät: „Ohne Gerät testen (Simulation)“, im Training ↑/↓ für stärker/leichter, M = Metronom, T = Takt-Figur.
+Einstellungen, Historie und Zugdaten liegen weiter im Browser unter `ruderspiel.*` (kompatibel zum Prototyp).
+
+## Prototyp starten (Referenzstand)
 
 ```sh
 cd prototype
