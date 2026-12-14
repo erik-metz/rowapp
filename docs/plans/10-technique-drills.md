@@ -1,6 +1,6 @@
 # Plan 10 – Technique drills during training
 
-Status: **proposal, not implemented** (added 2026-12-14). Depends on the i18n work (all drill texts in every UI language).
+Status: **proposal, not implemented** (added 2026-12-14, open questions decided the same day). Depends on the i18n work (all drill texts in every UI language).
 Shares its engine with Plan 7 (technique warm-up/cooldown), uses Plan 8 thresholds, Plan 5 for display, Plan 9 for the
 coach boat's behaviour during a drill.
 
@@ -27,6 +27,10 @@ This is what rowing coaches call *drills* or *focus strokes*: a few minutes wher
    time, force curve, stroke length estimate). Drills that cannot be measured (grip, breathing, gaze) are “feel” drills:
    no score, only the cue.
 6. **Safe by default.** Advanced drills (feet out, eyes closed, power 10) are opt-in.
+7. **Works on every rower.** RowApp is not WP1000-only: drills declare what they need from the machine
+   (`requires`), and the device profile says what the machine has. Drills that don't fit are never offered.
+8. **Name and meaning.** The coach always says both: the drill's name (rowing jargon, e.g. “pick drill”) and the
+   one-sentence description. The library page shows both too.
 
 ## Drill catalog (first version)
 
@@ -110,15 +114,43 @@ all UI languages).
 
 | id | Drill | Spoken cue (example) | Format | Signal |
 |---|---|---|---|---|
-| `listen-water` | Listen to the water | “Listen to the tank: one even swoosh per stroke, no gurgling at the start.” | 1 min | curve smoothness (WP1000-specific) |
+| `listen-water` | Listen to the water | “Listen to the tank: one even swoosh per stroke, no gurgling at the start.” | 1 min | curve smoothness (water rowers only) |
 | `quiet-slide` | Quiet slide | “Make the recovery silent – no bang at the front.” | 1 min | – |
 | `count-strokes` | Count it down | “Count the last five strokes of each ten out loud in your head.” | 1 min | – |
 | `eyes-closed` | Eyes closed (opt-in) | “Close your eyes for ten strokes and feel the rhythm.” | 10 strokes | consistency |
-| `feet-out` | Feet out of the straps (opt-in) | “Loosen the straps: if you stay on the seat at the finish, your timing is right.” | 1 min | – (only if the straps allow it) |
+| `feet-out` | Feet out of the straps (opt-in) | “Loosen the straps: if you stay on the seat at the finish, your timing is right.” | 1 min | – (only rowers with adjustable straps) |
 | `race-start` | Race start (advanced) | “Start sequence: three-quarter, half, three-quarter, full, then ten high.” | 15 strokes | rate and power profile |
 
 The table is the seed; the catalog lives in code and grows over time (target 50+ incl. variants, e.g. pause
 lengths, slide fractions, rate ladders up/down).
+
+## Machine compatibility
+
+RowApp should work with any rower that speaks the supported Bluetooth protocols, not only the WP1000. So:
+
+- **Device profile** (part of the profile in Plan 2, editable in the settings): rower type `water | air | magnetic |
+  other`, `adjustableStraps` (yes/no), `forceCurve` (does the machine send force curves?), name.
+  Defaults are detected where possible (ESP Rowing Monitor sends force curves; FTMS-only rowers don't).
+- Each drill has `requires?: ('waterTank' | 'adjustableStraps' | 'forceCurve')[]`. Examples: `listen-water` needs a
+  water tank; `feet-out` needs adjustable straps; drills whose feedback depends on the curve fall back to
+  “feel only” without `forceCurve`.
+- Texts stay machine-neutral (“the handle”, “the tank” only in water-rower drills). Remaining WP1000-specific UI text
+  (e.g. the start-page subtitle) becomes generic in the same step.
+
+## Experience profile (onboarding)
+
+After the first login (Plan 2's profile wizard gets one extra step) – and always editable in the settings – the rower
+describes their experience:
+
+| Experience | Defaults it sets |
+|---|---|
+| New to rowing | technique on, frequency **many**, basic drills only, longer explanations, build-up warm-up (Plan 7) |
+| Some experience (fitness rower) | technique on, frequency **normal**, basic drills |
+| Experienced / club rower | technique optional, frequency **few**, advanced drills unlocked |
+| Competitive | technique off by default, advanced drills, jargon-first cues |
+
+Without an account (local use) the same question appears once on the start page. The profile only sets defaults;
+every value can be changed per workout.
 
 ## Settings (training setup)
 
@@ -126,8 +158,8 @@ lengths, slide fractions, rate ladders up/down).
 - When on:
   - **Selection:** `Random` (variety) · `By need` (default once Plan 8 data exists) · `Choose myself`
     (multi-select by category or single drills, with the one-sentence explanation shown next to each).
-  - **How often:** few (1 per ~8 min) · normal (1 per ~5 min) · many (1 per ~3 min). Easy workouts get more slots
-    automatically, hard ones fewer.
+  - **How often:** few · normal · many – default from the experience profile (see below for what it means).
+    Easy workouts get more slots automatically, hard ones fewer.
   - **Level:** basic / advanced (unlocks `power-10`, `race-start`, `eyes-closed`, `feet-out`).
 - Stored with the other settings (now localStorage, later the profile in Plan 2).
 
@@ -145,13 +177,21 @@ current session).
 | Cooldown | relaxation and ratio drills | `reverse-pick`, `ratio-1-2`, `relax-recovery` |
 
 - Number of drills = f(duration, frequency setting, intensity); never two in one segment if it is shorter than 3 min.
+- **Frequency (decided):**
+  - *many*: a drill after **every** sprint, plus one in every base phase longer than 4 min.
+  - *normal*: a drill after **every second** sprint (the 1st, 3rd, …), plus one in base phases longer than 6 min;
+    at least one drill per workout of 15 min or more.
+  - *few*: one drill in the first half and one in the second half of the main part.
+  - Workouts without sprints (e.g. short easy rows): slots every 4 / 6 / 10 min.
 - Distance workouts: slots are placed by coach distance, like sprints today.
 - The timeline shows technique slots as small markers; the plan text lists how many drills are planned.
 
 ## During a drill
 
-1. **Intro** (banner + voice): drill name + the one-sentence cue. Example:
-   “Technique: pause after the hands. Pause briefly after the hands go out, then body, then slide.”
+1. **Intro** (banner + voice): drill name (jargon) + the one-sentence description. Example:
+   “Technique: hands-away pause. Pause briefly after the hands go out, then body, then slide.”
+   For “new to rowing” the description comes first and the name after it (“… – that's called the pick drill.”).
+   Jargon names are localized where the sport has its own term and kept in English where rowers use the English one.
 2. **Targets switch** to the drill's overrides (e.g. `legs-only`: no power target, rate 18–20; `rate-steps`:
    rate target changes every 30 s, power target unchanged). The zone display shows “Technique” instead of “in target”.
 3. **Coaching:** normal power/rate/technique hints are muted; only the drill's own reminder (1–2 per drill, e.g. at
@@ -162,6 +202,9 @@ current session).
    (“Good – recovery was twice as long as the drive.” / “Still a bit rushed – we'll practise that again.”).
 7. **Points:** completing a drill gives a small bonus; meeting a measurable criterion gives more. The drill time does
    not count against “in target %”.
+8. **Ghost boat and best times (decided):** workouts are compared only with workouts that have the same technique
+   setting. The best-run key gets a suffix (`time|30|mod|tech`), so drills never make a personal best look worse
+   and the ghost boat never races a drill-free run. Existing keys stay valid for workouts without technique.
 
 ## Selection algorithm
 
@@ -210,8 +253,9 @@ interface Drill {
 ## Rollout (each step shippable)
 
 1. **10.1 MVP:** checkbox, ~25 drills (sequence, recovery, posture), random selection, slot after each sprint
-   (and in long base phases), one-sentence voice + banner, power/rate nagging muted during the drill. All texts in all
-   UI languages, voices prefetched.
+   (and in long base phases) following the frequency rules, name + one-sentence voice and banner, power/rate nagging
+   muted during the drill, separate best-run key. Experience question (local), device type with `requires` filtering.
+   All texts in all UI languages, voices prefetched.
 2. **10.2 Targets and figure:** per-drill target overrides, stroke-based drills, pacer figure motion range/pauses,
    coach boat alongside, frequency setting, catalog to 50+.
 3. **10.3 By need:** issue → drill mapping, drill history, freshness/variety scoring.
@@ -231,13 +275,21 @@ interface Drill {
 - Zones/coach: power and rate hints are muted during a drill; targets follow the overrides.
 - Checks: synthetic stroke data for ratio, consistency, stroke-length steps, pressure ladder.
 
-## Open questions
+## Decisions (2026-12-14)
 
-1. Default “how often” – one drill after every sprint, or every second sprint?
-2. Should drills count for points and the ghost-boat comparison (a workout with drills is slower)?
-   Proposal: ghost/best times only compare workouts with the same technique setting.
-3. Can the WP1000 straps be loosened enough for `feet-out`, or should that drill be dropped?
-4. Should the coach say the drill name in rowing jargon (“pick drill”) or only describe it?
+1. **How often:** set in the settings; the default comes from an **experience profile** asked after login
+   (or once locally). See “Experience profile” and the frequency rules above.
+2. **Points and ghost boat:** drills earn points; best times and the ghost boat compare only workouts with the
+   same technique setting.
+3. **Feet out / machine-specific drills:** kept, but gated by the device profile – RowApp is meant for all rowers.
+4. **Jargon:** the coach says both the drill name and the description.
+
+## Follow-ups in other plans
+
+- Plan 2: add the experience step and the device profile (rower type, straps, force curves) to the profile wizard.
+- Plan 4: `Workout.techniqueSetting` and `Workout.drills` (JSON: id, start, duration, result).
+- Plan 5: drill card (name, one sentence, strokes left) and the zone label “Technique”.
+- Plan 7: build-up warm-up/cooldown implemented as drill sequences from this catalog.
 
 ## Sources for the drill list
 
