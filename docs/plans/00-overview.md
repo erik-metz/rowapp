@@ -1,6 +1,6 @@
 # RowApp – Plans (as of 2026-12-14)
 
-**Status:** Plan 1 is done (merged in PR #1). All other plans are open.
+**Status:** Plan 1 is done (PR #1). The codebase is English and the app supports 10 UI languages (PR #2, #4). Plan 10 was added (PR #3). All other plans are open.
 
 | No. | Plan | Depends on | Size | Status |
 |---|---|---|---|---|
@@ -13,16 +13,19 @@
 | 7 | [Warm-up/cool-down as technique build-up](07-warmup-cooldown-drills.md) | (5 for the figure) | small–medium | open |
 | 8 | [Tune the technique coach on real strokes](08-coach-technique-calibration.md) | 2–3 workouts with stroke data | medium | quick fixes done in the prototype; tuning open |
 | 9 | [Coach boat as an opponent](09-coach-boat-opponent.md) | – | small–medium | open |
+| 10 | [Technique drills during training](10-technique-drills.md) | i18n; engine shared with 7; uses 5, 8, 9 | large | proposal, decisions made |
 
 ## Decisions (2026-12-14)
 
 - Next.js + Vercel (Hobby) + Neon Postgres + **Neon Auth** (not Clerk).
 - The app is **public and non-commercial**; others may use it. The code lives in the public GitHub repo `rowapp`.
+- Code and docs are in English; the app UI is multilingual (en, de, es, fr, it, pt, nl, pl, zh-Hans, ja), default = browser language.
+- RowApp is meant for **any** supported rower, not only the WP1000 (device profile, see Plans 2 and 10).
 
 ## Suggested order
 
 1. ~~Decide on **Plan 1** and build the skeleton (move the existing code without changing behavior).~~ Done.
 2. In parallel, because they are independent: **6** (firmware + live force), **8** (data collection is already running), **3 stage 1** (chest strap).
-3. Then **5** (UI) together with **7** and **9**, because they affect the same displays.
+3. Then **5** (UI) together with **7**, **9** and **10**, because they affect the same displays (7 and 10 share one drill engine).
 4. **2 + 4** (accounts, Strava, history).
 5. **3 stage 2** (watch app) last.

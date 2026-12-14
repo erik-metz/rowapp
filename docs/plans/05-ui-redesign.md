@@ -49,5 +49,6 @@ training view. Data path: realtime channel (e.g. Ably/Pusher or a WebRTC data ch
 ## Steps
 
 1. Design draft as a clickable prototype with simulated data (get it approved before the rebuild).
-2. Components: `Gauge` (target/actual), `RaceView`, `ForceLive`, `PacerFigure`, `HeartRing`, `SegmentBar`.
+2. Components: `Gauge` (target/actual), `RaceView`, `ForceLive`, `PacerFigure`, `HeartRing`, `SegmentBar`, `DrillCard`
+   (technique drill: name, one sentence, strokes left – [Plan 10](10-technique-drills.md)).
 3. Readability test: judge a screenshot at 1280×720 from 3 m away; record minimum sizes as a test.

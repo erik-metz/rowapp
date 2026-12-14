@@ -28,6 +28,8 @@ Cool-down: in reverse (full slide easy → half → upper body + arms → arms o
 
 ## Steps
 
+0. Build on the drill engine and catalog from [Plan 10](10-technique-drills.md): the build-up is a drill sequence
+   (`pick-drill` / `reverse-pick`), not a separate mechanism.
 1. New segment type `drill` with `stage` and `strokes` instead of a duration in the plan.
 2. Segment change by stroke count; the timeline shows the stages.
 3. Figure range of motion per stage; phrases for friendly/drill style.
