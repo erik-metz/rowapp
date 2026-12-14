@@ -1,32 +1,34 @@
-# Plan 7 – Warm-up und Cooldown als Technik-Aufbau
+# Plan 7 – Warm-up and cool-down as technique build-up
 
-Wunsch: Warm-up langsam aufbauen statt „mehr Druck“ – klassische Aufbau-Übung:
+**Status:** Open.
 
-| Stufe | Bewegung | Züge |
+Request: build up the warm-up slowly instead of "more pressure" – the classic build-up drill:
+
+| Stage | Movement | Strokes |
 |---|---|---|
-| 1 | nur Arme (Beine gestreckt, Oberkörper leicht zurück) | 10 |
-| 2 | Arme + Oberkörper | 10 |
-| 3 | Viertel-Rollbahn | 10 |
-| 4 | halbe Rollbahn | 10 |
-| 5 | ganze Rollbahn, locker | Rest des Warm-ups |
+| 1 | arms only (legs straight, upper body slightly back) | 10 |
+| 2 | arms + upper body | 10 |
+| 3 | quarter slide | 10 |
+| 4 | half slide | 10 |
+| 5 | full slide, easy | rest of the warm-up |
 
-Cooldown: umgekehrt (ganze Bahn locker → halbe → Oberkörper+Arme → nur Arme), danach Dehnhinweise.
+Cool-down: in reverse (full slide easy → half → upper body + arms → arms only), followed by stretching tips.
 
-## Umsetzung
+## Implementation
 
-- **Zählt Züge, nicht Sekunden:** Der Zugzähler kommt vom ESP32; jede Stufe endet nach 10 Zügen.
-- **Die Takt-Figur zeigt die jeweilige Bewegung** (nur Arme, mit Oberkörper, Viertel-/halbe/ganze Bahn) – die Animation
-  aus Plan 5 bekommt dafür einen Bewegungsumfang-Parameter.
-- **Ansage je Stufe** („Stufe 2: Oberkörper dazu. Zehn Züge.“), dazwischen nur Zählen der letzten 3 Züge.
-- **Keine Watt-Ziele** im Warm-up/Cooldown, nur Takt (18–20) und ein Richtwert.
-- **Prüfung, ob die Stufe stimmt:** Die Zuglänge wird aus Energie pro Zug geschätzt (heute `strokeLen`):
-  nur Arme ≈ 30–40 % der vollen Länge, ganze Bahn 100 %. Weicht sie stark ab, freundlicher Hinweis
-  („nur die Arme, Beine bleiben gestreckt“). Schwellen mit echten Zügen abgleichen.
-- Kraftkurve im Warm-up: nur Form beurteilen (gleichmäßig, keine Delle), **nie „mehr Druck“**.
+- **Count strokes, not seconds:** the stroke counter comes from the ESP32; each stage ends after 10 strokes.
+- **The pacer figure shows the current movement** (arms only, with upper body, quarter/half/full slide) – the animation
+  from Plan 5 gets a range-of-motion parameter for this.
+- **Announcement per stage** ("Stage 2: add the upper body. Ten strokes."), in between only counting the last 3 strokes.
+- **No watt targets** during warm-up/cool-down, only stroke rate (18–20) and a guide value.
+- **Check that the stage is right:** stroke length is estimated from energy per stroke (today `strokeLen`):
+  arms only ≈ 30–40 % of the full length, full slide 100 %. If it deviates a lot, a friendly hint
+  ("arms only, legs stay straight"). Calibrate thresholds with real strokes.
+- Force curve during warm-up: judge the shape only (even, no dip), **never "more pressure"**.
 
-## Schritte
+## Steps
 
-1. Neuer Abschnittstyp `drill` mit `stage` und `strokes` statt Dauer im Plan.
-2. Abschnittswechsel nach Zugzahl; Zeitleiste zeigt Stufen.
-3. Figur-Bewegungsumfang je Stufe; Sätze für freundlich/Drill.
-4. Einstellbar: „Technik-Warm-up“ an/aus, Länge (kurz 3 Stufen / normal 5 Stufen).
+1. New segment type `drill` with `stage` and `strokes` instead of a duration in the plan.
+2. Segment change by stroke count; the timeline shows the stages.
+3. Figure range of motion per stage; phrases for friendly/drill style.
+4. Configurable: "technique warm-up" on/off, length (short 3 stages / normal 5 stages).

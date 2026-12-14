@@ -15,3 +15,47 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Project: RowApp
+
+Rowing training game for a smart water rower (Christopeit WP1000 + ESP32-S3 running ESP Rowing Monitor 7.2.0).
+The repo is public and the app is non-commercial.
+
+### Architecture
+
+- Next.js (App Router, TypeScript) on Vercel, functions in `fra1`; Neon Postgres (`eu-central-1`) via Prisma; Neon Auth (Google/Apple).
+- All training logic runs in the browser (Web Bluetooth to the ESP32, < 50 ms latency). The server only does
+  sign-in, storage and voice prompts (`/api/tts`: Azure Speech, cached in Postgres).
+- Plans and decisions: [docs/plans/00-overview.md](docs/plans/00-overview.md).
+
+### Folders
+
+| Path | Contents |
+|---|---|
+| `src/app/` | Pages and API routes |
+| `src/lib/` | Browser game logic: `ble/`, `training/`, `coach/`, `analysis/`, `audio/`, `ui/` |
+| `src/components/` | React UI |
+| `prisma/` | Schema and migrations |
+| `tests/` | Vitest, including golden tests against `prototype/app.js` |
+| `docs/plans/` | Implementation plans |
+| `firmware/` | Rower/board profiles, calibration script, pulse test |
+| `prototype/` | Frozen German reference prototype |
+
+### Commands
+
+```sh
+npm test            # Vitest (unit + golden tests)
+npm run typecheck   # tsc --noEmit
+npm run lint        # ESLint
+npm run build       # production build
+```
+
+### Conventions
+
+- Code, comments, docs, commit messages and PRs are written in English.
+- UI strings go through i18n (locales: en, de, es, fr, it, pt, nl, pl, zh-Hans, ja); never hard-code user-facing text.
+- Never commit secrets. Only `.env.example` is tracked; real values live in `.env.local` and in Vercel.
+- Always run the Neon CLI with `--profile rowapp`.
+- `prototype/` is the frozen German reference used by the golden tests. Do not change `prototype/app.js`,
+  `prototype/index.html` or `prototype/server.py`.
+- Do not add firmware binaries: the original ESP Rowing Monitor has no license for redistribution.

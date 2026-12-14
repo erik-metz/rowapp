@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Impulstest</title>
+<title>Pulse test</title>
 <style>
   :root { --bg:#f4f5f7; --fg:#15181d; --muted:#5d6570; --card:#fff; --ok:#1f9d55; --warn:#c77700; --flash:#2f80ed; }
   @media (prefers-color-scheme: dark) { :root { --bg:#111418; --fg:#eef1f4; --muted:#9aa3ad; --card:#1b2027; } }
@@ -25,10 +25,10 @@
 </style>
 </head>
 <body>
-  <div id="status">verbinde …</div>
-  <div id="box"><div id="count">0</div><div id="label">Impulse</div></div>
+  <div id="status">connecting …</div>
+  <div id="box"><div id="count">0</div><div id="label">impulses</div></div>
   <div id="last"></div>
-  <button onclick="fetch('/reset')">Zähler auf 0</button>
+  <button onclick="fetch('/reset')">Reset counter</button>
 <script>
   let prev = null;
   const $ = id => document.getElementById(id);
@@ -36,16 +36,16 @@
     try {
       const s = await (await fetch('/state', {cache:'no-store'})).json();
       $('status').textContent = s.status;
-      $('status').className = s.status === 'verbunden' ? 'ok' : '';
+      $('status').className = s.status === 'connected' ? 'ok' : '';
       $('count').textContent = s.count;
-      $('last').textContent = s.last.length ? 'Abstand der letzten Impulse (ms): ' + s.last.join(' · ') : '';
+      $('last').textContent = s.last.length ? 'Interval between the last impulses (ms): ' + s.last.join(' · ') : '';
       if (prev !== null && s.count > prev) {
         $('box').classList.add('flash');
         setTimeout(() => $('box').classList.remove('flash'), 120);
       }
       prev = s.count;
     } catch (e) {
-      $('status').textContent = 'Programm am Mac läuft nicht';
+      $('status').textContent = 'Script on the Mac is not running';
       $('status').className = '';
     }
     setTimeout(tick, 150);
