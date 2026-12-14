@@ -1,0 +1,186 @@
+"use client";
+/** Trainingsansicht. Die Anzeige wird pro Frame direkt aus dem Spielzustand geschrieben (wie updateHud im Prototyp),
+ *  damit React nicht 60-mal pro Sekunde neu rendert. Die Logik liegt in lib/training/game.ts. */
+import { useEffect, useRef, useState } from "react";
+import { clamp, fmtDist, fmtPace, fmtTime, now } from "@/lib/format";
+import { IDEAL_MEAN } from "@/lib/analysis/curve";
+import { coachDistAt, segAt } from "@/lib/training/plan";
+import { attach, fit, makeView } from "@/lib/ui/canvas";
+import { drawScene, type SceneView } from "@/lib/ui/scene";
+import { drawCurveInto, targetPeakFor, type ForceView } from "@/lib/ui/forceChart";
+import { drawPacer } from "@/lib/ui/pacer";
+import { dev, forces, game, metro, sim, uiHooks } from "@/lib/session";
+import { frameHooks, uiPrefs } from "@/lib/uiPrefs";
+import PlanTimeline from "./PlanTimeline";
+
+export default function TrainingScreen() {
+  const g = game.s;
+  const plan = g.plan!;
+  const root = useRef<HTMLElement>(null);
+  const views = useRef({ scene: makeView() as SceneView, force: { ...makeView(), hoverX: null } as ForceView, pacer: makeView() });
+  const [tools, setTools] = useState({ showIdeal: true, showZones: true, showPrev: false });
+  const toolsRef = useRef(tools);
+  const [pacerShow, setPacerShow] = useState(uiPrefs.pacerShow);
+  const [simLevel, setSimLevel] = useState(sim.levelText());
+
+  useEffect(() => {
+    const v = views.current;
+    const el = <T extends HTMLElement = HTMLDivElement>(id: string) => root.current!.querySelector<T>("#" + id)!;
+    const r = {
+      phaseName: el("phase-name"), phaseNext: el("phase-next"), target: el("target"), marker: el("timeline-marker"),
+      banner: el("banner"), score: el("score"), paused: el("paused"), quality: el("quality"), tip: el("tip"), focus: el("focus"),
+      mTime: el("m-time"), mDist: el("m-dist"), mPower: el("m-power"), mPace: el("m-pace"), mSpm: el("m-spm"), mStrokes: el("m-strokes"), mKcal: el("m-kcal"),
+    };
+    attach(v.scene, el<HTMLCanvasElement>("scene")); attach(v.force, el<HTMLCanvasElement>("force")); attach(v.pacer, el<HTMLCanvasElement>("pacer"));
+
+    const drawForce = () => {
+      const tp = game.s.active && game.s.plan ? (() => { const tg = game.currentTarget(); return targetPeakFor(tg.watt, tg.spm, game.s.strokeLen, IDEAL_MEAN); })() : null;
+      const t = toolsRef.current;
+      drawCurveInto(v.force, forces.list, { ideal: t.showIdeal, zones: t.showZones, prev: t.showPrev, targetPeak: tp });
+      const cv = game.s.curve;
+      r.quality.innerHTML = `${cv.score ?? "–"}<small> / 100 Technik</small>`;
+      r.tip.innerHTML = cv.tip;
+      r.focus.textContent = cv.focus;
+    };
+    const resize = () => {
+      fit(v.scene); fit(v.force);
+      if (uiPrefs.pacerShow) fit(v.pacer);
+      drawForce();
+    };
+    uiHooks.redrawForce = drawForce;
+    uiHooks.simLevel = () => setSimLevel(sim.levelText());
+    uiPrefs.onPacer = (show) => { setPacerShow(show); requestAnimationFrame(resize); };
+
+    const hud = () => {
+      const s = game.s;
+      if (!s.plan) return;
+      const pt = game.planTime(), si = segAt(s.plan, pt), seg = s.plan.segs[si], next = s.plan.segs[si + 1];
+      r.phaseName.textContent = seg.label;
+      const segLeft = s.mode === "dist" ? 0 : seg.start + seg.dur - pt;
+      const left = s.mode === "dist" ? `noch ${Math.max(0, Math.round(seg.d0 + seg.v * seg.dur - coachDistAt(s.plan, pt)))} m` : `noch ${fmtTime(segLeft)}`;
+      r.phaseNext.textContent = `${left}` + (next ? ` · danach: ${next.label} (${next.watt} W)` : " · danach: Ziel!");
+      const { pz, sz } = game.zone();
+      let zt = "im Ziel", zc = "ok";
+      const easySeg = ["warm", "cool"].includes(seg.kind);
+      if (easySeg) zt = seg.kind === "warm" ? "locker einrudern" : "locker ausrudern";
+      if (!s.started) { zt = "bereit"; zc = ""; }
+      else if (pz === "low") { zt = "mehr Druck"; zc = "low"; }
+      else if (sz === "low") { zt = "Schlagzahl rauf"; zc = "low"; }
+      else if (sz === "high") { zt = "ruhiger, länger gleiten"; zc = "high"; }
+      else if (pz === "high") { zt = "etwas lockerer"; zc = "high"; }
+      r.target.innerHTML = `${easySeg ? "Richtwert" : "Ziel"}: ${easySeg ? "ca. " : ""}${seg.watt} W · ${seg.spm}/min <span class="muted" style="font-weight:600">(${fmtPace(seg.watt)} /500 m)</span><span class="zone ${zc}">${zt}</span>`;
+      const frac = s.mode === "dist" ? clamp(s.dispDist / s.amount, 0, 1) : clamp(s.elapsed / s.plan.total, 0, 1);
+      r.marker.style.left = `calc(${frac * 100}% - 2px)`;
+
+      const active = now() - dev.lastActivity < 6000;
+      const p = active ? (s.pSmooth || dev.power) : 0;
+      r.mTime.textContent = s.mode === "time" ? fmtTime(Math.max(0, s.plan.total - s.elapsed)) : fmtTime(s.elapsed);
+      r.mDist.textContent = s.mode === "dist" ? fmtDist(Math.max(0, s.amount - s.dispDist)) : fmtDist(s.dispDist);
+      r.mPower.textContent = Math.round(p) + " W";
+      r.mPace.textContent = fmtPace(p);
+      r.mSpm.textContent = String(active ? Math.round(dev.spm) : 0);
+      r.mStrokes.textContent = String(s.strokeLog.length);
+      r.mKcal.textContent = String(Math.round(s.kcal));
+      r.score.innerHTML = `${s.score}<small>Punkte${s.streak >= 3 ? ` · Serie ${s.streak}` : ""}</small>`;
+      // Banner und Pause-Hinweis
+      const b = r.banner;
+      if (b.textContent !== s.banner.text) b.textContent = s.banner.text;
+      b.style.opacity = now() < s.banner.until ? "1" : "0";
+      const pe = r.paused;
+      pe.classList.toggle("hidden", s.started && !s.paused);
+      if (s.started && pe.dataset.mode !== "pause") {
+        pe.dataset.mode = "pause";
+        pe.innerHTML = 'Pause<br><small style="font-size:18px">Weiterrudern setzt das Training fort</small>';
+      }
+      // Kraftkurven-Anzeige (Tipp/Technikwert) nachziehen
+      const cv = s.curve;
+      if (r.tip.innerHTML !== cv.tip) { r.tip.innerHTML = cv.tip; r.focus.textContent = cv.focus; r.quality.innerHTML = `${cv.score ?? "–"}<small> / 100 Technik</small>`; }
+    };
+    frameHooks.onFrame = () => {
+      hud();
+      drawScene(v.scene, game.s, game.planTime());
+      if (uiPrefs.pacerShow) {
+        const s = game.s;
+        drawPacer(v.pacer, { started: s.started, paused: s.paused, phase: metro.phase(), targetSpm: s.plan ? game.currentTarget().spm : 20, mySpm: dev.spm });
+      }
+    };
+    resize();
+    const onResize = () => { if (game.s.active) resize(); };
+    window.addEventListener("resize", onResize);
+    return () => {
+      frameHooks.onFrame = () => {};
+      uiHooks.redrawForce = () => {};
+      uiPrefs.onPacer = () => {};
+      window.removeEventListener("resize", onResize);
+    };
+  }, []);
+
+  const toggle = (key: keyof typeof tools) => {
+    const next = { ...tools, [key]: !tools[key] };
+    toolsRef.current = next; setTools(next);
+    requestAnimationFrame(() => uiHooks.redrawForce());
+  };
+  const hover = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
+    const cv = e.currentTarget, rect = cv.getBoundingClientRect();
+    const x = ("touches" in e ? e.touches[0].clientX : e.clientX) - rect.left;
+    views.current.force.hoverX = (x - 46) / (rect.width - 46 - 12); uiHooks.redrawForce();
+  };
+
+  return (
+    <section id="game" ref={root}>
+      <div id="topbar">
+        <div>
+          <div id="phase-name">Warm-up</div>
+          <div id="phase-next" />
+        </div>
+        <div id="target" />
+      </div>
+      <div id="timeline-wrap"><PlanTimeline plan={plan} id="timeline" /><div id="timeline-marker" /></div>
+
+      <div id="scene-wrap">
+        <canvas id="scene" />
+        <div id="banner" style={{ opacity: 0 }} />
+        <div id="score">0<small>Punkte</small></div>
+        <div id="paused">Leg los –<br />der erste Zug startet das Training</div>
+        <div id="sim-box" className={dev.source === "sim" ? "" : "hidden"}>
+          Simulation: <button id="sim-down" onClick={() => sim.down()}>− leichter</button> <button id="sim-up" onClick={() => sim.up()}>+ stärker</button>{" "}
+          <span id="sim-level">{simLevel}</span>
+        </div>
+      </div>
+
+      <div id="force-wrap">
+        <div id="force-head">
+          <h3>Kraftkurve letzter Zug</h3>
+          <div id="quality">–<small> / 100 Technik</small></div>
+        </div>
+        <canvas id="force" onMouseMove={hover} onTouchMove={hover}
+          onMouseLeave={() => { views.current.force.hoverX = null; uiHooks.redrawForce(); }} />
+        <div id="force-tools">
+          <span className="lg"><i style={{ background: "#ffb020", height: 4 }} />Dein letzter Zug</span>
+          <button id="t-ideal" className={tools.showIdeal ? "on" : ""} onClick={() => toggle("showIdeal")}><i className="dash" />Soll-Kurve</button>
+          <button id="t-prev" className={tools.showPrev ? "on" : ""} onClick={() => toggle("showPrev")}><i style={{ background: "#ffffff66" }} />Vorherige 3 Züge</button>
+          <button id="t-zones" className={tools.showZones ? "on" : ""} onClick={() => toggle("showZones")}>Beine · Rücken · Arme</button>
+        </div>
+        <div id="tip">Die Kurve erscheint nach jedem Zug.</div>
+        <div id="focus" />
+      </div>
+
+      <div id="pacer-wrap" className={pacerShow ? "" : "hidden"} title="Taktgeber: die Figur rudert im Ziel-Takt vor (Taste T blendet ein/aus)">
+        <canvas id="pacer" />
+      </div>
+
+      <div id="metrics">
+        <div className="m"><label>Zeit</label><div id="m-time">0:00</div></div>
+        <div className="m"><label>{g.mode === "dist" ? "Noch" : "Strecke"}</label><div id="m-dist">0 m</div></div>
+        <div className="m"><label>Leistung</label><div id="m-power">0 W</div></div>
+        <div className="m"><label>/500 m</label><div id="m-pace">–</div></div>
+        <div className="m"><label>Zugrate</label><div id="m-spm">0</div></div>
+        <div className="m"><label>Züge</label><div id="m-strokes">0</div></div>
+        <div className="m"><label>kcal</label><div id="m-kcal">0</div></div>
+      </div>
+      <div id="controls">
+        <button id="end-btn" onClick={() => { if (confirm("Training jetzt beenden?")) game.finish(true); }}>Training beenden</button>
+      </div>
+    </section>
+  );
+}
