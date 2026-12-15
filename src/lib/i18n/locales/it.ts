@@ -288,6 +288,27 @@ const it: Messages = {
     drill: 'Istruttore militare',
   },
   coachStyles: { friendly: 'Coach gentile', drill: 'Istruttore militare' },
+  heartRate: {
+    title: 'Frequenza cardiaca',
+    connect: 'Collega fascia cardio',
+    /** connection status when the strap has no name */
+    device: 'fascia cardio',
+    tip: 'Facoltativo: qualsiasi fascia cardio Bluetooth con il segnale standard di frequenza cardiaca (ad es. Polar H10, Garmin HRM). L’allenamento funziona anche senza.',
+    maxHr: 'Frequenza cardiaca max',
+    birthYear: 'Anno di nascita',
+    maxEstimated: (n: number) => `Massimo stimato: ${n} bpm (208 − 0,7 × età)`,
+    maxSet: (n: number) => `Zone basate su ${n} bpm`,
+    noMax: 'Inserisci l’anno di nascita o la frequenza cardiaca massima per vedere le zone.',
+    bpm: 'bpm',
+    avg: 'FC media',
+    max: 'FC più alta',
+    history: 'FC media / max',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Molto facile', 'Facile', 'Moderata', 'Intensa', 'Massima'],
+    lost: 'Fascia cardio scollegata – riconnessione …',
+  },
   coach,
 };
 

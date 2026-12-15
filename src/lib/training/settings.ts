@@ -23,6 +23,10 @@ export interface Settings {
   metro: MetroMode;
   /** UI language picked by the user; unset = browser language */
   lang?: Locale;
+  /** maximum heart rate set by hand (bpm); wins over the estimate from `birthYear` */
+  hrMax?: number;
+  /** for the maximum heart-rate estimate 208 − 0.7 × age */
+  birthYear?: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = { mode: 'time', amount: 30, intensity: 'mod', ref: 35, voice: true, best: true, voiceURI: null, rate: 1.0, coachStyle: 'friendly', metro: 'andStroke' };

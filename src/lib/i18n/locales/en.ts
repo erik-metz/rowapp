@@ -297,6 +297,27 @@ const en = {
     drill: 'Drill instructor',
   },
   coachStyles: { friendly: 'Friendly coach', drill: 'Drill instructor' },
+  heartRate: {
+    title: 'Heart rate',
+    connect: 'Connect heart-rate strap',
+    /** connection status when the strap has no name */
+    device: 'heart-rate strap',
+    tip: 'Optional: any Bluetooth chest strap with the standard heart-rate signal (e.g. Polar H10, Garmin HRM). Training works without it.',
+    maxHr: 'Max heart rate',
+    birthYear: 'Birth year',
+    maxEstimated: (n: number) => `Estimated maximum: ${n} bpm (208 − 0.7 × age)`,
+    maxSet: (n: number) => `Zones based on ${n} bpm`,
+    noMax: 'Enter your birth year or maximum heart rate to see heart-rate zones.',
+    bpm: 'bpm',
+    avg: 'Avg heart rate',
+    max: 'Peak heart rate',
+    history: 'HR avg / max',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Very easy', 'Easy', 'Moderate', 'Hard', 'Maximum'],
+    lost: 'Heart-rate strap lost – reconnecting …',
+  },
   coach,
 };
 

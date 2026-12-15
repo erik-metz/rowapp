@@ -288,6 +288,27 @@ const ja: Messages = {
     drill: '鬼教官',
   },
   coachStyles: { friendly: 'やさしいコーチ', drill: '鬼教官' },
+  heartRate: {
+    title: '心拍数',
+    connect: '心拍ベルトを接続',
+    /** connection status when the strap has no name */
+    device: '心拍ベルト',
+    tip: '任意：標準の心拍信号を送る Bluetooth 胸ベルト（例：Polar H10、Garmin HRM）。なくてもトレーニングできます。',
+    maxHr: '最大心拍数',
+    birthYear: '生まれた年',
+    maxEstimated: (n: number) => `推定最大心拍数：${n} bpm（208 − 0.7 × 年齢）`,
+    maxSet: (n: number) => `${n} bpm に基づくゾーン`,
+    noMax: '生まれた年か最大心拍数を入力すると心拍ゾーンが表示されます。',
+    bpm: 'bpm',
+    avg: '平均心拍数',
+    max: '最高心拍数',
+    history: '心拍 平均 / 最高',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['とても楽', '楽', 'ふつう', 'きつい', '最大'],
+    lost: '心拍ベルトの接続が切れました – 再接続中 …',
+  },
   coach,
 };
 
