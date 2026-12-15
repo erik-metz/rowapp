@@ -14,6 +14,8 @@ export interface PacerInput {
   phase: { p: number } | null;
   targetSpm: number;
   mySpm: number;
+  /** range of motion during a technique drill: arms only ≈ 0.35, arms + body 0.55, quarter 0.7, half 0.8, full 1 */
+  range?: number;
 }
 
 export const ease = (x: number) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -26,6 +28,19 @@ export function strokePose(p: number): Pose {
   }
   const u = (p - D) / (1 - D);
   return { drive: false, u, A: 1 - ease(u / 0.25), B: 1 - ease((u - 0.1) / 0.35), L: 1 - ease((u - 0.3) / 0.7) };
+}
+/** Limit a pose to a range of motion (Plan 7): below 0.5 only the arms move (legs straight, body slightly back),
+ *  from 0.5 the body swings, above 0.6 the legs use a growing part of the slide (quarter 0.7, half 0.8, full 1). */
+export function rangePose(pose: Pose, range: number): Pose {
+  if (range >= 1) return pose;
+  const legs = clamp((range - 0.6) / 0.4, 0, 1);
+  return { ...pose, L: 1 - legs * (1 - pose.L), B: range >= 0.5 ? pose.B : 1 };
+}
+/** Body part working in the drive for a range of motion. */
+export function activePart(u: number, range = 1): Part {
+  if (range < 0.5) return 'arms';
+  if (range < 0.6) return u < 0.5 ? 'back' : 'arms';
+  return u < 0.45 ? 'legs' : u < 0.75 ? 'back' : 'arms';
 }
 export function drawRower(ctx: CanvasRenderingContext2D, x0: number, y0: number, k: number, pose: Pose, active: Part) {
   // rowing machine: rail, footboard on the right, tank at the far right
@@ -68,10 +83,11 @@ export function drawPacer(o: CanvasView, g: PacerInput, m: Messages) {
   ctx.clearRect(0, 0, w, h);
   const ph = g.started && !g.paused ? g.phase : null;
   const tg = { spm: g.targetSpm };
-  const pose: Pose = ph ? strokePose(ph.p) : { drive: false, u: 0, L: 0, B: 0, A: 0 };
+  const range = g.range ?? 1;
+  const pose: Pose = ph ? rangePose(strokePose(ph.p), range) : rangePose({ drive: false, u: 0, L: 0, B: 0, A: 0 }, range);
   // active body part matching the force curve (legs · back · arms)
   let active: Part = null;
-  if (ph && pose.drive) active = pose.u < 0.45 ? 'legs' : pose.u < 0.75 ? 'back' : 'arms';
+  if (ph && pose.drive) active = activePart(pose.u, range);
   // figure on the left
   const k = Math.min(h / 1.35, w * 0.14);
   const figW = 2.75 * k;

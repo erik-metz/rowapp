@@ -2,6 +2,7 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
+import { cueTable } from '../../technique/texts';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
@@ -102,6 +103,128 @@ const intensity: Record<Intensity, { name: string; text: string }> = {
 };
 
 const metroModes: Record<MetroMode, string> = { off: 'Aus', click: 'Klick', stroke: '„Zug!“', andStroke: '„Und – Zug!“' };
+
+/** Technique drills (Plan 10). */
+const technique: Messages['technique'] = {
+  names: {
+    "arms-only": "nur Arme", "arms-body": "Arme und Oberkörper", "quarter-slide": "Viertelrollbahn", "half-slide": "halbe Rollbahn", "full-slide": "ganze Rollbahn",
+    "pick-drill": "Pick-Drill", "reverse-pick": "umgekehrter Pick-Drill", "legs-only": "nur Beine", "legs-body": "Beine und Oberkörper", "recovery-sequence": "Reihenfolge im Vorrollen",
+    "catch-pause": "Pause in der Auslage", "quick-catch": "schneller Einsatz", "hang": "am Griff hängen",
+    "legs-first-10": "Beine zuerst", "connected-drive": "verbundener Durchzug", "smooth-pressure": "gleichmäßiger Druck", "power-10": "Power Ten",
+    "finish-pause": "Pause im Endzug", "draw-through": "Durchziehen",
+    "hands-away-pause": "Pause Hände weg", "ratio-1-2": "Rhythmus eins zu zwei", "slow-slide": "langsames Vorrollen", "low-rate-power": "niedrige Frequenz, volle Länge",
+    "loose-grip": "lockerer Griff", "low-shoulders": "Schultern tief", "breathing": "Atemrhythmus", "neutral-back": "neutraler Rücken", "relax-recovery": "lockeres Vorrollen",
+    "listen-water": "aufs Wasser hören", "quiet-slide": "leises Vorrollen", "eyes-closed": "Augen zu", "feet-out": "Füße raus",
+  },
+  friendly: {
+    cues: cueTable({
+      "arms-only": ["Beine gestreckt, Oberkörper leicht zurück, und nur mit den Armen rudern.", "Beine bleiben unten, die Arme machen die Arbeit."],
+      "arms-body": ["Die Beine bleiben gestreckt, den Oberkörper aus der Hüfte vorschwingen, dann die Arme.", "Die Hüfte schwingt, die Knie bleiben unten."],
+      "quarter-slide": ["Jetzt ein wenig Bein dazu, aber nur ein Viertel der Rollbahn nach vorne.", "Kurze Rollbahn, aber die Reihenfolge bleibt: Beine, Oberkörper, Arme."],
+      "half-slide": ["Halbe Rollbahn, Beine, Oberkörper und Arme in dieser Reihenfolge, kurz und knackig.", "Nur bis zur Hälfte vorrollen, schön kontrolliert."],
+      "full-slide": ["Jetzt der ganze Schlag, lang und locker: Beine, Oberkörper, Arme.", "Die ganze Rollbahn nutzen und locker bleiben."],
+      "pick-drill": ["Wir bauen den Schlag Schritt für Schritt auf: Arme, Oberkörper, dann Viertel-, halbe und ganze Rollbahn.", "Jede Stufe nimmt einen Körperteil dazu, die Reihenfolge bleibt."],
+      "reverse-pick": ["Wir bauen den Schlag Schritt für Schritt ab, von der ganzen Rollbahn bis zu den Armen allein, im gleichen Rhythmus.", "Jede Stufe wird kürzer, aber der Rhythmus bleibt ruhig."],
+      "legs-only": ["Arme lang, Oberkörper vorne, und nur mit den Beinen drücken.", "Die Arme bleiben lang wie Seile, die ganze Arbeit kommt aus den Beinen."],
+      "legs-body": ["Die Arme bleiben gestreckt, die Beine drücken und dann öffnet sich der Oberkörper.", "Erst die Beine, dann der Oberkörper, die Arme halten nur fest."],
+      "recovery-sequence": ["Auf dem Weg nach vorne zuerst die Hände, dann der Oberkörper und erst dann die Knie beugen.", "Hände, Oberkörper, Rollbahn, in dieser Reihenfolge."],
+      "catch-pause": ["Vorne eine Sekunde Pause, dann schnell abdrücken.", "Vorne kurz stillhalten, dann schnell und kräftig drücken."],
+      "quick-catch": ["Gleiche Kraft, nur früher, mit Druck ab dem allerersten Zentimeter.", "Spür den Druck, sobald die Beine loslegen."],
+      "hang": ["Arme lang wie Seile, das Körpergewicht an den Griff hängen, statt mit den Armen zu ziehen.", "Hängen, nicht ziehen, die Arme beenden nur den Zug."],
+      "legs-first-10": ["Die ersten zehn Zentimeter des Durchzugs gehören allein den Beinen.", "Erst drücken, die Arme warten."],
+      "connected-drive": ["Sitz und Griff bewegen sich zusammen, der Sitz darf nicht wegschießen.", "Griff und Sitz fahren gemeinsam."],
+      "smooth-pressure": ["Den Druck gleichmäßig aufbauen wie beim Ausdrücken eines Schwamms, ohne Ruck.", "Drücken, nicht reißen."],
+      "power-10": ["Zehn Kraftschläge mit allem in die Beine, danach wieder locker.", "Voller Druck, kräftig mit den Beinen."],
+      "finish-pause": ["Im Endzug eine Sekunde halten, aufrecht sitzen, den Griff an den unteren Rippen.", "Aufrecht im Endzug verharren, dann Hände weg."],
+      "draw-through": ["Den Griff ganz bis an den Körper ziehen, bevor du ihn loslässt.", "Jeden Zug bis an den Körper beenden."],
+      "hands-away-pause": ["Nach dem Wegbringen der Hände kurz pausieren, dann Oberkörper, dann Rollbahn.", "Hände weg, kurze Pause, dann vorrollen."],
+      "ratio-1-2": ["Zähl mit: eins im Durchzug, zwei und drei auf dem Weg nach vorne.", "Eins im Zug, zwei, drei im Vorrollen."],
+      "slow-slide": ["Lass das Boot unter dir laufen, langsam vorrollen und schnell durchziehen.", "Schneller Zug, langsames Vorrollen."],
+      "low-rate-power": ["Niedrige Frequenz, lange Schläge und volle Kraft bei jedem Schlag.", "Lang und kräftig, und nach vorne Zeit lassen."],
+      "loose-grip": ["Den Griff mit hakenförmigen Fingern halten, die Daumen locker.", "Finger wie Haken, Handgelenke gerade und locker."],
+      "low-shoulders": ["Schultern weg von den Ohren, der Nacken bleibt lang.", "Schultern sinken lassen und entspannen."],
+      "breathing": ["Im Durchzug ausatmen und auf dem Weg nach vorne einatmen.", "Aus im Zug, ein beim Vorrollen."],
+      "neutral-back": ["Aus der Hüfte kippen, mit langem Rücken und ohne Rundrücken vorne.", "Rücken lang, Schwung aus der Hüfte."],
+      "relax-recovery": ["Im Durchzug arbeiten, auf dem Weg nach vorne ausruhen und alles locker lassen.", "Locker nach vorne, die Erholung gibt es gratis."],
+      "listen-water": ["Hör auf den Tank: ein gleichmäßiges Rauschen pro Schlag und kein Gluckern am Anfang.", "Ein sauberes Rauschen pro Schlag."],
+      "quiet-slide": ["Das Vorrollen ganz leise machen, ohne Anschlag vorne.", "Vorne weich und leise ankommen."],
+      "eyes-closed": ["Schließ die Augen für zehn Schläge und spür den Rhythmus.", "Den Rhythmus spüren, nicht den Bildschirm."],
+      "feet-out": ["Lockere die Fußgurte, und wenn du im Endzug auf dem Sitz bleibst, stimmt dein Timing.", "Griff tief heranziehen und auf dem Sitz im Gleichgewicht bleiben."],
+    }),
+    intro: (name: string, cue: string) => `Technik: ${name}. ${cue}`,
+    introNew: (name: string, cue: string) => `${cue} Das nennt man ${name}.`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `Stufe ${n}: ${name}, ${strokes} Schläge.` : `Stufe ${n}: ${name}.`),
+    end: () => 'Und zurück zum normalen Rudern.',
+  },
+  drill: {
+    cues: cueTable({
+      "arms-only": ["Beine unten, leicht zurücklehnen, nur Arme, sonst nichts!", "Beine bleiben unten, die Arme arbeiten!"],
+      "arms-body": ["Beine gestreckt, Schwung aus der Hüfte, dann die Arme, los!", "Knie unten, Oberkörper schwingen!"],
+      "quarter-slide": ["Viertelrollbahn, ein bisschen Bein, keinen Zentimeter mehr!", "Viertel, hab ich gesagt, kurz halten!"],
+      "half-slide": ["Halbe Rollbahn, Beine, Oberkörper, Arme, kurz und knackig!", "Bis zur Hälfte und nicht weiter, Rekrut!"],
+      "full-slide": ["Ganze Rollbahn, lange Schläge, locker bleiben!", "Ganz nach vorne, lang und locker!"],
+      "pick-drill": ["Wir bauen auf, Arme, Oberkörper, Viertel, halbe, ganze Rollbahn, genau in der Reihenfolge!", "Ein Körperteil nach dem anderen, keine Abkürzungen!"],
+      "reverse-pick": ["Wir bauen ab, von der ganzen Rollbahn bis nur Arme, der Rhythmus bleibt gleich!", "Jede Stufe kürzer, gleicher Rhythmus!"],
+      "legs-only": ["Arme lang, Oberkörper vorne, nur Beine, drücken!", "Arme sind Seile, die Beine arbeiten!"],
+      "legs-body": ["Arme gestreckt, Beine drücken, dann öffnet der Oberkörper, los!", "Beine, dann Oberkörper, die Arme hängen nur dran!"],
+      "recovery-sequence": ["Hände zuerst, dann Oberkörper, Knie zuletzt, bei jedem einzelnen Schlag!", "Hände, Oberkörper, Rollbahn, genau so!"],
+      "catch-pause": ["Vorne eine Sekunde einfrieren, dann explodieren!", "Vorne halten, dann los!"],
+      "quick-catch": ["Druck ab dem ersten Zentimeter, kein Anrollen!", "Früh zupacken, Rekrut!"],
+      "hang": ["Arme wie Seile, an den Griff hängen, nicht ziehen!", "Hängen, nicht ziehen!"],
+      "legs-first-10": ["Die ersten zehn Zentimeter nur Beine, die Arme warten!", "Erst die Beine, die Arme warten, bis sie dran sind!"],
+      "connected-drive": ["Sitz und Griff zusammen, lass den Sitz nicht davonlaufen!", "Sitz und Griff zusammen!"],
+      "smooth-pressure": ["Gleichmäßiger Druck wie beim Schwamm ausdrücken, kein Reißen!", "Drücken, nicht reißen!"],
+      "power-10": ["Power Ten, alles in die Beine, jetzt!", "Härter, Beine, Beine, Beine!"],
+      "finish-pause": ["Im Endzug eine Sekunde einfrieren, aufrecht sitzen, Griff an die Rippen!", "Aufrecht im Endzug, halten!"],
+      "draw-through": ["Ganz bis an den Körper ziehen, keine halben Sachen!", "Ganz durch, Rekrut!"],
+      "hands-away-pause": ["Hände weg, stopp, dann Oberkörper, dann Rollbahn!", "Hände raus, Pause, dann los!"],
+      "ratio-1-2": ["Eins im Zug, zwei-drei nach vorne, mitzählen!", "Eins, zwei-drei, weiterzählen!"],
+      "slow-slide": ["Schneller Zug, langsam vorrollen, dich jagt keiner!", "Langsam nach vorne!"],
+      "low-rate-power": ["Niedrige Frequenz, lange Schläge, volle Kraft bei jedem einzelnen!", "Lang und kräftig, nicht hetzen!"],
+      "loose-grip": ["Finger wie Haken, Daumen locker, du erwürgst hier niemanden!", "Griff lockern!"],
+      "low-shoulders": ["Schultern runter, weg von den Ohren, Nacken lang!", "Schultern runter, Rekrut!"],
+      "breathing": ["Im Zug ausatmen, nach vorne einatmen, bei jedem Schlag!", "Aus im Zug, ein nach vorne!"],
+      "neutral-back": ["Rücken lang, kippen aus der Hüfte, kein Buckel vorne!", "Rücken gerade, Schwung aus der Hüfte!"],
+      "relax-recovery": ["Arbeiten im Zug, ausruhen nach vorne, locker!", "Locker beim Vorrollen!"],
+      "listen-water": ["Hör auf den Tank, ein sauberes Rauschen pro Schlag, kein Gluckern!", "Ein sauberes Rauschen, hab ich gesagt!"],
+      "quiet-slide": ["Leises Vorrollen, ich will vorne keinen Knall hören!", "Leise vorne!"],
+      "eyes-closed": ["Augen zu für zehn Schläge, Rhythmus spüren!", "Augen zu, spüren!"],
+      "feet-out": ["Gurte locker, im Endzug auf dem Sitz bleiben, sonst stimmt das Timing nicht!", "Griff tief, auf dem Sitz bleiben!"],
+    }),
+    intro: (name: string, cue: string) => `Technikübung: ${name}! ${cue}`,
+    introNew: (name: string, cue: string) => `${cue} Das heißt ${name}!`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `Stufe ${n}: ${name}, ${strokes} Schläge!` : `Stufe ${n}: ${name}!`),
+    end: () => 'Zurück zum normalen Rudern, weiter!',
+  },
+  ui: {
+    title: 'Technik',
+    include: 'Technikübungen einbauen',
+    includeNote: 'Kurze Übungen in den ruhigen Phasen: Der Trainer nennt die Übung und erklärt sie in einem Satz, danach geht es normal weiter.',
+    frequency: 'Wie oft:',
+    freq: { few: 'selten', normal: 'normal', many: 'oft' },
+    level: 'Stufe:',
+    levels: { basic: 'Grundlagen', advanced: 'Fortgeschritten' },
+    optIn: 'Auch Übungen mit geschlossenen Augen und ohne Fußgurte',
+    warmup: 'Technik-Aufwärmen: Aufbau von „nur Arme“ bis zur ganzen Rollbahn (im Cooldown umgekehrt)',
+    warmupLen: 'Länge:',
+    warmupLens: { short: 'kurz (3 Stufen)', normal: 'normal (5 Stufen)' },
+    experience: 'Rudererfahrung:',
+    experiences: { new: 'Neu im Rudern', some: 'Etwas Erfahrung', experienced: 'Erfahren / Vereinsruderer', competitive: 'Wettkampf' },
+    askTitle: 'Wie viel Rudererfahrung hast du?',
+    askNote: 'Damit stellen wir sinnvolle Technik-Vorgaben ein – du kannst alles jederzeit ändern.',
+    device: 'Rudergerät:',
+    deviceTypes: { water: 'Wasserrudergerät', air: 'Luftrudergerät', magnetic: 'Magnetrudergerät', other: 'anderes' },
+    straps: 'verstellbare Fußgurte',
+    forceCurve: { yes: 'Kraftkurven: erkannt', no: 'Kraftkurven: (noch) nicht erkannt' },
+    planned: (n: number) => (n === 1 ? '1 Technikübung geplant.' : `${n} Technikübungen geplant.`),
+    legend: 'Technikübung',
+    zone: 'Technik',
+    label: (name: string) => `Technik: ${name}`,
+    strokesLeft: (n: number) => (n === 1 ? 'noch 1 Schlag' : `noch ${n} Schläge`),
+    done: (pts: number) => `Übung geschafft +${pts}`,
+    historySuffix: ' · Technik',
+  },
+};
 
 const de: Messages = {
   app: {
@@ -289,6 +412,7 @@ const de: Messages = {
   },
   coachStyles: { friendly: 'Freundlicher Trainer', drill: 'Drill-Instructor' },
   coach,
+  technique,
 };
 
 export default de;

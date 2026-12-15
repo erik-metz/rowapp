@@ -1,0 +1,133 @@
+/** Technique drill engine (Plan 10 + Plan 7): runs the planned slots during a workout. Pure state + events –
+ *  `Game` turns the events into voice, banner and points. */
+import type { Segment } from '../training/plan';
+import { drillById, type DrillId, type DrillStep, type DrillTargets } from './catalog';
+import type { TechSlot } from './slots';
+
+export interface ActiveDrill {
+  slot: number;
+  id: DrillId;
+  steps: DrillStep[] | null;
+  step: number;
+  /** strokes in the drill / in the current stage */
+  strokes: number;
+  stepStrokes: number;
+  /** strokes the drill lasts (null = timed or open-ended sequence) */
+  total: number | null;
+  /** plan time: start, planned end (the drill ends earlier when its strokes are done) */
+  start: number;
+  end: number;
+  reminded: boolean;
+}
+export interface DrillDone { id: DrillId; start: number; dur: number; strokes: number }
+export interface TechState {
+  slots: TechSlot[];
+  /** drill chosen for each slot (null = none fits) */
+  picks: (DrillId | null)[];
+  next: number;
+  active: ActiveDrill | null;
+  done: DrillDone[];
+  /** "new to rowing": description first, name after it */
+  descFirst: boolean;
+}
+export type TechEvent =
+  | { type: 'start'; drill: DrillId }
+  | { type: 'stage'; n: number; drill: DrillId; strokes: number }
+  | { type: 'remind'; drill: DrillId }
+  | { type: 'end'; drill: DrillId };
+
+export function createTechState(slots: TechSlot[], picks: (DrillId | null)[], descFirst = false): TechState {
+  return { slots, picks, next: 0, active: null, done: [], descFirst };
+}
+
+/** Drill whose motion and targets apply right now (the stage of a sequence, else the drill itself). */
+export function currentDrill(a: ActiveDrill | null): DrillId | null {
+  if (!a) return null;
+  return a.steps ? a.steps[Math.min(a.step, a.steps.length - 1)].drill : a.id;
+}
+
+function begin(st: TechState, i: number, pt: number): TechEvent[] {
+  const slot = st.slots[i], id = st.picks[i];
+  st.next = i + 1;
+  if (!id) return [];
+  const d = drillById(id), f = d.format;
+  const steps = slot.steps ?? ('steps' in f ? f.steps : null);
+  const timed = 'seconds' in f && !slot.steps;
+  const total = steps ? (steps.every((s) => s.strokes > 0) ? steps.reduce((n, s) => n + s.strokes, 0) : null) : 'strokes' in f ? f.strokes : null;
+  const end = slot.start + (timed ? Math.min((f as { seconds: number }).seconds, slot.dur) : slot.dur);
+  st.active = { slot: i, id, steps, step: 0, strokes: 0, stepStrokes: 0, total, start: Math.max(pt, slot.start), end, reminded: false };
+  const ev: TechEvent[] = [{ type: 'start', drill: id }];
+  if (steps) ev.push({ type: 'stage', n: 1, drill: steps[0].drill, strokes: steps[0].strokes });
+  return ev;
+}
+
+function finish(st: TechState, pt: number): TechEvent[] {
+  const a = st.active!;
+  st.done.push({ id: a.id, start: a.start, dur: Math.max(0, pt - a.start), strokes: a.strokes });
+  st.active = null;
+  return [{ type: 'end', drill: a.id }];
+}
+
+/** Every frame: start a slot that has begun, end a drill whose time is up, remind halfway through timed drills. */
+export function techTick(st: TechState, pt: number): TechEvent[] {
+  const ev: TechEvent[] = [];
+  const a = st.active;
+  if (a) {
+    if (pt >= a.end) return finish(st, pt);
+    if (a.total == null && !a.steps && !a.reminded && pt >= (a.start + a.end) / 2) { a.reminded = true; ev.push({ type: 'remind', drill: a.id }); }
+    return ev;
+  }
+  // skip slots that passed without being started (e.g. while paused)
+  while (st.next < st.slots.length && st.slots[st.next].start + st.slots[st.next].dur <= pt) st.next++;
+  const slot = st.slots[st.next];
+  if (slot && pt >= slot.start) return begin(st, st.next, pt);
+  return ev;
+}
+
+/** After every stroke: count, change the stage, remind halfway, end stroke-counted drills. */
+export function techStroke(st: TechState, pt: number): TechEvent[] {
+  const a = st.active;
+  if (!a) return [];
+  a.strokes++; a.stepStrokes++;
+  if (a.steps) {
+    const cur = a.steps[a.step];
+    if (cur.strokes > 0 && a.stepStrokes >= cur.strokes) {
+      if (a.step + 1 >= a.steps.length) return finish(st, pt);
+      a.step++; a.stepStrokes = 0;
+      const nx = a.steps[a.step];
+      return [{ type: 'stage', n: a.step + 1, drill: nx.drill, strokes: nx.strokes }];
+    }
+    return [];
+  }
+  if (a.total != null) {
+    if (a.strokes >= a.total) return finish(st, pt);
+    if (!a.reminded && a.strokes >= Math.ceil(a.total / 2)) { a.reminded = true; return [{ type: 'remind', drill: a.id }]; }
+  }
+  return [];
+}
+
+/** Targets during a drill: `power: false` = no power target (warm-up build-up, legs only, pauses …). */
+export function drillTargets(seg: Pick<Segment, 'watt' | 'spm'>, a: ActiveDrill | null): { watt: number; spm: number; power: boolean } {
+  if (!a) return { watt: seg.watt, spm: seg.spm, power: true };
+  const cur = drillById(currentDrill(a)!);
+  const t: DrillTargets = { ...drillById(a.id).targets, ...cur.targets };
+  let spm = seg.spm;
+  if (t.spm != null) spm = Math.min(spm, t.spm);
+  if (t.spmDelta != null) spm += t.spmDelta;
+  const power = t.powerFactor !== null;
+  const watt = t.powerFactor != null ? Math.round(seg.watt * t.powerFactor) : seg.watt;
+  return { watt, spm, power };
+}
+
+/** Pacer figure range of motion right now (1 = full slide). */
+export const drillRange = (a: ActiveDrill | null): number => {
+  const id = currentDrill(a);
+  return id ? drillById(id).motion?.range ?? 1 : 1;
+};
+
+/** Strokes left in the current drill or stage, or null for timed drills. */
+export function strokesLeft(a: ActiveDrill | null): number | null {
+  if (!a) return null;
+  if (a.steps) { const s = a.steps[a.step]; return s.strokes > 0 ? Math.max(0, s.strokes - a.stepStrokes) : null; }
+  return a.total != null ? Math.max(0, a.total - a.strokes) : null;
+}

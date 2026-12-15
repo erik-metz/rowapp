@@ -1,6 +1,6 @@
 # Plan 7 – Warm-up and cool-down as technique build-up
 
-**Status:** Open.
+**Status:** Implemented (2026-12-15) on the Plan 10 drill engine: option “technique warm-up” (short/normal), stages counted in strokes, reverse stages at the end of the cool-down, pacer figure with a range-of-motion parameter. The plan keeps its time-based segments; the build-up runs as a drill slot over the warm-up. Open: stage check via stroke length, stretching tips.
 
 Request: build up the warm-up slowly instead of "more pressure" – the classic build-up drill:
 

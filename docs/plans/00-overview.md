@@ -10,10 +10,10 @@
 | 4 | [Database and workout history](04-database-workout-history.md) | 1, 2 | medium | open |
 | 5 | [Redesign the training view](05-ui-redesign.md) | (1 recommended) | large | open |
 | 6 | [Live force curve](06-live-force-curve.md) | firmware patch | medium | open |
-| 7 | [Warm-up/cool-down as technique build-up](07-warmup-cooldown-drills.md) | (5 for the figure) | small–medium | open |
+| 7 | [Warm-up/cool-down as technique build-up](07-warmup-cooldown-drills.md) | (5 for the figure) | small–medium | done (on the Plan 10 engine) |
 | 8 | [Tune the technique coach on real strokes](08-coach-technique-calibration.md) | 2–3 workouts with stroke data | medium | quick fixes done in the prototype; tuning open |
 | 9 | [Coach boat as an opponent](09-coach-boat-opponent.md) | – | small–medium | open |
-| 10 | [Technique drills during training](10-technique-drills.md) | i18n; engine shared with 7; uses 5, 8, 9 | large | proposal, decisions made |
+| 10 | [Technique drills during training](10-technique-drills.md) | i18n; engine shared with 7; uses 5, 8, 9 | large | 10.1 done, 10.2–10.6 open |
 
 ## Decisions (2026-12-14)
 

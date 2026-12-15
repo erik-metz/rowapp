@@ -17,7 +17,8 @@ interface BleServer { getPrimaryService(u: number | string): Promise<BleService>
 interface BleDevice extends EventTarget { name?: string; gatt: { connect(): Promise<BleServer> } }
 interface BleNavigator { bluetooth?: { requestDevice(o: unknown): Promise<BleDevice> } }
 
-export const ble: { device: BleDevice | null; forceBuf: number[]; wanted: boolean } = { device: null, forceBuf: [], wanted: false };
+/** `forceCurve`: the extended force-curve characteristic is subscribed (ESP Rowing Monitor; FTMS-only rowers lack it). */
+export const ble: { device: BleDevice | null; forceBuf: number[]; wanted: boolean; forceCurve: boolean } = { device: null, forceBuf: [], wanted: false, forceCurve: false };
 
 /** Hooks: force curve fully received, connection lost (banner in the workout). */
 export const bleHooks: { onForces: (f: number[]) => void; onLost: () => void } = { onForces: () => {}, onLost: () => {} };
@@ -78,6 +79,7 @@ const listen = (ch: BleChar, fn: (dv: DataView) => void) =>
 async function bleSetup() {
   try {
     conn.set('connecting');
+    ble.forceCurve = false;
     const server = await ble.device!.gatt.connect();
     let base = false;
     try {
@@ -100,6 +102,7 @@ async function bleSetup() {
       const fc = await svc.getCharacteristic(UUID.forces);
       listen(fc, parseForces);
       await fc.startNotifications();
+      ble.forceCurve = true;
     } catch (e) { console.warn('Extended data not available', e); }
     if (!base) throw new Error('No rowing data found');
     dev.source = 'ble'; dev.connected = true;
