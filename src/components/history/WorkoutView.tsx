@@ -9,7 +9,7 @@ import type { SegName } from "@/lib/training/plan";
 import { attach, fit, makeView } from "@/lib/ui/canvas";
 import { drawCurveInto } from "@/lib/ui/forceChart";
 import { useI18n } from "@/lib/i18n/useI18n";
-import LineChart from "./LineChart";
+import StrokeChart from "./StrokeChart";
 
 export default function WorkoutView({ id, load, onBack, onDelete }: {
   id: string; load: (id: string) => Promise<WorkoutDetail | null>; onBack: () => void; onDelete: () => void;
@@ -36,7 +36,6 @@ export default function WorkoutView({ id, load, onBack, onDelete }: {
   const s = strokeSeries(rows);
   const segs = segmentsFromStrokes(rows);
   const curves = bestWorstCurve(rows);
-  const hrT = w.track.map((p) => p[0]);
   const cards: [string, string | number][] = [
     [c.time, fmtTime(w.durationS)], [c.distance, fmt.dist(w.distanceM)], [c.avgPower, w.avgWatts != null ? w.avgWatts + " W" : "–"],
     [c.avgPace, w.durationS > 0 && w.distanceM > 0 ? fmtTime((500 * w.durationS) / w.distanceM) : "–"],
@@ -59,14 +58,12 @@ export default function WorkoutView({ id, load, onBack, onDelete }: {
         <>
           <div className="card">
             <h2>{h.overTime}</h2>
-            <div className="chart-row">
-              <LineChart xs={s.t} ys={s.watts} color="var(--accent)" label={h.power} />
-              <LineChart xs={s.t} ys={s.spm} color="var(--base)" label={h.rate} digits={1} />
-              {/* heart rate per stroke; older uploads only had it as a time series */}
-              {s.hr.some((x) => x > 0) ? <LineChart xs={s.t} ys={s.hr} color="var(--bad)" label={h.heartRate} />
-                : w.hr.some((x) => x > 0) && <LineChart xs={hrT} ys={w.hr} color="var(--bad)" label={h.heartRate} />}
-              {s.q.some((x) => x > 0) && <LineChart xs={s.t} ys={s.q} color="var(--cool)" label={h.techniqueChart} />}
-            </div>
+            <StrokeChart xs={s.t} bands={segs} lanes={[
+              { label: h.power, unit: "W", color: "var(--accent)", ys: s.watts },
+              { label: h.rate, unit: "/min", color: "var(--base)", ys: s.spm, digits: 1 },
+              { label: h.heartRate, unit: m.heartRate.bpm, color: "var(--bad)", ys: s.hr },
+              { label: h.techniqueChart, unit: "%", color: "var(--cool)", ys: s.q, smooth: 5 },
+            ]} />
           </div>
           {segs.length > 0 && (
             <div className="card">
