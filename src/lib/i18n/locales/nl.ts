@@ -2,6 +2,7 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
+import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
@@ -286,6 +287,17 @@ const nl: Messages = {
     female: 'vrouw',
     traits: { natural: 'heel natuurlijk', clear: 'helder', young: 'jong', deep: 'diep en luid', brisk: 'kordaat', calm: 'rustig' },
     drill: 'Drilinstructeur',
+  },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'Coachboot:',
+    title: 'Hoe fel de coachboot tegen je racet. Gangmaker roeit precies volgens plan, zoals vroeger.',
+    /** aggressiveness 0–3 */
+    levels: ['Gangmaker', 'Rustig', 'Fanatiek', 'Hard (met aanvallen)'],
+    overtaken: (n: number) => `Ingehaald! +${n} punten`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['Ingehaald! Mooi, hou me nu achter je.', 'Je bent me voorbij! Hou die voorsprong vast!'], attack: ['Ik versnel nu – ga mee als je kunt!', 'Let op, ik val aan. Blijf erbij!'], passed: ['Ik ben je voorbij. Haal me terug!', 'Ik lig voor – vecht terug!'] } satisfies OpponentLines,
+    drill: { overtake: ['Ingehaald! Laat me er niet meer langs!', 'Je bent me voorbij! Niet verslappen!'], attack: ['Ik kom je halen!', 'Aanval! Hou stand!'], passed: ['Te traag! Ik ben je voorbij!', 'Zie je mijn achtersteven? Kom me halen!'] } satisfies OpponentLines,
   },
   coachStyles: { friendly: 'Vriendelijke coach', drill: 'Drilinstructeur' },
   heartRate: {

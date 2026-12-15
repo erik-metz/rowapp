@@ -2,6 +2,7 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
+import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
@@ -286,6 +287,17 @@ const ja: Messages = {
     female: '女性',
     traits: { natural: 'とても自然', clear: 'はっきり', young: '若々しい', deep: '低く力強い', brisk: 'きびきび', calm: '落ち着いた' },
     drill: '鬼教官',
+  },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'コーチボート：',
+    title: 'コーチボートがどれだけ本気で競ってくるか。ペースメーカーは従来どおりプラン通りに漕ぎます。',
+    /** aggressiveness 0–3 */
+    levels: ['ペースメーカー', 'ゆるめ', '本気', 'ハード（アタックあり）'],
+    overtaken: (n: number) => `追い抜いた！+${n}ポイント`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['抜きましたね！その調子で、後ろに抑えておきましょう。', '前に出ました！リードを守りましょう！'], attack: ['ここでペースを上げます。行けたらついてきて！', 'アタックします。粘りましょう！'], passed: ['抜かせてもらいました。取り返しましょう！', '今はこちらがリード。追いかけて！'] } satisfies OpponentLines,
+    drill: { overtake: ['抜いたな！二度と前に出させるな！', '前に出たぞ！緩めるな！'], attack: ['捕まえに行くぞ！', 'アタックだ！耐えろ！'], passed: ['遅い！抜いたぞ！', '俺の船尾が見えるか？取り返してみろ！'] } satisfies OpponentLines,
   },
   coachStyles: { friendly: 'やさしいコーチ', drill: '鬼教官' },
   heartRate: {

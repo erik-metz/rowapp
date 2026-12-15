@@ -2,6 +2,7 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
+import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
@@ -286,6 +287,17 @@ const it: Messages = {
     female: 'femminile',
     traits: { natural: 'molto naturale', clear: 'chiara', young: 'giovane', deep: 'profonda e forte', brisk: 'decisa', calm: 'calma' },
     drill: 'Istruttore militare',
+  },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'Barca del coach:',
+    title: 'Quanto la barca del coach ti sfida. Pacemaker voga esattamente secondo il piano, come prima.',
+    /** aggressiveness 0–3 */
+    levels: ['Pacemaker', 'Tranquillo', 'Competitivo', 'Duro (con attacchi)'],
+    overtaken: (n: number) => `Sorpasso! +${n} punti`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['Sorpasso! Bene, ora tienimi dietro di te.', 'Mi hai superato! Mantieni il vantaggio!'], attack: ['Adesso accelero – vieni con me se puoi!', 'Attenzione, attacco. Resta agganciato!'], passed: ['Ti ho superato. Riprendimi!', 'Sono davanti – lotta!'] } satisfies OpponentLines,
+    drill: { overtake: ['Sorpasso! Non provare a farmi ripassare!', 'Mi hai superato! Non mollare!'], attack: ['Sto venendo a prenderti!', 'Attacco! Tieni duro!'], passed: ['Troppo lento! Ti ho superato!', 'Vedi la mia poppa? Vieni a prenderla!'] } satisfies OpponentLines,
   },
   coachStyles: { friendly: 'Coach gentile', drill: 'Istruttore militare' },
   heartRate: {

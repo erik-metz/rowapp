@@ -4,6 +4,7 @@ import type { CoachStyle } from '../coach/phrases';
 import { isLocale, type Locale } from '../i18n/locales';
 import type { Intensity, Mode } from './plan';
 import type { MetroMode } from '../audio/metronome';
+import { toAggressiveness, type Aggressiveness } from './opponent';
 
 export interface Settings {
   mode: Mode;
@@ -23,6 +24,8 @@ export interface Settings {
   metro: MetroMode;
   /** UI language picked by the user; unset = browser language */
   lang?: Locale;
+  /** coach boat aggressiveness 0–3; unset = DEFAULT_AGGRESSIVENESS (see training/opponent.ts) */
+  opponent?: Aggressiveness;
   /** maximum heart rate set by hand (bpm); wins over the estimate from `birthYear` */
   hrMax?: number;
   /** for the maximum heart-rate estimate 208 − 0.7 × age */
@@ -41,11 +44,15 @@ export function migrateSettings(stored: Partial<Settings> & Record<string, unkno
   if (LEGACY_COACH[s.coachStyle]) s.coachStyle = LEGACY_COACH[s.coachStyle];
   if (LEGACY_METRO[s.metro]) s.metro = LEGACY_METRO[s.metro];
   if (s.lang !== undefined && !isLocale(s.lang)) delete s.lang;
+  if (s.opponent !== undefined) s.opponent = toAggressiveness(s.opponent);
   // The old default of 60 W was far too high for the WP1000 (calibration run: 700 m in 5:21 ≈ 29 W).
   // Only correct it if the value was never set on purpose.
   if (s.ref === 60 && !s.refSet) s.ref = 35;
   return s;
 }
+
+/** Coach boat aggressiveness to use (the stored one or the default). */
+export const opponentLevel = (s: Pick<Settings, 'opponent'>): Aggressiveness => toAggressiveness(s.opponent);
 
 export const loadSettings = (): Settings => migrateSettings(store.get<Partial<Settings> & Record<string, unknown>>('settings', {}));
 
