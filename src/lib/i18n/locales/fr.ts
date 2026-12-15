@@ -300,6 +300,27 @@ const fr: Messages = {
     drill: { overtake: ['Dépassé ! Ne me laisse surtout pas revenir !', 'Tu m\'as passé ! Ne lâche rien !'], attack: ['J\'arrive pour toi !', 'Attaque ! Tiens bon !'], passed: ['Trop lent ! Je t\'ai passé !', 'Tu vois ma poupe ? Viens la chercher !'] } satisfies OpponentLines,
   },
   coachStyles: { friendly: 'Coach bienveillant', drill: 'Instructeur militaire' },
+  heartRate: {
+    title: 'Fréquence cardiaque',
+    connect: 'Connecter la ceinture cardio',
+    /** connection status when the strap has no name */
+    device: 'ceinture cardio',
+    tip: 'Facultatif : toute ceinture cardio Bluetooth avec le signal standard de fréquence cardiaque (p. ex. Polar H10, Garmin HRM). L’entraînement fonctionne aussi sans.',
+    maxHr: 'Fréquence cardiaque max.',
+    birthYear: 'Année de naissance',
+    maxEstimated: (n: number) => `Maximum estimé : ${n} bpm (208 − 0,7 × âge)`,
+    maxSet: (n: number) => `Zones basées sur ${n} bpm`,
+    noMax: 'Indique ton année de naissance ou ta fréquence cardiaque max. pour voir les zones.',
+    bpm: 'bpm',
+    avg: 'FC moyenne',
+    max: 'FC la plus haute',
+    history: 'FC moy. / max',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Très facile', 'Facile', 'Modérée', 'Difficile', 'Maximale'],
+    lost: 'Ceinture cardio déconnectée – reconnexion …',
+  },
   coach,
 };
 

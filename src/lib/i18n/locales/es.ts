@@ -300,6 +300,27 @@ const es: Messages = {
     drill: { overtake: ['¡Adelantado! ¡Ni se te ocurra dejarme pasar otra vez!', '¡Me has pasado! ¡No aflojes!'], attack: ['¡Voy a por ti!', '¡Ataque! ¡Aguanta!'], passed: ['¡Demasiado lento! ¡Te he pasado!', '¿Ves mi popa? ¡Ven a por ella!'] } satisfies OpponentLines,
   },
   coachStyles: { friendly: 'Entrenador amable', drill: 'Instructor militar' },
+  heartRate: {
+    title: 'Frecuencia cardíaca',
+    connect: 'Conectar banda de pecho',
+    /** connection status when the strap has no name */
+    device: 'banda de pecho',
+    tip: 'Opcional: cualquier banda de pecho Bluetooth con la señal estándar de frecuencia cardíaca (p. ej., Polar H10, Garmin HRM). El entrenamiento funciona también sin ella.',
+    maxHr: 'Frecuencia cardíaca máxima',
+    birthYear: 'Año de nacimiento',
+    maxEstimated: (n: number) => `Máximo estimado: ${n} ppm (208 − 0,7 × edad)`,
+    maxSet: (n: number) => `Zonas basadas en ${n} ppm`,
+    noMax: 'Introduce tu año de nacimiento o tu frecuencia cardíaca máxima para ver las zonas.',
+    bpm: 'ppm',
+    avg: 'FC media',
+    max: 'FC máxima',
+    history: 'FC media / máx.',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Muy suave', 'Suave', 'Moderada', 'Intensa', 'Máxima'],
+    lost: 'Banda de pecho desconectada – reconectando …',
+  },
   coach,
 };
 

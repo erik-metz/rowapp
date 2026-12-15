@@ -19,6 +19,8 @@ import { AGGRESSIVENESS, type Aggressiveness } from "@/lib/training/opponent";
 import { dev, game, metro, sim, voice } from "@/lib/session";
 import PlanTimeline from "./PlanTimeline";
 import HistoryTable from "./HistoryTable";
+import HeartRateCard from "./HeartRateCard";
+import { hrSim } from "@/lib/ble/heartRate";
 import { TestTrend } from "./ZoneTable";
 
 /** Server voices are loaded once per page view and language (like the prototype, per language). */
@@ -134,11 +136,12 @@ export default function SetupScreen() {
         <h2>{m.setup.machine}</h2>
         <div className="row">
           <button id="connect-btn" className="primary" onClick={() => bleConnect(m.conn.noBluetooth)}>{m.setup.connect}</button>
-          <button id="sim-btn" onClick={() => sim.start()}>{m.setup.simulate}</button>
+          <button id="sim-btn" onClick={() => { sim.start(); hrSim.start(); }}>{m.setup.simulate}</button>
           <span id="conn-status" className={status.ok ? "ok" : "muted"}>{connText(status, m)}</span>
         </div>
         <p className="muted" style={{ margin: "12px 0 0", fontSize: 14 }}>{m.setup.tip}</p>
       </div>
+      <HeartRateCard />
 
       <div className="card">
         <h2>{m.setup.workout}</h2>

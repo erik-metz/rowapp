@@ -300,6 +300,27 @@ const nl: Messages = {
     drill: { overtake: ['Ingehaald! Laat me er niet meer langs!', 'Je bent me voorbij! Niet verslappen!'], attack: ['Ik kom je halen!', 'Aanval! Hou stand!'], passed: ['Te traag! Ik ben je voorbij!', 'Zie je mijn achtersteven? Kom me halen!'] } satisfies OpponentLines,
   },
   coachStyles: { friendly: 'Vriendelijke coach', drill: 'Drilinstructeur' },
+  heartRate: {
+    title: 'Hartslag',
+    connect: 'Hartslagband verbinden',
+    /** connection status when the strap has no name */
+    device: 'hartslagband',
+    tip: 'Optioneel: elke Bluetooth-borstband met het standaard hartslagsignaal (bijv. Polar H10, Garmin HRM). De training werkt ook zonder.',
+    maxHr: 'Maximale hartslag',
+    birthYear: 'Geboortejaar',
+    maxEstimated: (n: number) => `Geschat maximum: ${n} bpm (208 − 0,7 × leeftijd)`,
+    maxSet: (n: number) => `Zones op basis van ${n} bpm`,
+    noMax: 'Vul je geboortejaar of maximale hartslag in om de hartslagzones te zien.',
+    bpm: 'bpm',
+    avg: 'Gem. hartslag',
+    max: 'Hoogste hartslag',
+    history: 'Hartslag gem. / max',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Heel licht', 'Licht', 'Gemiddeld', 'Zwaar', 'Maximaal'],
+    lost: 'Hartslagband verbroken – opnieuw verbinden …',
+  },
   coach,
 };
 

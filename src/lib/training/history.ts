@@ -18,7 +18,11 @@ export interface HistoryRun {
   kcal: number;
   /** [time s, distance m] every 2 s */
   track: [number, number][];
-  /** each row: [time s, watts, stroke rate, technique, drive s, recovery s, segment kind, force curve N (24 points), issues] */
+  /** heart rate (bpm) average and maximum; missing in older entries and workouts without a strap */
+  avgHr?: number;
+  maxHr?: number;
+  /** each row: [time s, watts, stroke rate, technique, drive s, recovery s, segment kind, force curve N (24 points), issues,
+   *  heart rate bpm or null] – older rows end after the issues */
   strokeData?: unknown[][];
 }
 export interface StoredTest extends TestResult { date: string }
