@@ -119,6 +119,23 @@ describe("Game flow (simulation)", () => {
     expect(game.s.elapsed).toBeLessThan(game.s.plan!.total);
   });
 
+  it("result: key numbers, comparison with the best run and time in heart-rate zones", () => {
+    const { game } = run("time", 5, () => 1, de, { hr: () => 100 + Math.floor(clock / 10000) });
+    const s = game.s;
+    s.bestGhost = { date: "", key: s.key, label: "", complete: true, secs: 300, dist: Math.round(s.dispDist) - 25, avgP: 0, score: 0, quality: null, inZone: 0, strokes: 0, kcal: 0, track: [] };
+    const res = summarize(s, forces.analyses, false, 40, de, makeFmt("de-DE"), {}, false, 180);
+    expect(res.label).toBe("5 min · Moderat");
+    expect(res.hero.secs).toBeGreaterThanOrEqual(300);
+    expect(res.compare).toEqual({ kind: "dist", delta: 25 });
+    expect(res.hr!.zones).toHaveLength(5);
+    expect(res.hr!.zones!.reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+    expect(res.rows.every((r) => r.targetW > 0 && r.inZonePct >= 0)).toBe(true);
+    // without a maximum: no zones; aborted: no comparison
+    const res2 = summarize(s, forces.analyses, true, 40, de, makeFmt("de-DE"));
+    expect(res2.hr!.zones).toBeNull();
+    expect(res2.compare).toBeNull();
+  });
+
   it("simulated workouts are kept out of the history, the tests and the steady-power suggestion", () => {
     const data = new Map<string, string>();
     vi.stubGlobal("localStorage", { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) });

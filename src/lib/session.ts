@@ -4,6 +4,7 @@ import { awake } from './training/awake';
 import { ble, bleHooks } from './ble/esp';
 import { dev, deviceHooks } from './ble/device';
 import { currentHr, hrHooks, hrSim } from './ble/heartRate';
+import { maxHrFrom } from './training/heartRate';
 import { sim } from './ble/sim';
 import { forces, forcesIn } from './analysis/forces';
 import { metro } from './audio/metronome';
@@ -59,7 +60,7 @@ export const game = new Game({
     metro.stop(); awake.off();
     const { m, fmt } = i18n.get();
     const meta = liveMeta();
-    const result = summarize(game.s, forces.analyses, aborted, settings.ref, m, fmt, simRun ? {} : meta, simRun);
+    const result = summarize(game.s, forces.analyses, aborted, settings.ref, m, fmt, simRun ? {} : meta, simRun, maxHrFrom(settings)?.value ?? null);
     if (!simRun) {
       const saved = history()[0];
       workoutFinished(saved && meta.id && saved.id === meta.id ? saved : null, result.test ? tests()[0] ?? null : null);
