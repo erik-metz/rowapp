@@ -11,6 +11,7 @@ import { recoverInterrupted } from "@/lib/account/sync";
 import { useAccount, useAccountSession } from "./account/useAccount";
 import SetupScreen from "./SetupScreen";
 import TrainingScreen from "./TrainingScreen";
+import NewTrainingScreen from "./training/NewTrainingScreen";
 import ResultScreen from "./ResultScreen";
 
 const subscribeNoop = () => () => {};
@@ -73,7 +74,10 @@ function ClientApp() {
   }, []);
 
   if (!ready) return null;
-  if (app.view === "game" && game.s.plan) return <TrainingScreen key={app.run} />;
+  if (app.view === "game" && game.s.plan) {
+    // Plan 5: the new view is opt-in ("New (beta)") until it is approved
+    return settings.trainingView === "new" ? <NewTrainingScreen key={app.run} /> : <TrainingScreen key={app.run} />;
+  }
   if (app.view === "result" && app.result) return <ResultScreen result={app.result} onAgain={() => appState.set({ view: "setup" })} />;
   return <SetupScreen key={settingsRev} />;
 }

@@ -27,6 +27,7 @@ import HistoryTable from "./HistoryTable";
 import HeartRateCard from "./HeartRateCard";
 import { hrSim } from "@/lib/ble/heartRate";
 import { TestTrend } from "./ZoneTable";
+import TrainingViewPicker from "./training/TrainingViewPicker";
 
 /** Server voices are loaded once per page view and language (like the prototype, per language). */
 const serverVoices = new Map<Locale, ServerVoice[]>();
@@ -251,6 +252,7 @@ export default function SetupScreen() {
           <button id="voice-test" type="button" onClick={voiceTest}>{voiceInfo.st === "loading" ? m.setup.loading : m.setup.sample}</button>{" "}
           <span id="voice-status" className="muted" style={{ fontSize: 13 }}>{voiceStatus}</span>
         </div>
+        <TrainingViewPicker update={update} />
       </div>
 
       {!isTest && <TechniqueCard update={update} />}
