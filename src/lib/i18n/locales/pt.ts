@@ -262,19 +262,13 @@ const technique: Messages['technique'] = {
     title: 'Técnica',
     include: 'Incluir exercícios de técnica',
     includeNote: 'Exercícios curtos nas fases tranquilas: o treinador diz o nome e explica em uma frase, depois você volta a remar normalmente.',
-    frequency: 'Frequência:',
     freq: { few: 'poucos', normal: 'normal', many: 'muitos' },
-    level: 'Nível:',
     levels: { basic: 'básico', advanced: 'avançado' },
     optIn: 'Também exercícios de olhos fechados e sem as tiras',
-    warmup: 'Aquecimento técnico: de só braços até o carrinho inteiro (ao contrário no desaquecimento)',
-    warmupLen: 'Duração:',
     warmupLens: { short: 'curto (3 etapas)', normal: 'normal (5 etapas)' },
-    experience: 'Experiência no remo:',
     experiences: { new: 'Iniciante no remo', some: 'Alguma experiência', experienced: 'Experiente / clube', competitive: 'Competição' },
     askTitle: 'Quanta experiência de remo você tem?',
     askNote: 'Assim definimos padrões de técnica adequados – você pode mudar tudo a qualquer momento.',
-    device: 'Remo ergômetro:',
     deviceTypes: { water: 'de água', air: 'de ar', magnetic: 'magnético', other: 'outro' },
     straps: 'tiras dos pés ajustáveis',
     forceCurve: { yes: 'curvas de força: detectadas', no: 'curvas de força: (ainda) não detectadas' },
@@ -285,7 +279,6 @@ const technique: Messages['technique'] = {
     strokesLeft: (n: number) => (n === 1 ? 'falta 1 remada' : `faltam ${n} remadas`),
     done: (pts: number) => `Exercício feito +${pts}`,
     doneGood: (pts: number) => `Exercício bem feito +${pts}`,
-    select: 'Escolha:',
     selects: { random: 'aleatória', need: 'conforme a necessidade', choose: 'eu escolho' },
     selectNotes: {
       random: 'Um exercício diferente a cada vez, variando entre as categorias.',
@@ -342,27 +335,17 @@ const pt: Messages = {
   },
   setup: {
     machine: 'Remo ergômetro',
-    connect: 'Conectar remo ergômetro',
     simulate: 'Testar sem aparelho (simulação)',
     tip: 'Dica: puxe o punho uma vez antes, para o ESP32 acordar. Feche o web app do ESP Rowing Monitor em outras abas.',
     workout: 'Treino',
-    byTime: 'Por tempo',
-    byDistance: 'Por distância',
-    fitnessTest: 'Teste de desempenho',
     customValue: 'valor próprio',
     minutes: 'minutos',
     metres: 'metros',
     plan: 'Seu plano',
     legendWork: 'Sprint / esforço',
-    refLabel: 'Sua potência base (moderada):',
-    refNote: 'watts – todas as metas são calculadas a partir dela. O teste de desempenho a determina com mais precisão.',
     best: 'Remar contra o meu recorde (se houver)',
     voice: 'Avisos por voz',
-    metronome: 'Metrônomo:',
     metronomeTitle: 'Marca o ritmo-alvo (durante o treino, troque com a tecla M)',
-    coach: 'Treinador:',
-    voiceLabel: 'Voz:',
-    speed: 'Velocidade:',
     rates: { calm: 'calma', normal: 'normal', brisk: 'rápida' },
     sample: '▶ Ouvir',
     loading: '⏳ carregando…',
@@ -371,18 +354,56 @@ const pt: Messages = {
     audioBlocked: 'Som bloqueado – clique uma vez na página',
     start: 'Iniciar treino',
     fitnessHistory: 'Sua evolução',
-    planSummary: (p) =>
-      `<b>${p.label}</b> – cerca de ${p.total} min, o barco treinador percorre ${p.coachDist}.<br>` +
-      `${p.warm} de aquecimento, ${p.main} de parte principal` +
-      (p.sprints ? ` com ${p.sprints.n} × ${p.sprints.name} (${p.sprints.secs} s, ${p.sprints.watt} W, ${p.sprints.spm}/min)` : '') +
-      `, ${p.cool} de desaquecimento.` +
-      (p.target ? ` Meta principal: ${p.target.watt} W a ${p.target.spm} remadas/min (${p.target.pace} /500 m).` : '') +
-      (p.best ? `<br>Recorde neste treino: ${p.best.time} · ${p.best.dist} – o barco roxo repete o percurso.` : ''),
-    testIntro: (p) =>
-      `<b>Teste em estágios</b> – descobre a potência máxima que você alcança e depois ajusta todos os planos de treino.<br>` +
-      `5 min de aquecimento, depois o estágio 1 começa com <b>${p.start} W</b>. A cada minuto entram mais <b>${p.inc} W</b> (o ritmo também sobe). Reme até não conseguir mais manter o estágio – ` +
-      `o teste termina sozinho se você ficar 15 s claramente abaixo da meta ou parar de remar. Um teste costuma durar 8–12 minutos.<br>` +
-      `<span class="muted" style="font-size:14px">Faça descansado e não logo depois de comer, e só se estiver saudável – pare imediatamente se sentir tontura, dor no peito ou falta de ar. Os estágios dependem da sua potência base configurada (${p.ref} W).</span>`,
+  },
+  start: {
+    steps: { connect: 'Conectar', options: 'Opções' },
+    connect: 'Conectar',
+    simulate: 'Simular',
+    optional: 'opcional',
+    /** label of the round info buttons */
+    info: 'Mais informações',
+    modes: {
+      time: { name: 'Tempo', text: 'Remar por um tempo fixo' },
+      dist: { name: 'Distância', text: 'Remar uma distância fixa' },
+      test: { name: 'Teste de desempenho', text: 'Medir sua potência máxima' },
+    },
+    custom: 'Outro valor',
+    duration: 'Duração',
+    distance: 'Distância',
+    intensity: 'Intensidade',
+    phases: (warm: string, cool: string) => `${warm} de aquecimento · ${cool} de desaquecimento`,
+    coachBoat: 'Barco do treinador',
+    sprints: (n: number, secs: number) => `${n} × ${secs} s`,
+    target: 'Meta principal',
+    best: (time: string, dist: string) => `Recorde pessoal: ${time} · ${dist} – o barco roxo o repete.`,
+    /** fitness test: key numbers, how it works, safety note */
+    test: {
+      start: 'Estágio 1',
+      step: 'A cada minuto',
+      length: 'Duração típica',
+      lengthValue: '8–12 min',
+      how: 'Descobre a potência máxima que você alcança e depois ajusta todos os planos de treino. Após 5 min de aquecimento, a potência sobe a cada minuto (o ritmo também). Reme até não conseguir mais manter o estágio – o teste termina sozinho se você ficar 15 s claramente abaixo da meta ou parar de remar.',
+      safety: (ref: number) => `Faça descansado e não logo depois de comer, e só se estiver saudável – pare imediatamente se sentir tontura, dor no peito ou falta de ar. Os estágios dependem da sua potência base (${ref} W).`,
+    },
+    groups: { coach: 'Treinador e voz', display: 'Tela e ritmo', power: 'Potência e frequência cardíaca' },
+    labels: {
+      coach: 'Treinador', voice: 'Voz', speed: 'Velocidade', metronome: 'Metrônomo',
+      frequency: 'Frequência', level: 'Nível', select: 'Escolha dos exercícios', warmupLen: 'Duração',
+      experience: 'Experiência no remo', device: 'Remo ergômetro', steadyPower: 'Potência base (moderada)',
+    },
+    /** pieces of the one-line summaries of the option groups */
+    voiceOff: 'voz desligada',
+    techOff: 'sem exercícios',
+    techOn: (freq: string, select: string) => `exercícios: ${freq}, ${select}`,
+    warmup: 'Aquecimento técnico',
+    warmupHint: 'De só braços até o carrinho inteiro; ao contrário no desaquecimento.',
+    warmupOn: 'aquecimento técnico',
+    refHint: 'Todas as metas são calculadas a partir dela. O teste de desempenho a determina com mais precisão.',
+    steady: (w: number) => `potência base ${w} W`,
+    maxHr: (n: number) => `FC máx. ${n}`,
+    allHistory: 'Todos os treinos e testes',
+    points: 'pontos',
+    needDevice: 'Primeiro conecte o remo ergômetro ou inicie a simulação.',
   },
   intensity,
   segName,
@@ -631,7 +652,6 @@ const pt: Messages = {
   },
   /** coach boat as an opponent (plan 9) */
   opponent: {
-    label: 'Barco do treinador:',
     title: 'O quanto o barco do treinador compete com você. Marcador de ritmo rema exatamente conforme o plano, como antes.',
     /** aggressiveness 0–3 */
     levels: ['Marcador de ritmo', 'Tranquilo', 'Competitivo', 'Difícil (com ataques)'],
@@ -661,7 +681,6 @@ const pt: Messages = {
   coachStyles: { friendly: 'Treinador gentil', drill: 'Instrutor militar' },
   heartRate: {
     title: 'Frequência cardíaca',
-    connect: 'Ligar cinta cardíaca',
     /** connection status when the strap has no name */
     device: 'cinta cardíaca',
     tip: 'Opcional: qualquer cinta cardíaca Bluetooth com o sinal padrão de frequência cardíaca (p. ex. Polar H10, Garmin HRM). O treino também funciona sem ela.',

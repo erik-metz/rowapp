@@ -9,7 +9,7 @@ import { appState, awake, dev, game, metro, sim, voice, wire } from "@/lib/sessi
 import { frameHooks, uiPrefs } from "@/lib/uiPrefs";
 import { recoverInterrupted } from "@/lib/account/sync";
 import { useAccount, useAccountSession } from "./account/useAccount";
-import SetupScreen from "./SetupScreen";
+import SetupScreen from "./setup/SetupScreen";
 import TrainingScreen from "./TrainingScreen";
 import NewTrainingScreen from "./training/NewTrainingScreen";
 import ResultScreen from "./ResultScreen";

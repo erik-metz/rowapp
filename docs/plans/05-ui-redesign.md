@@ -60,7 +60,7 @@ The draft and the rebuild are one step: the new view is a complete, selectable l
 simulation ("Simulate" on the start page) before it replaces the classic view.
 
 - Setting: `settings.trainingView` (`classic` | `new`, unset = classic) and `settings.viewDistance` (`normal` | `tv`),
-  picked on the start page (`components/training/TrainingViewPicker.tsx`); the reading distance can also be switched
+  picked on the start page (Options › Display, `components/setup/DisplayOptions.tsx`); the reading distance can also be switched
   during the workout from the controls at the bottom edge. The classic view (`components/TrainingScreen.tsx`) is unchanged.
 - Components in `src/components/training/`: `NewTrainingScreen` (layout + frame loop), `SegmentBar`, `DrillCard`,
   `RaceView`, `ForceLive`, `Gauge` (watts and stroke rate), `PacerFigure`, `HeartRing`. Each renders once and registers

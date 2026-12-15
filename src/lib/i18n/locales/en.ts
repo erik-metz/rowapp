@@ -263,19 +263,13 @@ const technique = {
     title: 'Technique',
     include: 'Include technique drills',
     includeNote: 'Short drills in the calm phases: the coach names the drill and explains it in one sentence, then you go back to normal rowing.',
-    frequency: 'How often:',
     freq: { few: 'few', normal: 'normal', many: 'many' } as Record<Frequency, string>,
-    level: 'Level:',
     levels: { basic: 'basic', advanced: 'advanced' } as Record<DrillLevel, string>,
     optIn: 'Also drills with eyes closed and feet out of the straps',
-    warmup: 'Technique warm-up: build up from arms only to full slide (reversed in the cool-down)',
-    warmupLen: 'Length:',
     warmupLens: { short: 'short (3 stages)', normal: 'normal (5 stages)' } as Record<WarmupLength, string>,
-    experience: 'Rowing experience:',
     experiences: { new: 'New to rowing', some: 'Some experience', experienced: 'Experienced / club rower', competitive: 'Competitive' } as Record<Experience, string>,
     askTitle: 'How much rowing experience do you have?',
     askNote: 'This sets sensible technique defaults – you can change everything at any time.',
-    device: 'Rowing machine:',
     deviceTypes: { water: 'water rower', air: 'air rower', magnetic: 'magnetic rower', other: 'other' } as Record<RowerType, string>,
     straps: 'adjustable foot straps',
     forceCurve: { yes: 'force curves: detected', no: 'force curves: not detected (yet)' },
@@ -286,7 +280,6 @@ const technique = {
     strokesLeft: (n: number) => (n === 1 ? '1 stroke left' : `${n} strokes left`),
     done: (pts: number) => `Drill done +${pts}`,
     doneGood: (pts: number) => `Drill done well +${pts}`,
-    select: 'Drill choice:',
     selects: { random: 'random', need: 'by need', choose: 'choose myself' } as Record<SelectMode, string>,
     selectNotes: {
       random: 'A different drill each time, with variety across the categories.',
@@ -343,27 +336,17 @@ const en = {
   },
   setup: {
     machine: 'Rowing machine',
-    connect: 'Connect rowing machine',
     simulate: 'Try without a device (simulation)',
     tip: 'Tip: pull the handle once first so the ESP32 wakes up. Close the ESP Rowing Monitor web app in other tabs.',
     workout: 'Workout',
-    byTime: 'By time',
-    byDistance: 'By distance',
-    fitnessTest: 'Fitness test',
     customValue: 'custom value',
     minutes: 'minutes',
     metres: 'metres',
     plan: 'Your plan',
     legendWork: 'Sprint / work',
-    refLabel: 'Your steady power (moderate):',
-    refNote: 'watts – all targets are calculated from it. The fitness test measures it most accurately.',
     best: 'Race against my personal best (if there is one)',
     voice: 'Voice announcements',
-    metronome: 'Metronome:',
     metronomeTitle: 'Beats at the target stroke rate (press M during the workout to switch)',
-    coach: 'Coach:',
-    voiceLabel: 'Voice:',
-    speed: 'Speed:',
     rates: { calm: 'calm', normal: 'normal', brisk: 'brisk' },
     sample: '▶ Sample',
     loading: '⏳ loading …',
@@ -372,22 +355,57 @@ const en = {
     audioBlocked: 'Sound is blocked – click once anywhere on the page',
     start: 'Start workout',
     fitnessHistory: 'Your fitness history',
-    /** plan description (HTML) */
-    planSummary: (p: { label: string; total: string; coachDist: string; warm: string; main: string; cool: string;
-      sprints: { n: number; name: string; secs: number; watt: number; spm: number } | null;
-      target: { watt: number; spm: number; pace: string } | null; best: { time: string; dist: string } | null }) =>
-      `<b>${p.label}</b> – about ${p.total} min, the coach boat covers ${p.coachDist}.<br>` +
-      `${p.warm} warm-up, ${p.main} main part` +
-      (p.sprints ? ` with ${p.sprints.n} × ${p.sprints.name} (${p.sprints.secs} s, ${p.sprints.watt} W, ${p.sprints.spm}/min)` : '') +
-      `, ${p.cool} cool-down.` +
-      (p.target ? ` Main target: ${p.target.watt} W at ${p.target.spm} strokes/min (${p.target.pace} /500 m).` : '') +
-      (p.best ? `<br>Personal best for this workout: ${p.best.time} · ${p.best.dist} – the purple boat replays it.` : ''),
-    /** fitness test description (HTML) */
-    testIntro: (p: { start: number; inc: number; ref: number }) =>
-      `<b>Step test</b> – finds out how much power you can produce at most, then sets all training plans accordingly.<br>` +
-      `5 min warm-up, then step 1 starts at <b>${p.start} W</b>. Every minute adds <b>${p.inc} W</b> (the stroke rate rises too). Keep rowing until you can no longer hold the step – ` +
-      `the test ends automatically when you stay clearly below the target for 15 s or stop rowing. Most tests last 8–12 minutes.<br>` +
-      `<span class="muted" style="font-size:14px">Do it rested and not right after a meal, and only when you are healthy – stop immediately if you feel dizzy, have chest pain or shortness of breath. The steps are based on your steady power setting (${p.ref} W).</span>`,
+  },
+  /** start page: steps, workout cards, plan tiles, option groups and the start bar */
+  start: {
+    steps: { connect: 'Connect', options: 'Options' },
+    connect: 'Connect',
+    simulate: 'Simulate',
+    optional: 'optional',
+    /** label of the round info buttons */
+    info: 'More info',
+    modes: {
+      time: { name: 'Time', text: 'Row for a set time' },
+      dist: { name: 'Distance', text: 'Row a set distance' },
+      test: { name: 'Fitness test', text: 'Measure your maximum power' },
+    },
+    custom: 'Custom',
+    duration: 'Duration',
+    distance: 'Distance',
+    intensity: 'Intensity',
+    phases: (warm: string, cool: string) => `${warm} warm-up · ${cool} cool-down`,
+    coachBoat: 'Coach boat',
+    sprints: (n: number, secs: number) => `${n} × ${secs} s`,
+    target: 'Main target',
+    best: (time: string, dist: string) => `Personal best: ${time} · ${dist} – the purple boat replays it.`,
+    /** fitness test: key numbers, how it works, safety note */
+    test: {
+      start: 'Step 1',
+      step: 'Every minute',
+      length: 'Most tests',
+      lengthValue: '8–12 min',
+      how: 'Finds out how much power you can produce at most, then sets all training plans accordingly. After a 5-minute warm-up the power rises every minute (the stroke rate too). Keep rowing until you can no longer hold the step – the test ends automatically when you stay clearly below the target for 15 s or stop rowing.',
+      safety: (ref: number) => `Do it rested and not right after a meal, and only when you are healthy – stop immediately if you feel dizzy, have chest pain or shortness of breath. The steps are based on your steady power (${ref} W).`,
+    },
+    groups: { coach: 'Coach and voice', display: 'Display and rhythm', power: 'Power and heart rate' },
+    labels: {
+      coach: 'Coach', voice: 'Voice', speed: 'Speed', metronome: 'Metronome',
+      frequency: 'How often', level: 'Level', select: 'Drill choice', warmupLen: 'Length',
+      experience: 'Rowing experience', device: 'Rowing machine', steadyPower: 'Steady power (moderate)',
+    },
+    /** pieces of the one-line summaries of the option groups */
+    voiceOff: 'voice off',
+    techOff: 'no drills',
+    techOn: (freq: string, select: string) => `drills: ${freq}, ${select}`,
+    warmup: 'Technique warm-up',
+    warmupHint: 'Builds up from arms only to full slide; reversed in the cool-down.',
+    warmupOn: 'technique warm-up',
+    refHint: 'All targets are calculated from it. The fitness test measures it most accurately.',
+    steady: (w: number) => `steady power ${w} W`,
+    maxHr: (n: number) => `max HR ${n}`,
+    allHistory: 'All workouts and fitness tests',
+    points: 'points',
+    needDevice: 'Connect the rowing machine or start the simulation first.',
   },
   intensity,
   segName,
@@ -642,7 +660,6 @@ const en = {
   },
   /** coach boat as an opponent (plan 9) */
   opponent: {
-    label: 'Coach boat:',
     title: 'How hard the coach boat races you. Pacemaker rows exactly to the plan, like before.',
     /** aggressiveness 0–3 */
     levels: ['Pacemaker', 'Easygoing', 'Competitive', 'Hard (with attacks)'],
@@ -672,7 +689,6 @@ const en = {
   coachStyles: { friendly: 'Friendly coach', drill: 'Drill instructor' },
   heartRate: {
     title: 'Heart rate',
-    connect: 'Connect heart-rate strap',
     /** connection status when the strap has no name */
     device: 'heart-rate strap',
     tip: 'Optional: any Bluetooth chest strap with the standard heart-rate signal (e.g. Polar H10, Garmin HRM). Training works without it.',

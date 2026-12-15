@@ -262,19 +262,13 @@ const technique: Messages['technique'] = {
     title: 'Tecnica',
     include: 'Includi esercizi di tecnica',
     includeNote: "Brevi esercizi nelle fasi tranquille: l'allenatore dice il nome e lo spiega in una frase, poi torni a remare normalmente.",
-    frequency: 'Frequenza:',
     freq: { few: 'pochi', normal: 'normale', many: 'molti' },
-    level: 'Livello:',
     levels: { basic: 'base', advanced: 'avanzato' },
     optIn: 'Anche esercizi a occhi chiusi e senza cinghie',
-    warmup: 'Riscaldamento tecnico: dalle sole braccia al carrello completo (al contrario nel defaticamento)',
-    warmupLen: 'Durata:',
     warmupLens: { short: 'breve (3 fasi)', normal: 'normale (5 fasi)' },
-    experience: 'Esperienza nel canottaggio:',
     experiences: { new: 'Principiante', some: 'Un po’ di esperienza', experienced: 'Esperto / società', competitive: 'Agonista' },
     askTitle: 'Quanta esperienza di canottaggio hai?',
     askNote: 'Così impostiamo valori di tecnica sensati – puoi cambiare tutto in qualsiasi momento.',
-    device: 'Vogatore:',
     deviceTypes: { water: 'ad acqua', air: 'ad aria', magnetic: 'magnetico', other: 'altro' },
     straps: 'cinghie dei piedi regolabili',
     forceCurve: { yes: 'curve di forza: rilevate', no: 'curve di forza: non (ancora) rilevate' },
@@ -285,7 +279,6 @@ const technique: Messages['technique'] = {
     strokesLeft: (n: number) => (n === 1 ? 'ancora 1 colpo' : `ancora ${n} colpi`),
     done: (pts: number) => `Esercizio fatto +${pts}`,
     doneGood: (pts: number) => `Esercizio riuscito +${pts}`,
-    select: 'Scelta:',
     selects: { random: 'a caso', need: 'secondo il bisogno', choose: 'scelgo io' },
     selectNotes: {
       random: 'Ogni volta un esercizio diverso, variando tra le categorie.',
@@ -342,27 +335,17 @@ const it: Messages = {
   },
   setup: {
     machine: 'Vogatore',
-    connect: 'Connetti il vogatore',
     simulate: 'Prova senza dispositivo (simulazione)',
     tip: 'Suggerimento: tira una volta l’impugnatura prima, così l’ESP32 si sveglia. Chiudi la web app di ESP Rowing Monitor nelle altre schede.',
     workout: 'Allenamento',
-    byTime: 'A tempo',
-    byDistance: 'A distanza',
-    fitnessTest: 'Test di forma',
     customValue: 'valore personalizzato',
     minutes: 'minuti',
     metres: 'metri',
     plan: 'Il tuo piano',
     legendWork: 'Sprint / lavoro',
-    refLabel: 'La tua potenza di base (moderata):',
-    refNote: 'watt – da qui si calcolano tutti gli obiettivi. Il test di forma la determina con più precisione.',
     best: 'Gareggia contro il mio record (se c’è)',
     voice: 'Annunci vocali',
-    metronome: 'Metronomo:',
     metronomeTitle: 'Batte la cadenza obiettivo (durante l’allenamento si cambia con il tasto M)',
-    coach: 'Coach:',
-    voiceLabel: 'Voce:',
-    speed: 'Velocità:',
     rates: { calm: 'calma', normal: 'normale', brisk: 'svelta' },
     sample: '▶ Ascolta',
     loading: '⏳ caricamento…',
@@ -371,18 +354,56 @@ const it: Messages = {
     audioBlocked: 'Audio bloccato – fai clic una volta sulla pagina',
     start: 'Inizia allenamento',
     fitnessHistory: 'I tuoi progressi',
-    planSummary: (p) =>
-      `<b>${p.label}</b> – circa ${p.total} min, la barca coach percorre ${p.coachDist}.<br>` +
-      `${p.warm} di riscaldamento, ${p.main} di parte centrale` +
-      (p.sprints ? ` con ${p.sprints.n} × ${p.sprints.name} (${p.sprints.secs} s, ${p.sprints.watt} W, ${p.sprints.spm}/min)` : '') +
-      `, ${p.cool} di defaticamento.` +
-      (p.target ? ` Obiettivo principale: ${p.target.watt} W a ${p.target.spm} colpi/min (${p.target.pace} /500 m).` : '') +
-      (p.best ? `<br>Record per questo allenamento: ${p.best.time} · ${p.best.dist} – la barca viola lo ripete.` : ''),
-    testIntro: (p) =>
-      `<b>Test a gradini</b> – scopre la potenza massima che riesci a esprimere e poi adatta tutti i piani di allenamento.<br>` +
-      `5 min di riscaldamento, poi il gradino 1 parte da <b>${p.start} W</b>. Ogni minuto si aggiungono <b>${p.inc} W</b> (sale anche la cadenza). Voga finché non riesci più a tenere il gradino – ` +
-      `il test finisce da solo se resti per 15 s nettamente sotto l’obiettivo o smetti di vogare. Di solito il test dura 8–12 minuti.<br>` +
-      `<span class="muted" style="font-size:14px">Fallo riposato e non subito dopo mangiato, e solo se sei in salute – fermati subito in caso di vertigini, dolore al petto o fiato corto. I gradini si basano sulla potenza di base impostata (${p.ref} W).</span>`,
+  },
+  start: {
+    steps: { connect: 'Connetti', options: 'Opzioni' },
+    connect: 'Connetti',
+    simulate: 'Simula',
+    optional: 'facoltativo',
+    /** label of the round info buttons */
+    info: 'Più informazioni',
+    modes: {
+      time: { name: 'Tempo', text: 'Voga per un tempo fisso' },
+      dist: { name: 'Distanza', text: 'Voga per una distanza fissa' },
+      test: { name: 'Test di forma', text: 'Misura la tua potenza massima' },
+    },
+    custom: 'Altro valore',
+    duration: 'Durata',
+    distance: 'Distanza',
+    intensity: 'Intensità',
+    phases: (warm: string, cool: string) => `${warm} di riscaldamento · ${cool} di defaticamento`,
+    coachBoat: 'Barca del coach',
+    sprints: (n: number, secs: number) => `${n} × ${secs} s`,
+    target: 'Obiettivo principale',
+    best: (time: string, dist: string) => `Record personale: ${time} · ${dist} – la barca viola lo ripete.`,
+    /** fitness test: key numbers, how it works, safety note */
+    test: {
+      start: 'Gradino 1',
+      step: 'Ogni minuto',
+      length: 'Durata tipica',
+      lengthValue: '8–12 min',
+      how: 'Scopre la potenza massima che riesci a esprimere e poi adatta tutti i piani di allenamento. Dopo 5 min di riscaldamento la potenza sale ogni minuto (anche la cadenza). Voga finché non riesci più a tenere il gradino – il test finisce da solo se resti per 15 s nettamente sotto l’obiettivo o smetti di vogare.',
+      safety: (ref: number) => `Fallo riposato e non subito dopo mangiato, e solo se sei in salute – fermati subito in caso di vertigini, dolore al petto o fiato corto. I gradini si basano sulla tua potenza di base (${ref} W).`,
+    },
+    groups: { coach: 'Coach e voce', display: 'Schermo e ritmo', power: 'Potenza e frequenza cardiaca' },
+    labels: {
+      coach: 'Coach', voice: 'Voce', speed: 'Velocità', metronome: 'Metronomo',
+      frequency: 'Frequenza', level: 'Livello', select: 'Scelta degli esercizi', warmupLen: 'Durata',
+      experience: 'Esperienza nel canottaggio', device: 'Vogatore', steadyPower: 'Potenza di base (moderata)',
+    },
+    /** pieces of the one-line summaries of the option groups */
+    voiceOff: 'voce spenta',
+    techOff: 'nessun esercizio',
+    techOn: (freq: string, select: string) => `esercizi: ${freq}, ${select}`,
+    warmup: 'Riscaldamento tecnico',
+    warmupHint: 'Dalle sole braccia al carrello completo; al contrario nel defaticamento.',
+    warmupOn: 'riscaldamento tecnico',
+    refHint: 'Da qui si calcolano tutti gli obiettivi. Il test di forma la determina con più precisione.',
+    steady: (w: number) => `potenza di base ${w} W`,
+    maxHr: (n: number) => `FC max ${n}`,
+    allHistory: 'Tutti gli allenamenti e i test di forma',
+    points: 'punti',
+    needDevice: 'Prima connetti il vogatore o avvia la simulazione.',
   },
   intensity,
   segName,
@@ -631,7 +652,6 @@ const it: Messages = {
   },
   /** coach boat as an opponent (plan 9) */
   opponent: {
-    label: 'Barca del coach:',
     title: 'Quanto la barca del coach ti sfida. Pacemaker voga esattamente secondo il piano, come prima.',
     /** aggressiveness 0–3 */
     levels: ['Pacemaker', 'Tranquillo', 'Competitivo', 'Duro (con attacchi)'],
@@ -661,7 +681,6 @@ const it: Messages = {
   coachStyles: { friendly: 'Coach gentile', drill: 'Istruttore militare' },
   heartRate: {
     title: 'Frequenza cardiaca',
-    connect: 'Collega fascia cardio',
     /** connection status when the strap has no name */
     device: 'fascia cardio',
     tip: 'Facoltativo: qualsiasi fascia cardio Bluetooth con il segnale standard di frequenza cardiaca (ad es. Polar H10, Garmin HRM). L’allenamento funziona anche senza.',
