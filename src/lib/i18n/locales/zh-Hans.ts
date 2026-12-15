@@ -3,6 +3,7 @@ import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
 import { cueTable } from '../../technique/texts';
+import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
@@ -410,7 +411,39 @@ const zh: Messages = {
     traits: { natural: '非常自然', clear: '清晰', young: '年轻', deep: '低沉响亮', brisk: '干脆', calm: '沉稳' },
     drill: '魔鬼教官',
   },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: '教练船：',
+    title: '教练船和你较劲的程度。配速员像以前一样严格按照计划划行。',
+    /** aggressiveness 0–3 */
+    levels: ['配速员', '轻松', '好胜', '强硬（会突袭）'],
+    overtaken: (n: number) => `超越！+${n} 分`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['超过我了！很好，保持住，别让我追上。', '你领先了！守住优势！'], attack: ['我要加速了——能跟就跟上！', '注意，我要进攻了。坚持住！'], passed: ['我超过你了。把位置抢回来！', '我在前面——拼一把！'] } satisfies OpponentLines,
+    drill: { overtake: ['超过我了！别让我再超回去！', '你领先了！不许松劲！'], attack: ['我来追你了！', '进攻！顶住！'], passed: ['太慢了！我超过你了！', '看见我的船尾了吗？来追啊！'] } satisfies OpponentLines,
+  },
   coachStyles: { friendly: '友好教练', drill: '魔鬼教官' },
+  heartRate: {
+    title: '心率',
+    connect: '连接心率带',
+    /** connection status when the strap has no name */
+    device: '心率带',
+    tip: '可选：任何发送标准心率信号的蓝牙胸带（如 Polar H10、Garmin HRM）。没有心率带也可以训练。',
+    maxHr: '最大心率',
+    birthYear: '出生年份',
+    maxEstimated: (n: number) => `估算最大心率：${n} 次/分（208 − 0.7 × 年龄）`,
+    maxSet: (n: number) => `心率区间基于 ${n} 次/分`,
+    noMax: '填写出生年份或最大心率即可查看心率区间。',
+    bpm: '次/分',
+    avg: '平均心率',
+    max: '最高心率',
+    history: '心率 平均 / 最高',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['非常轻松', '轻松', '中等', '高强度', '极限'],
+    lost: '心率带已断开 – 正在重新连接 …',
+  },
   coach,
   technique,
 };

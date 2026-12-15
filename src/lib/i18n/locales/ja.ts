@@ -3,6 +3,7 @@ import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
 import { cueTable } from '../../technique/texts';
+import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
@@ -410,7 +411,39 @@ const ja: Messages = {
     traits: { natural: 'とても自然', clear: 'はっきり', young: '若々しい', deep: '低く力強い', brisk: 'きびきび', calm: '落ち着いた' },
     drill: '鬼教官',
   },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'コーチボート：',
+    title: 'コーチボートがどれだけ本気で競ってくるか。ペースメーカーは従来どおりプラン通りに漕ぎます。',
+    /** aggressiveness 0–3 */
+    levels: ['ペースメーカー', 'ゆるめ', '本気', 'ハード（アタックあり）'],
+    overtaken: (n: number) => `追い抜いた！+${n}ポイント`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['抜きましたね！その調子で、後ろに抑えておきましょう。', '前に出ました！リードを守りましょう！'], attack: ['ここでペースを上げます。行けたらついてきて！', 'アタックします。粘りましょう！'], passed: ['抜かせてもらいました。取り返しましょう！', '今はこちらがリード。追いかけて！'] } satisfies OpponentLines,
+    drill: { overtake: ['抜いたな！二度と前に出させるな！', '前に出たぞ！緩めるな！'], attack: ['捕まえに行くぞ！', 'アタックだ！耐えろ！'], passed: ['遅い！抜いたぞ！', '俺の船尾が見えるか？取り返してみろ！'] } satisfies OpponentLines,
+  },
   coachStyles: { friendly: 'やさしいコーチ', drill: '鬼教官' },
+  heartRate: {
+    title: '心拍数',
+    connect: '心拍ベルトを接続',
+    /** connection status when the strap has no name */
+    device: '心拍ベルト',
+    tip: '任意：標準の心拍信号を送る Bluetooth 胸ベルト（例：Polar H10、Garmin HRM）。なくてもトレーニングできます。',
+    maxHr: '最大心拍数',
+    birthYear: '生まれた年',
+    maxEstimated: (n: number) => `推定最大心拍数：${n} bpm（208 − 0.7 × 年齢）`,
+    maxSet: (n: number) => `${n} bpm に基づくゾーン`,
+    noMax: '生まれた年か最大心拍数を入力すると心拍ゾーンが表示されます。',
+    bpm: 'bpm',
+    avg: '平均心拍数',
+    max: '最高心拍数',
+    history: '心拍 平均 / 最高',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['とても楽', '楽', 'ふつう', 'きつい', '最大'],
+    lost: '心拍ベルトの接続が切れました – 再接続中 …',
+  },
   coach,
   technique,
 };

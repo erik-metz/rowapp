@@ -5,6 +5,7 @@ import type { MetroMode } from '../../audio/metronome';
 import { cueTable, type TechniqueTexts, type TechniqueVoice } from '../../technique/texts';
 import type { DrillLevel } from '../../technique/catalog';
 import type { Experience, Frequency, RowerType, WarmupLength } from '../../technique/settings';
+import type { OpponentLines } from '../../training/opponent';
 
 const segName: Record<SegName, string> = {
   warm: 'Warm-up', base: 'Steady', build: 'Build-up', sprint: 'Sprint', work: 'Work', rest: 'Recovery', cool: 'Cool-down', step: 'Step',
@@ -421,7 +422,39 @@ const en = {
     traits: { natural: 'very natural', clear: 'clear', young: 'young', deep: 'deep & loud', brisk: 'snappy', calm: 'calm' },
     drill: 'Drill instructor',
   },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'Coach boat:',
+    title: 'How hard the coach boat races you. Pacemaker rows exactly to the plan, like before.',
+    /** aggressiveness 0–3 */
+    levels: ['Pacemaker', 'Easygoing', 'Competitive', 'Hard (with attacks)'],
+    overtaken: (n: number) => `Overtaken! +${n} points`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['Overtaken! Great, now keep me behind you.', 'You\'re past me! Hold that lead!'], attack: ['I\'m picking up the pace – come with me if you can!', 'Heads up, I\'m attacking. Stay with me!'], passed: ['I\'m past you. Come and get me back!', 'I\'m in front – fight back!'] } satisfies OpponentLines,
+    drill: { overtake: ['Overtaken! Now don\'t you dare let me back past!', 'You got past me! Don\'t let up!'], attack: ['I\'m coming for you!', 'Attack! Hold on!'], passed: ['Too slow! I\'m past you!', 'See my stern? Come and get it!'] } satisfies OpponentLines,
+  },
   coachStyles: { friendly: 'Friendly coach', drill: 'Drill instructor' },
+  heartRate: {
+    title: 'Heart rate',
+    connect: 'Connect heart-rate strap',
+    /** connection status when the strap has no name */
+    device: 'heart-rate strap',
+    tip: 'Optional: any Bluetooth chest strap with the standard heart-rate signal (e.g. Polar H10, Garmin HRM). Training works without it.',
+    maxHr: 'Max heart rate',
+    birthYear: 'Birth year',
+    maxEstimated: (n: number) => `Estimated maximum: ${n} bpm (208 − 0.7 × age)`,
+    maxSet: (n: number) => `Zones based on ${n} bpm`,
+    noMax: 'Enter your birth year or maximum heart rate to see heart-rate zones.',
+    bpm: 'bpm',
+    avg: 'Avg heart rate',
+    max: 'Peak heart rate',
+    history: 'HR avg / max',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Very easy', 'Easy', 'Moderate', 'Hard', 'Maximum'],
+    lost: 'Heart-rate strap lost – reconnecting …',
+  },
   coach,
   technique,
 };

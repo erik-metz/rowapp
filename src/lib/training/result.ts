@@ -7,6 +7,7 @@ import type { GameState } from './game';
 import type { TestResult } from './fitnessTest';
 import { saveRun, saveTest, tests } from './history';
 import { planLabel, segLabel } from './labels';
+import { hrSummary } from './heartRate';
 
 export interface SegmentRow { label: string; target: string; actual: string; inZone: string }
 export interface RunResult {
@@ -47,6 +48,8 @@ export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], abor
     [c.strokes, strokes.length], [c.kcal, Math.round(g.kcal)], [c.points, g.score], [c.inZone, Math.round(inZone) + ' %'],
     [c.avgTechnique, avgQ != null ? Math.round(avgQ) + ' / 100' : '–'],
   ];
+  const hr = hrSummary(strokes.map((x) => x.hr));
+  if (hr) cards.push([m.heartRate.avg, hr.avg + ' ' + m.heartRate.bpm], [m.heartRate.max, hr.max + ' ' + m.heartRate.bpm]);
   const plan = g.plan!;
   const rows: SegmentRow[] = [];
   plan.segs.forEach((s, i) => {
@@ -77,8 +80,9 @@ export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], abor
       date: new Date().toISOString(), key: g.key, label: planLabel(g.mode, g.amount, g.intensity, m, fmt), complete: !aborted,
       secs: Math.round(secs), dist: Math.round(dist), avgP: Math.round(avgP), score: g.score, quality: avgQ != null ? Math.round(avgQ) : null,
       inZone: Math.round(inZone), strokes: strokes.length, kcal: Math.round(g.kcal), track: g.track,
-      // each row: [time s, watts, stroke rate, technique, drive s, recovery s, segment kind, force curve N (24 points), issues]
-      strokeData: strokes.map((x) => [Math.round(x.t * 10) / 10, Math.round(x.p), Math.round(x.spm * 10) / 10, x.q, Math.round((x.dr || 0) * 100) / 100, Math.round((x.rc || 0) * 100) / 100, x.seg, x.c, x.is]),
+      ...(hr ? { avgHr: hr.avg, maxHr: hr.max } : {}),
+      // each row: [time s, watts, stroke rate, technique, drive s, recovery s, segment kind, force curve N (24 points), issues, heart rate]
+      strokeData: strokes.map((x) => [Math.round(x.t * 10) / 10, Math.round(x.p), Math.round(x.spm * 10) / 10, x.q, Math.round((x.dr || 0) * 100) / 100, Math.round((x.rc || 0) * 100) / 100, x.seg, x.c, x.is, x.hr ?? null]),
     });
   }
   return { aborted, title, test, cards, rows, bestCurve: g.bestCurve, tip, refSuggestion };

@@ -3,6 +3,7 @@ import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
 import { cueTable } from '../../technique/texts';
+import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
@@ -410,7 +411,39 @@ const de: Messages = {
     traits: { natural: 'sehr natürlich', clear: 'klar', young: 'jung', deep: 'tief & laut', brisk: 'zackig', calm: 'ruhig' },
     drill: 'Drill-Instructor',
   },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'Trainerboot:',
+    title: 'Wie hart das Trainerboot gegen dich fährt. Schrittmacher fährt genau nach Plan, wie bisher.',
+    /** aggressiveness 0–3 */
+    levels: ['Schrittmacher', 'Locker', 'Ehrgeizig', 'Hart (mit Attacken)'],
+    overtaken: (n: number) => `Überholt! +${n} Punkte`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['Überholt! Super, jetzt halt mich hinter dir.', 'Du bist vorbei! Halte die Führung!'], attack: ['Ich ziehe jetzt an – geh mit, wenn du kannst!', 'Achtung, ich greife an. Bleib dran!'], passed: ['Ich bin vorbei. Hol mich zurück!', 'Ich liege vorn – kämpf dich ran!'] } satisfies OpponentLines,
+    drill: { overtake: ['Überholt! Jetzt lass mich ja nicht wieder vorbei!', 'Du bist vorbei! Nicht nachlassen!'], attack: ['Ich komme dich holen!', 'Angriff! Halt dagegen!'], passed: ['Zu langsam! Ich bin vorbei!', 'Siehst du mein Heck? Hol es dir!'] } satisfies OpponentLines,
+  },
   coachStyles: { friendly: 'Freundlicher Trainer', drill: 'Drill-Instructor' },
+  heartRate: {
+    title: 'Herzfrequenz',
+    connect: 'Brustgurt verbinden',
+    /** connection status when the strap has no name */
+    device: 'Brustgurt',
+    tip: 'Optional: jeder Bluetooth-Brustgurt mit dem Standard-Herzfrequenzsignal (z. B. Polar H10, Garmin HRM). Das Training funktioniert auch ohne.',
+    maxHr: 'Maximale Herzfrequenz',
+    birthYear: 'Geburtsjahr',
+    maxEstimated: (n: number) => `Geschätztes Maximum: ${n} bpm (208 − 0,7 × Alter)`,
+    maxSet: (n: number) => `Bereiche auf Basis von ${n} bpm`,
+    noMax: 'Geburtsjahr oder maximale Herzfrequenz eintragen, um die Herzfrequenzbereiche zu sehen.',
+    bpm: 'bpm',
+    avg: 'Ø Herzfrequenz',
+    max: 'Höchste Herzfrequenz',
+    history: 'Puls Ø / max',
+    /** short zone label in the workout display */
+    zone: (n: number) => `B${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Sehr locker', 'Locker', 'Mittel', 'Hart', 'Maximal'],
+    lost: 'Brustgurt getrennt – verbinde neu …',
+  },
   coach,
   technique,
 };

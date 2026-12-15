@@ -3,6 +3,7 @@ import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
 import { cueTable } from '../../technique/texts';
+import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
@@ -410,7 +411,39 @@ const fr: Messages = {
     traits: { natural: 'très naturelle', clear: 'claire', young: 'jeune', deep: 'grave et forte', brisk: 'énergique', calm: 'calme' },
     drill: 'Instructeur militaire',
   },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'Bateau du coach :',
+    title: 'À quel point le bateau du coach te met la pression. Meneur d\'allure suit exactement le plan, comme avant.',
+    /** aggressiveness 0–3 */
+    levels: ['Meneur d\'allure', 'Détendu', 'Compétitif', 'Dur (avec attaques)'],
+    overtaken: (n: number) => `Dépassé ! +${n} points`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['Dépassé ! Super, maintenant garde-moi derrière toi.', 'Tu m\'as dépassé ! Garde ton avance !'], attack: ['J\'accélère – suis-moi si tu peux !', 'Attention, j\'attaque. Accroche-toi !'], passed: ['Je t\'ai dépassé. Reviens sur moi !', 'Je suis devant – bats-toi !'] } satisfies OpponentLines,
+    drill: { overtake: ['Dépassé ! Ne me laisse surtout pas revenir !', 'Tu m\'as passé ! Ne lâche rien !'], attack: ['J\'arrive pour toi !', 'Attaque ! Tiens bon !'], passed: ['Trop lent ! Je t\'ai passé !', 'Tu vois ma poupe ? Viens la chercher !'] } satisfies OpponentLines,
+  },
   coachStyles: { friendly: 'Coach bienveillant', drill: 'Instructeur militaire' },
+  heartRate: {
+    title: 'Fréquence cardiaque',
+    connect: 'Connecter la ceinture cardio',
+    /** connection status when the strap has no name */
+    device: 'ceinture cardio',
+    tip: 'Facultatif : toute ceinture cardio Bluetooth avec le signal standard de fréquence cardiaque (p. ex. Polar H10, Garmin HRM). L’entraînement fonctionne aussi sans.',
+    maxHr: 'Fréquence cardiaque max.',
+    birthYear: 'Année de naissance',
+    maxEstimated: (n: number) => `Maximum estimé : ${n} bpm (208 − 0,7 × âge)`,
+    maxSet: (n: number) => `Zones basées sur ${n} bpm`,
+    noMax: 'Indique ton année de naissance ou ta fréquence cardiaque max. pour voir les zones.',
+    bpm: 'bpm',
+    avg: 'FC moyenne',
+    max: 'FC la plus haute',
+    history: 'FC moy. / max',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Très facile', 'Facile', 'Modérée', 'Difficile', 'Maximale'],
+    lost: 'Ceinture cardio déconnectée – reconnexion …',
+  },
   coach,
   technique,
 };

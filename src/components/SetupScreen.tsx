@@ -14,13 +14,16 @@ import { useI18n } from "@/lib/i18n/useI18n";
 import { AMOUNTS, makePlan, planKey, type Intensity, type Mode } from "@/lib/training/plan";
 import { planLabel } from "@/lib/training/labels";
 import { bestRun, history, tests } from "@/lib/training/history";
-import { saveSettings, settings, type Settings } from "@/lib/training/settings";
+import { opponentLevel, saveSettings, settings, type Settings } from "@/lib/training/settings";
+import { AGGRESSIVENESS, type Aggressiveness } from "@/lib/training/opponent";
 import { dev, forces, game, metro, sim, voice } from "@/lib/session";
 import { ble } from "@/lib/ble/esp";
 import { planSlots } from "@/lib/technique/slots";
 import { EXPERIENCES, experienceDefaults, FREQUENCIES, LEVELS, ROWER_TYPES, techKey, type Experience, type TechniqueSettings } from "@/lib/technique/settings";
 import PlanTimeline from "./PlanTimeline";
 import HistoryTable from "./HistoryTable";
+import HeartRateCard from "./HeartRateCard";
+import { hrSim } from "@/lib/ble/heartRate";
 import { TestTrend } from "./ZoneTable";
 
 /** Server voices are loaded once per page view and language (like the prototype, per language). */
@@ -138,11 +141,12 @@ export default function SetupScreen() {
         <h2>{m.setup.machine}</h2>
         <div className="row">
           <button id="connect-btn" className="primary" onClick={() => bleConnect(m.conn.noBluetooth)}>{m.setup.connect}</button>
-          <button id="sim-btn" onClick={() => sim.start()}>{m.setup.simulate}</button>
+          <button id="sim-btn" onClick={() => { sim.start(); hrSim.start(); }}>{m.setup.simulate}</button>
           <span id="conn-status" className={status.ok ? "ok" : "muted"}>{connText(status, m)}</span>
         </div>
         <p className="muted" style={{ margin: "12px 0 0", fontSize: 14 }}>{m.setup.tip}</p>
       </div>
+      <HeartRateCard />
 
       <div className="card">
         <h2>{m.setup.workout}</h2>
@@ -217,6 +221,11 @@ export default function SetupScreen() {
           <select id="coach-style" className="num" style={{ width: "auto" }} value={settings.coachStyle} onChange={(e) => onCoach(e.target.value as CoachStyle)}>
             {COACH_STYLES.map((c) => <option key={c} value={c}>{m.coachStyles[c]}</option>)}
           </select>
+          <label htmlFor="opponent-sel">{m.opponent.label}</label>
+          <select id="opponent-sel" className="num" style={{ width: "auto" }} title={m.opponent.title}
+            value={opponentLevel(settings)} onChange={(e) => update({ opponent: Number(e.target.value) as Aggressiveness })}>
+            {AGGRESSIVENESS.map((a) => <option key={a} value={a}>{m.opponent.levels[a]}</option>)}
+          </select>
           <label htmlFor="voice-sel">{m.setup.voiceLabel}</label>
           <select id="voice-sel" className="num" style={{ width: "auto", minWidth: 220 }} value={voices.value} onChange={(e) => onVoice(e.target.value)}>
             {voices.groups.map((g) =>
@@ -241,7 +250,7 @@ export default function SetupScreen() {
       {!isTest && <TechniqueCard update={update} />}
 
       <div id="start-row">
-        <button id="start-btn" className="primary" disabled={!dev.connected} onClick={() => game.start({ ...settings })}>{m.setup.start}</button>
+        <button id="start-btn" className="primary" disabled={!dev.connected} onClick={() => game.start({ ...settings, opponent: opponentLevel(settings) })}>{m.setup.start}</button>
       </div>
       <HistoryTable runs={history()} />
     </section>

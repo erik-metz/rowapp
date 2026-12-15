@@ -16,6 +16,8 @@ import { currentDrill, drillRange, strokesLeft } from "@/lib/technique/engine";
 import { settings } from "@/lib/training/settings";
 import { dev, forces, game, metro, sim, uiHooks } from "@/lib/session";
 import { frameHooks, uiPrefs } from "@/lib/uiPrefs";
+import { currentHr, hr } from "@/lib/ble/heartRate";
+import { hrZone, maxHrFrom } from "@/lib/training/heartRate";
 import PlanTimeline from "./PlanTimeline";
 
 export default function TrainingScreen() {
@@ -37,6 +39,7 @@ export default function TrainingScreen() {
       phaseName: el("phase-name"), phaseNext: el("phase-next"), target: el("target"), marker: el("timeline-marker"),
       banner: el("banner"), score: el("score"), paused: el("paused"), quality: el("quality"), tip: el("tip"), focus: el("focus"),
       mTime: el("m-time"), mDist: el("m-dist"), mPower: el("m-power"), mPace: el("m-pace"), mSpm: el("m-spm"), mStrokes: el("m-strokes"), mKcal: el("m-kcal"),
+      metrics: el("metrics"), mHrBox: el("m-hr-box"), mHr: el("m-hr"),
     };
     attach(v.scene, el<HTMLCanvasElement>("scene")); attach(v.force, el<HTMLCanvasElement>("force")); attach(v.pacer, el<HTMLCanvasElement>("pacer"));
 
@@ -100,6 +103,15 @@ export default function TrainingScreen() {
       r.mSpm.textContent = String(active ? Math.round(dev.spm) : 0);
       r.mStrokes.textContent = String(s.strokeLog.length);
       r.mKcal.textContent = String(Math.round(s.kcal));
+      // heart rate (only shown while a strap or the simulated heart rate is connected)
+      const hrOn = hr.connected;
+      r.metrics.classList.toggle("with-hr", hrOn);
+      r.mHrBox.classList.toggle("hidden", !hrOn);
+      if (hrOn) {
+        const bpm = currentHr(), max = maxHrFrom(settings), z = bpm != null && max ? hrZone(bpm, max.value) : 0;
+        const html = bpm == null ? "–" : `${bpm}` + (z ? `<small class="hr-zone hz${z}" title="${m.heartRate.zones[z - 1]}">${m.heartRate.zone(z)}</small>` : "");
+        if (r.mHr.innerHTML !== html) r.mHr.innerHTML = html;
+      }
       r.score.innerHTML = `${s.score}<small>${T.points}${s.streak >= 3 ? T.streak(s.streak) : ""}</small>`;
       // banner and pause notice
       const b = r.banner;
@@ -197,6 +209,7 @@ export default function TrainingScreen() {
         <div className="m"><label>{T.rate}</label><div id="m-spm">0</div></div>
         <div className="m"><label>{T.strokes}</label><div id="m-strokes">0</div></div>
         <div className="m"><label>{T.kcal}</label><div id="m-kcal">0</div></div>
+        <div className="m hidden" id="m-hr-box"><label>{m.heartRate.title}</label><div id="m-hr">–</div></div>
       </div>
       <div id="controls">
         <button id="end-btn" onClick={() => { if (confirm(T.endConfirm)) game.finish(true); }}>{T.end}</button>

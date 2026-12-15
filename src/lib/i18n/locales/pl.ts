@@ -3,6 +3,7 @@ import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
 import { cueTable } from '../../technique/texts';
+import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 /** "1 wat", "22 waty", "25 watów" – Polish plural forms for spoken numbers. */
@@ -416,7 +417,39 @@ const pl: Messages = {
     traits: { natural: 'bardzo naturalny', clear: 'wyraźny', young: 'młody', deep: 'niski i donośny', brisk: 'energiczny', calm: 'spokojny' },
     drill: 'Instruktor musztry',
   },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'Łódź trenera:',
+    title: 'Jak mocno łódź trenera się z tobą ściga. Pacemaker wiosłuje dokładnie według planu, jak dotąd.',
+    /** aggressiveness 0–3 */
+    levels: ['Pacemaker', 'Spokojnie', 'Ambitnie', 'Ostro (z atakami)'],
+    overtaken: (n: number) => `Prowadzisz! +${n} pkt`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['Jesteś przede mną! Świetnie, trzymaj mnie teraz za sobą.', 'Prowadzisz! Utrzymaj przewagę!'], attack: ['Teraz przyspieszam – wiosłuj ze mną, jeśli dasz radę!', 'Uwaga, atakuję. Trzymaj się mnie!'], passed: ['Wyprzedzam cię. Odzyskaj prowadzenie!', 'Jestem z przodu – walcz!'] } satisfies OpponentLines,
+    drill: { overtake: ['Prowadzisz! Nie waż się mnie przepuścić!', 'Jesteś z przodu! Nie odpuszczaj!'], attack: ['Idę po ciebie!', 'Atak! Trzymaj się!'], passed: ['Za wolno! Wyprzedzam cię!', 'Widzisz moją rufę? Chodź po nią!'] } satisfies OpponentLines,
+  },
   coachStyles: { friendly: 'Życzliwy trener', drill: 'Instruktor musztry' },
+  heartRate: {
+    title: 'Tętno',
+    connect: 'Połącz pas na klatkę',
+    /** connection status when the strap has no name */
+    device: 'pas na klatkę',
+    tip: 'Opcjonalnie: dowolny pas Bluetooth na klatkę piersiową ze standardowym sygnałem tętna (np. Polar H10, Garmin HRM). Trening działa także bez niego.',
+    maxHr: 'Tętno maksymalne',
+    birthYear: 'Rok urodzenia',
+    maxEstimated: (n: number) => `Szacowane maksimum: ${n} bpm (208 − 0,7 × wiek)`,
+    maxSet: (n: number) => `Strefy na podstawie ${n} bpm`,
+    noMax: 'Podaj rok urodzenia lub tętno maksymalne, aby zobaczyć strefy tętna.',
+    bpm: 'bpm',
+    avg: 'Śr. tętno',
+    max: 'Najwyższe tętno',
+    history: 'Tętno śr. / maks.',
+    /** short zone label in the workout display */
+    zone: (n: number) => `S${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Bardzo lekko', 'Lekko', 'Umiarkowanie', 'Ciężko', 'Maksymalnie'],
+    lost: 'Pas rozłączony – łączenie ponownie …',
+  },
   coach,
   technique,
 };

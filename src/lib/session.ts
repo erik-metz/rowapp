@@ -3,6 +3,7 @@
 import { awake } from './training/awake';
 import { ble, bleHooks } from './ble/esp';
 import { dev, deviceHooks } from './ble/device';
+import { currentHr, hrHooks, hrSim } from './ble/heartRate';
 import { sim } from './ble/sim';
 import { forces, forcesIn } from './analysis/forces';
 import { metro } from './audio/metronome';
@@ -12,6 +13,7 @@ import { bestRun } from './training/history';
 import { i18n } from './i18n';
 import { summarize, type RunResult } from './training/result';
 import { settings } from './training/settings';
+import { now } from './format';
 
 export type View = 'setup' | 'game' | 'result';
 
@@ -33,6 +35,7 @@ export const game = new Game({
   voice,
   bestRun: (key) => bestRun(key),
   style: () => settings.coachStyle,
+  hr: () => currentHr(),
   messages: () => i18n.get().m,
   forceCurve: () => (dev.source === 'sim' ? true : ble.forceCurve || forces.list.length > 0),
   onStart: () => {
@@ -59,6 +62,9 @@ export function wire() {
   deviceHooks.onStroke = () => game.onStroke();
   bleHooks.onForces = forcesIn;
   bleHooks.onLost = () => game.banner(i18n.get().m.game.connectionLost);
+  hrHooks.onLost = () => { if (game.s.active) game.banner(i18n.get().m.heartRate.lost); };
+  // simulated heart rate follows the load relative to the steady power
+  hrSim.load = () => (now() - dev.lastActivity < 6000 ? dev.power / Math.max(10, settings.ref) : 0);
   forces.onCurve = (a) => game.onCurve(a, forces.analyses);
   forces.onChange = () => uiHooks.redrawForce();
   sim.game = {

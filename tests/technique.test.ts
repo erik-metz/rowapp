@@ -311,8 +311,8 @@ describe("Workout with technique drills (simulation)", () => {
   beforeEach(() => { vi.useFakeTimers(); vi.spyOn(performance, "now").mockImplementation(() => clock); });
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-  function run(t: TechniqueSettings | undefined, level: number, minutes = 20, experience?: "new") {
-    const said: string[] = [], hintsInDrill: string[] = [];
+  function run(t: TechniqueSettings | undefined, level: number, minutes = 20, experience?: "new", opponent: 0 | 1 | 2 | 3 = 0) {
+    const said: string[] = [], hintsInDrill: string[] = [], drillPhases = new Set<string>();
     let finished: boolean | null = null, bestKey = "";
     const recorded: DrillId[] = [];
     const game = new Game({
@@ -325,7 +325,7 @@ describe("Workout with technique drills (simulation)", () => {
     deviceHooks.onStroke = () => game.onStroke();
     forces.onCurve = (a) => game.onCurve(a, forces.analyses);
     Object.assign(dev, { source: "sim", connected: true, distance: 0, strokes: 0, lastActivity: 0, lastDistAt: 0, power: 0, spm: 0 });
-    game.start({ mode: "time", amount: minutes, intensity: "mod", ref: 40, best: true, voice: true, coachStyle: "friendly", technique: t, device: { type: "water", straps: true }, experience });
+    game.start({ mode: "time", amount: minutes, intensity: "mod", ref: 40, best: true, voice: true, coachStyle: "friendly", technique: t, device: { type: "water", straps: true }, experience, opponent });
     const r = rng(3);
     let dist = 0, strokes = 0, next = 1000, drillStrokes = 0;
     for (clock = 0; clock < (minutes + 10) * 60 * 1000 && finished === null; clock += 50) {
@@ -342,8 +342,9 @@ describe("Workout with technique drills (simulation)", () => {
         next = clock + cyc * 1000;
       }
       game.tick();
+      if (game.drillActive() && game.s.started && !game.s.paused) drillPhases.add(game.s.opponent.phase);
     }
-    return { game, said, hintsInDrill, finished, bestKey, recorded, drillStrokes };
+    return { game, said, hintsInDrill, finished, bestKey, recorded, drillStrokes, drillPhases };
   }
 
   it("technique off: the workout is unchanged (no drills, plain key)", () => {
@@ -371,6 +372,13 @@ describe("Workout with technique drills (simulation)", () => {
     const rated = game.s.strokeLog.filter((x) => !x.drill);
     const pct = Math.round((100 * rated.filter((x) => x.inZone).length) / rated.length);
     expect(res.cards.find(([l]) => l === "On target")![1]).toBe(`${pct} %`);
+  });
+
+  it("the coach boat rows alongside during drills, even at the hardest level", () => {
+    const { game, drillPhases } = run(tech({ freq: "many" }), 1, 20, undefined, 3);
+    expect(game.s.tech!.done.length).toBeGreaterThanOrEqual(3);
+    expect([...drillPhases]).toEqual(["alongside"]);
+    expect(game.s.opponent.level).toBe(3);
   });
 
   it("technique warm-up: build-up stages by stroke count with a lower rate cap and no power target", () => {

@@ -3,6 +3,7 @@ import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
 import { cueTable } from '../../technique/texts';
+import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
@@ -410,7 +411,39 @@ const it: Messages = {
     traits: { natural: 'molto naturale', clear: 'chiara', young: 'giovane', deep: 'profonda e forte', brisk: 'decisa', calm: 'calma' },
     drill: 'Istruttore militare',
   },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'Barca del coach:',
+    title: 'Quanto la barca del coach ti sfida. Pacemaker voga esattamente secondo il piano, come prima.',
+    /** aggressiveness 0–3 */
+    levels: ['Pacemaker', 'Tranquillo', 'Competitivo', 'Duro (con attacchi)'],
+    overtaken: (n: number) => `Sorpasso! +${n} punti`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['Sorpasso! Bene, ora tienimi dietro di te.', 'Mi hai superato! Mantieni il vantaggio!'], attack: ['Adesso accelero – vieni con me se puoi!', 'Attenzione, attacco. Resta agganciato!'], passed: ['Ti ho superato. Riprendimi!', 'Sono davanti – lotta!'] } satisfies OpponentLines,
+    drill: { overtake: ['Sorpasso! Non provare a farmi ripassare!', 'Mi hai superato! Non mollare!'], attack: ['Sto venendo a prenderti!', 'Attacco! Tieni duro!'], passed: ['Troppo lento! Ti ho superato!', 'Vedi la mia poppa? Vieni a prenderla!'] } satisfies OpponentLines,
+  },
   coachStyles: { friendly: 'Coach gentile', drill: 'Istruttore militare' },
+  heartRate: {
+    title: 'Frequenza cardiaca',
+    connect: 'Collega fascia cardio',
+    /** connection status when the strap has no name */
+    device: 'fascia cardio',
+    tip: 'Facoltativo: qualsiasi fascia cardio Bluetooth con il segnale standard di frequenza cardiaca (ad es. Polar H10, Garmin HRM). L’allenamento funziona anche senza.',
+    maxHr: 'Frequenza cardiaca max',
+    birthYear: 'Anno di nascita',
+    maxEstimated: (n: number) => `Massimo stimato: ${n} bpm (208 − 0,7 × età)`,
+    maxSet: (n: number) => `Zone basate su ${n} bpm`,
+    noMax: 'Inserisci l’anno di nascita o la frequenza cardiaca massima per vedere le zone.',
+    bpm: 'bpm',
+    avg: 'FC media',
+    max: 'FC più alta',
+    history: 'FC media / max',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Molto facile', 'Facile', 'Moderata', 'Intensa', 'Massima'],
+    lost: 'Fascia cardio scollegata – riconnessione …',
+  },
   coach,
   technique,
 };

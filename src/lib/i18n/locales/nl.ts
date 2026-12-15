@@ -3,6 +3,7 @@ import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
 import { cueTable } from '../../technique/texts';
+import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
@@ -410,7 +411,39 @@ const nl: Messages = {
     traits: { natural: 'heel natuurlijk', clear: 'helder', young: 'jong', deep: 'diep en luid', brisk: 'kordaat', calm: 'rustig' },
     drill: 'Drilinstructeur',
   },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'Coachboot:',
+    title: 'Hoe fel de coachboot tegen je racet. Gangmaker roeit precies volgens plan, zoals vroeger.',
+    /** aggressiveness 0–3 */
+    levels: ['Gangmaker', 'Rustig', 'Fanatiek', 'Hard (met aanvallen)'],
+    overtaken: (n: number) => `Ingehaald! +${n} punten`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['Ingehaald! Mooi, hou me nu achter je.', 'Je bent me voorbij! Hou die voorsprong vast!'], attack: ['Ik versnel nu – ga mee als je kunt!', 'Let op, ik val aan. Blijf erbij!'], passed: ['Ik ben je voorbij. Haal me terug!', 'Ik lig voor – vecht terug!'] } satisfies OpponentLines,
+    drill: { overtake: ['Ingehaald! Laat me er niet meer langs!', 'Je bent me voorbij! Niet verslappen!'], attack: ['Ik kom je halen!', 'Aanval! Hou stand!'], passed: ['Te traag! Ik ben je voorbij!', 'Zie je mijn achtersteven? Kom me halen!'] } satisfies OpponentLines,
+  },
   coachStyles: { friendly: 'Vriendelijke coach', drill: 'Drilinstructeur' },
+  heartRate: {
+    title: 'Hartslag',
+    connect: 'Hartslagband verbinden',
+    /** connection status when the strap has no name */
+    device: 'hartslagband',
+    tip: 'Optioneel: elke Bluetooth-borstband met het standaard hartslagsignaal (bijv. Polar H10, Garmin HRM). De training werkt ook zonder.',
+    maxHr: 'Maximale hartslag',
+    birthYear: 'Geboortejaar',
+    maxEstimated: (n: number) => `Geschat maximum: ${n} bpm (208 − 0,7 × leeftijd)`,
+    maxSet: (n: number) => `Zones op basis van ${n} bpm`,
+    noMax: 'Vul je geboortejaar of maximale hartslag in om de hartslagzones te zien.',
+    bpm: 'bpm',
+    avg: 'Gem. hartslag',
+    max: 'Hoogste hartslag',
+    history: 'Hartslag gem. / max',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Heel licht', 'Licht', 'Gemiddeld', 'Zwaar', 'Maximaal'],
+    lost: 'Hartslagband verbroken – opnieuw verbinden …',
+  },
   coach,
   technique,
 };
