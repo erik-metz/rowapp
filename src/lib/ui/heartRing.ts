@@ -1,8 +1,8 @@
-/** Heart-rate ring of the new training view (Plan 5): the ring fills up to the maximum heart rate, five ticks mark
- *  the zone limits. Neutral colors only (green/orange are reserved for target/actual). Only draws. */
+/** Heart-rate ring of the new training view (Plan 5): five sections, one per heart-rate zone (50 % → 100 % of the
+ *  maximum), each in its zone colour – faint as the track, bright up to the current heart rate. Only draws. */
 import { HR_ZONES } from '../training/heartRate';
 import type { CanvasView } from './canvas';
-import { COLORS } from './viewStyle';
+import { COLORS, HR_ZONE_COLORS } from './viewStyle';
 
 export function drawHeartRing(o: CanvasView, bpm: number | null, max: number | null) {
   const { ctx, w, h } = o;
@@ -11,17 +11,26 @@ export function drawHeartRing(o: CanvasView, bpm: number | null, max: number | n
   const r = Math.max(10, Math.min(w, h) / 2 - 6), cx = w / 2, cy = h / 2, lw = Math.max(8, r * 0.14);
   const a0 = -Math.PI / 2;
   ctx.lineCap = 'butt';
-  ctx.strokeStyle = COLORS.dim; ctx.lineWidth = lw;
-  ctx.beginPath(); ctx.arc(cx, cy, r - lw / 2, 0, Math.PI * 2); ctx.stroke();
-  if (!max) return;
+  ctx.lineWidth = lw;
+  if (!max) {
+    // no maximum known: a plain ring, no zones
+    ctx.strokeStyle = COLORS.dim;
+    ctx.beginPath(); ctx.arc(cx, cy, r - lw / 2, 0, Math.PI * 2); ctx.stroke();
+    return;
+  }
   // ring from 50 % (zone 1 starts) to 100 % of the maximum
   const lo = HR_ZONES[0][1];
-  const frac = bpm ? Math.min(1, Math.max(0, (bpm / max - lo) / (1 - lo))) : 0;
-  ctx.strokeStyle = COLORS.fg;
-  ctx.beginPath(); ctx.arc(cx, cy, r - lw / 2, a0, a0 + frac * Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = '#071019'; ctx.lineWidth = 3;
-  for (const [, from] of HR_ZONES.slice(1)) {
-    const a = a0 + ((from - lo) / (1 - lo)) * Math.PI * 2;
-    ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r - lw), cy + Math.sin(a) * (r - lw)); ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.stroke();
-  }
+  const ang = (f: number) => a0 + ((f - lo) / (1 - lo)) * Math.PI * 2;
+  const now = bpm ? Math.min(1, Math.max(lo, bpm / max)) : lo;
+  const gap = 0.025; // small gap between the zones
+  HR_ZONES.forEach(([, from, to], i) => {
+    ctx.strokeStyle = HR_ZONE_COLORS[i];
+    ctx.globalAlpha = 0.22;
+    ctx.beginPath(); ctx.arc(cx, cy, r - lw / 2, ang(from) + gap, ang(to) - gap); ctx.stroke();
+    if (now > from) {
+      ctx.globalAlpha = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, r - lw / 2, ang(from) + gap, Math.max(ang(from) + gap, ang(Math.min(now, to)) - (now >= to ? gap : 0))); ctx.stroke();
+    }
+  });
+  ctx.globalAlpha = 1;
 }
