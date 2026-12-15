@@ -17,6 +17,8 @@ import { bestRun, history, tests } from "@/lib/training/history";
 import { saveSettings, settings, type Settings } from "@/lib/training/settings";
 import { dev, game, metro, sim, voice } from "@/lib/session";
 import PlanTimeline from "./PlanTimeline";
+import AccountMenu from "./account/AccountMenu";
+import AccountNotice from "./account/AccountNotice";
 import HistoryTable from "./HistoryTable";
 import { TestTrend } from "./ZoneTable";
 
@@ -122,12 +124,16 @@ export default function SetupScreen() {
     <section id="setup">
       <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
         <h1>RowApp</h1>
-        <select id="lang-sel" className="num" style={{ width: "auto", marginTop: 6 }} aria-label={m.app.language} title={m.app.language}
+        <div className="row" style={{ marginTop: 6 }}>
+        <AccountMenu />
+        <select id="lang-sel" className="num" style={{ width: "auto" }} aria-label={m.app.language} title={m.app.language}
           value={locale} onChange={(e) => onLang(e.target.value as Locale)}>
           {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_INFO[l].native}</option>)}
         </select>
+        </div>
       </div>
       <div className="sub">{m.app.subtitle}</div>
+      <AccountNotice />
 
       <div className="card">
         <h2>{m.setup.machine}</h2>

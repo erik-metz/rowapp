@@ -1,6 +1,6 @@
 # Plan 2 – Accounts, profile, Strava
 
-**Status:** Open. Requires Plan 1 (done). Neon Auth is already set up as part of Plan 1.
+**Status:** Sign-in (Google, email/password), profile wizard, settings sync and "My data" are done – see [accounts.md](../accounts.md). Open: Sign in with Apple and production Google keys (need credentials), Strava.
 
 ## Sign-in
 

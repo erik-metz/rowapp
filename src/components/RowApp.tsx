@@ -7,6 +7,8 @@ import { detectLocale, i18n } from "@/lib/i18n";
 import { ensureSettings, saveSettings, settings } from "@/lib/training/settings";
 import { appState, awake, dev, game, metro, sim, voice, wire } from "@/lib/session";
 import { frameHooks, uiPrefs } from "@/lib/uiPrefs";
+import { recoverInterrupted } from "@/lib/account/sync";
+import { useAccount, useAccountSession } from "./account/useAccount";
 import SetupScreen from "./SetupScreen";
 import TrainingScreen from "./TrainingScreen";
 import ResultScreen from "./ResultScreen";
@@ -26,8 +28,11 @@ function ClientApp() {
   const app = useSyncExternalStore(appState.subscribe, appState.get, appState.get);
   // language: the user's choice, otherwise the browser language; wait until its dictionary is loaded
   const [ready, setReady] = useState(false);
+  useAccountSession();
+  const { settingsRev } = useAccount();
 
   useEffect(() => {
+    recoverInterrupted();
     i18n.set(settings.lang ?? detectLocale(navigator.languages)).finally(() => setReady(true));
     // Start the audio context on the first click/key press (browsers require that).
     const unlock = () => voice.unlock();
@@ -70,5 +75,5 @@ function ClientApp() {
   if (!ready) return null;
   if (app.view === "game" && game.s.plan) return <TrainingScreen key={app.run} />;
   if (app.view === "result" && app.result) return <ResultScreen result={app.result} onAgain={() => appState.set({ view: "setup" })} />;
-  return <SetupScreen />;
+  return <SetupScreen key={settingsRev} />;
 }

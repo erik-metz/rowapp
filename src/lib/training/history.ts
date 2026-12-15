@@ -1,8 +1,13 @@
 /** Workout history, step tests and ghost boat – stored in the browser under `ruderspiel.history` / `ruderspiel.tests`. */
 import { store } from '../store';
 import type { TestResult } from './fitnessTest';
+import { pickBest } from './best';
 
 export interface HistoryRun {
+  /** client id (set since accounts were added; older runs use `localRunId`) */
+  id?: string;
+  /** start time (ISO), set since accounts were added */
+  startedAt?: string;
   date: string;
   key: string;
   /** plan label in the language active when it was saved (display uses `runLabel`) */
@@ -27,10 +32,11 @@ export const history = (): HistoryRun[] => store.get('history', []);
 export const tests = (): StoredTest[] => store.get('tests', []);
 
 export function bestRun(key: string, runs: HistoryRun[] = history()): HistoryRun | null {
-  const ok = runs.filter((r) => r.key === key && r.complete && r.track && r.track.length > 2);
-  if (!ok.length) return null;
-  return ok.sort((a, b) => (key.startsWith('dist') ? a.secs - b.secs : b.dist - a.dist))[0];
+  return pickBest(key, runs, (r) => ({ key: r.key, complete: r.complete, secs: r.secs, dist: r.dist, trackPoints: r.track?.length ?? 0 }));
 }
+
+/** Stable id of a local run: its own id, or one derived from end time + plan key for runs saved before accounts. */
+export const localRunId = (r: Pick<HistoryRun, 'id' | 'date' | 'key'>) => r.id ?? `local-${r.date}-${r.key}`;
 
 export function ghostDistAt(run: Pick<HistoryRun, 'track'>, t: number): number {
   const tr = run.track;
@@ -44,6 +50,9 @@ export function ghostDistAt(run: Pick<HistoryRun, 'track'>, t: number): number {
 export function saveTest(tr: TestResult) {
   const h = tests(); h.unshift({ date: new Date().toISOString(), ...tr }); store.set('tests', h.slice(0, 40));
 }
+
+/** Replace the local lists (used when a run is deleted on the history page). */
+export const setHistory = (h: HistoryRun[]) => store.set('history', h);
 
 export function saveRun(run: HistoryRun) {
   const h = history();

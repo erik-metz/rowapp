@@ -1,6 +1,8 @@
 // RowApp – database schema (Neon Postgres).
 // Users and sessions are managed by Neon Auth in the schema `neon_auth` (not here).
-// Accounts/profile (plan 2) and workouts (plan 4) will be added later.
+// `userId` columns hold the Neon Auth user id; every query is scoped by it.
+// Payloads sent by the browser are also kept as raw JSON (`raw`, `settings`), so fields added later
+// (heart rate, drills, coach boat …) are stored before they get their own columns.
 
 generator client {
   provider = "prisma-client"
@@ -21,4 +23,139 @@ model TtsClip {
   mime      String
   data      Bytes
   createdAt DateTime @default(now())
+}
+
+/// Profile and synced settings of a signed-in user (plan 2). Everything optional except the name.
+model Profile {
+  userId     String   @id
+  name       String
+  birthYear  Int?
+  weightKg   Float?
+  heightCm   Float?
+  restingHr  Int?
+  maxHr      Int?
+  /// new | some | experienced | competitive (plan 10)
+  experience String?
+  /// device profile: { name?, type: water|air|magnetic|other, adjustableStraps?, forceCurve?, calibration? }
+  device     Json?
+  /// the whole browser settings object (`ruderspiel.settings`), synced as is
+  settings   Json?
+  /// explicit copies of important settings
+  refPower   Int?
+  coachStyle String?
+  lang       String?
+  /// the profile wizard was completed or skipped
+  onboarded  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+/// One workout (plan 4). `clientId` is created by the browser, so uploads and checkpoints are idempotent.
+model Workout {
+  id               String          @id @default(uuid())
+  userId           String
+  clientId         String
+  /// active (checkpoints only) | finished
+  status           String          @default("active")
+  startedAt        DateTime
+  endedAt          DateTime?
+  /// plan key, e.g. time|30|mod, dist|2000|easy, test (other threads may add suffixes such as |tech)
+  key              String
+  /// time | dist | test
+  mode             String
+  amount           Int?
+  intensity        String?
+  label            String?
+  complete         Boolean         @default(false)
+  /// sustained power (settings.ref) at the time
+  refPower         Int?
+  durationS        Int             @default(0)
+  distanceM        Int             @default(0)
+  strokes          Int             @default(0)
+  avgWatts         Int?
+  maxWatts         Int?
+  avgSpm           Float?
+  kcal             Int?
+  avgHr            Int?
+  maxHr            Int?
+  quality          Int?
+  points           Int?
+  inZone           Int?
+  /// number of track points (the ghost boat needs more than 2)
+  trackPoints      Int             @default(0)
+  /// technique setting (plan 10), e.g. off | few | normal | many
+  technique        String?
+  /// drills done: [{ id, start, duration, result }] (plan 10)
+  drills           Json?
+  plan             Json?
+  segments         Json?
+  source           String?
+  stravaActivityId String?
+  /// the full payload without track and stroke rows
+  raw              Json?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  series           WorkoutSeries?
+  strokeData       WorkoutStrokes?
+
+  @@unique([userId, clientId])
+  @@index([userId, startedAt])
+  @@index([userId, key])
+}
+
+/// Time series of a workout as column arrays (one row per workout).
+model WorkoutSeries {
+  workoutId String   @id
+  workout   Workout  @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  /// seconds since the start
+  t         Float[]
+  /// metres
+  dist      Float[]
+  /// heart rate (bpm), same length as t when available
+  hr        Float[]
+}
+
+/// Per-stroke data of a workout (one row per workout).
+model WorkoutStrokes {
+  workoutId String  @id
+  workout   Workout @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  count     Int
+  /// rows as stored in the browser: [time s, watts, stroke rate, technique, drive s, recovery s, segment kind,
+  /// force curve (24 points), issues, …more columns added later]
+  rows      Json
+}
+
+/// Step test result (plan 4).
+model FitnessTest {
+  id          String   @id @default(uuid())
+  userId      String
+  clientId    String
+  date        DateTime
+  /// maximum aerobic power (W)
+  map         Int
+  ftp         Int
+  ref         Int
+  steps       Int
+  peak        Float?
+  maxSpm      Float?
+  maxHr       Int?
+  thresholdHr Int?
+  raw         Json?
+  createdAt   DateTime @default(now())
+
+  @@unique([userId, clientId])
+  @@index([userId, date])
+}
+
+/// The best run per plan key (incl. technique setting) – the ghost boat.
+model PersonalBest {
+  userId     String
+  key        String
+  workoutId  String
+  durationS  Int
+  distanceM  Int
+  achievedAt DateTime
+  updatedAt  DateTime @updatedAt
+
+  @@id([userId, key])
 }
