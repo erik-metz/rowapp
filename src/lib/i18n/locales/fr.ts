@@ -647,6 +647,7 @@ const fr: Messages = {
     rate: 'Cadence',
     heartRate: 'Fréquence cardiaque',
     overTime: 'Au fil du temps',
+    techniqueChart: 'Technique (courbe de force respectée, %)',
     segments: 'Segments',
     segment: 'Segment',
     duration: 'Durée',

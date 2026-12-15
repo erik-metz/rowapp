@@ -647,6 +647,7 @@ const nl: Messages = {
     rate: 'Haaltempo',
     heartRate: 'Hartslag',
     overTime: 'In de tijd',
+    techniqueChart: 'Techniek (krachtcurve geraakt, %)',
     segments: 'Delen',
     segment: 'Deel',
     duration: 'Duur',

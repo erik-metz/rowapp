@@ -655,6 +655,7 @@ const en = {
     rate: 'Stroke rate',
     heartRate: 'Heart rate',
     overTime: 'Over time',
+    techniqueChart: 'Technique (force curve match, %)',
     segments: 'Segments',
     segment: 'Segment',
     duration: 'Duration',

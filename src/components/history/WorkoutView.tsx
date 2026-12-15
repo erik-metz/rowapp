@@ -1,5 +1,5 @@
 "use client";
-/** One workout: summary, watts/stroke rate/heart rate over time, segments and the best and worst force curve. */
+/** One workout: summary, watts/stroke rate/heart rate/technique over time, segments and the best and worst force curve. */
 import { useEffect, useRef, useState } from "react";
 import { fmtTime } from "@/lib/format";
 import { bestWorstCurve, segmentsFromStrokes, strokeSeries } from "@/lib/account/historyStats";
@@ -62,7 +62,10 @@ export default function WorkoutView({ id, load, onBack, onDelete }: {
             <div className="chart-row">
               <LineChart xs={s.t} ys={s.watts} color="var(--accent)" label={h.power} />
               <LineChart xs={s.t} ys={s.spm} color="var(--base)" label={h.rate} digits={1} />
-              {w.hr.some((x) => x > 0) && <LineChart xs={hrT} ys={w.hr} color="var(--bad)" label={h.heartRate} />}
+              {/* heart rate per stroke; older uploads only had it as a time series */}
+              {s.hr.some((x) => x > 0) ? <LineChart xs={s.t} ys={s.hr} color="var(--bad)" label={h.heartRate} />
+                : w.hr.some((x) => x > 0) && <LineChart xs={hrT} ys={w.hr} color="var(--bad)" label={h.heartRate} />}
+              {s.q.some((x) => x > 0) && <LineChart xs={s.t} ys={s.q} color="var(--cool)" label={h.techniqueChart} />}
             </div>
           </div>
           {segs.length > 0 && (
