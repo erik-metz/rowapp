@@ -262,19 +262,13 @@ const technique: Messages['technique'] = {
     title: 'Technik',
     include: 'Technikübungen einbauen',
     includeNote: 'Kurze Übungen in den ruhigen Phasen: Der Trainer nennt die Übung und erklärt sie in einem Satz, danach geht es normal weiter.',
-    frequency: 'Wie oft:',
     freq: { few: 'selten', normal: 'normal', many: 'oft' },
-    level: 'Stufe:',
     levels: { basic: 'Grundlagen', advanced: 'Fortgeschritten' },
     optIn: 'Auch Übungen mit geschlossenen Augen und ohne Fußgurte',
-    warmup: 'Technik-Aufwärmen: Aufbau von „nur Arme“ bis zur ganzen Rollbahn (im Cooldown umgekehrt)',
-    warmupLen: 'Länge:',
     warmupLens: { short: 'kurz (3 Stufen)', normal: 'normal (5 Stufen)' },
-    experience: 'Rudererfahrung:',
     experiences: { new: 'Neu im Rudern', some: 'Etwas Erfahrung', experienced: 'Erfahren / Vereinsruderer', competitive: 'Wettkampf' },
     askTitle: 'Wie viel Rudererfahrung hast du?',
     askNote: 'Damit stellen wir sinnvolle Technik-Vorgaben ein – du kannst alles jederzeit ändern.',
-    device: 'Rudergerät:',
     deviceTypes: { water: 'Wasserrudergerät', air: 'Luftrudergerät', magnetic: 'Magnetrudergerät', other: 'anderes' },
     straps: 'verstellbare Fußgurte',
     forceCurve: { yes: 'Kraftkurven: erkannt', no: 'Kraftkurven: (noch) nicht erkannt' },
@@ -285,7 +279,6 @@ const technique: Messages['technique'] = {
     strokesLeft: (n: number) => (n === 1 ? 'noch 1 Schlag' : `noch ${n} Schläge`),
     done: (pts: number) => `Übung geschafft +${pts}`,
     doneGood: (pts: number) => `Übung gut gemacht +${pts}`,
-    select: 'Auswahl:',
     selects: { random: 'zufällig', need: 'nach Bedarf', choose: 'selbst wählen' },
     selectNotes: {
       random: 'Jedes Mal eine andere Übung, abwechselnd aus den Bereichen.',
@@ -342,27 +335,17 @@ const de: Messages = {
   },
   setup: {
     machine: 'Rudergerät',
-    connect: 'Mit Rudergerät verbinden',
     simulate: 'Ohne Gerät testen (Simulation)',
     tip: 'Tipp: Vorher einmal am Griff ziehen, damit der ESP32 wach ist. Die Web-App vom ESP Rowing Monitor in anderen Tabs vorher schließen.',
     workout: 'Training',
-    byTime: 'Nach Zeit',
-    byDistance: 'Nach Strecke',
-    fitnessTest: 'Leistungstest',
     customValue: 'eigener Wert',
     minutes: 'Minuten',
     metres: 'Meter',
     plan: 'Dein Plan',
     legendWork: 'Sprint / Belastung',
-    refLabel: 'Deine Dauerleistung (moderat):',
-    refNote: 'Watt – daraus werden alle Zielwerte berechnet. Am genauesten bestimmt sie der Leistungstest.',
     best: 'Gegen meine Bestleistung fahren (falls vorhanden)',
     voice: 'Sprachansagen',
-    metronome: 'Metronom:',
     metronomeTitle: 'Taktgeber in der Ziel-Zugrate (im Training mit Taste M umschalten)',
-    coach: 'Coach:',
-    voiceLabel: 'Stimme:',
-    speed: 'Tempo:',
     rates: { calm: 'ruhig', normal: 'normal', brisk: 'zügig' },
     sample: '▶ Probe',
     loading: '⏳ lädt …',
@@ -371,18 +354,56 @@ const de: Messages = {
     audioBlocked: 'Ton blockiert – einmal auf die Seite klicken',
     start: 'Training starten',
     fitnessHistory: 'Dein Fitness-Verlauf',
-    planSummary: (p) =>
-      `<b>${p.label}</b> – etwa ${p.total} min, Coach-Boot fährt ${p.coachDist}.<br>` +
-      `${p.warm} Warm-up, ${p.main} Hauptteil` +
-      (p.sprints ? ` mit ${p.sprints.n} × ${p.sprints.name} (${p.sprints.secs} s, ${p.sprints.watt} W, ${p.sprints.spm}/min)` : '') +
-      `, ${p.cool} Cooldown.` +
-      (p.target ? ` Hauptziel: ${p.target.watt} W bei ${p.target.spm} Zügen/min (${p.target.pace} /500 m).` : '') +
-      (p.best ? `<br>Bestleistung für dieses Training: ${p.best.time} · ${p.best.dist} – das lila Boot fährt sie nach.` : ''),
-    testIntro: (p) =>
-      `<b>Stufentest</b> – findet heraus, wie viel Leistung du maximal schaffst, und stellt danach alle Trainingspläne darauf ein.<br>` +
-      `5 min Warm-up, dann beginnt Stufe 1 mit <b>${p.start} W</b>. Jede Minute kommen <b>${p.inc} W</b> dazu (Zugrate steigt mit). Rudere so lange, bis du die Stufe nicht mehr halten kannst – ` +
-      `der Test endet automatisch, wenn du 15 s klar unter dem Ziel liegst oder aufhörst. Typisch sind 8–12 Minuten Test.<br>` +
-      `<span class="muted" style="font-size:14px">Ausgeruht und nicht direkt nach dem Essen machen. Nur wenn du gesund bist – bei Schwindel, Brustschmerz oder Atemnot sofort aufhören. Die Stufen richten sich nach deiner eingestellten Dauerleistung (${p.ref} W).</span>`,
+  },
+  start: {
+    steps: { connect: 'Verbinden', options: 'Optionen' },
+    connect: 'Verbinden',
+    simulate: 'Simulation',
+    optional: 'optional',
+    /** label of the round info buttons */
+    info: 'Mehr Infos',
+    modes: {
+      time: { name: 'Zeit', text: 'Eine feste Zeit rudern' },
+      dist: { name: 'Strecke', text: 'Eine feste Strecke rudern' },
+      test: { name: 'Leistungstest', text: 'Deine Maximalleistung messen' },
+    },
+    custom: 'Eigener Wert',
+    duration: 'Dauer',
+    distance: 'Strecke',
+    intensity: 'Intensität',
+    phases: (warm: string, cool: string) => `${warm} Warm-up · ${cool} Cooldown`,
+    coachBoat: 'Coach-Boot',
+    sprints: (n: number, secs: number) => `${n} × ${secs} s`,
+    target: 'Hauptziel',
+    best: (time: string, dist: string) => `Bestleistung: ${time} · ${dist} – das lila Boot fährt sie nach.`,
+    /** fitness test: key numbers, how it works, safety note */
+    test: {
+      start: 'Stufe 1',
+      step: 'Jede Minute',
+      length: 'Typische Dauer',
+      lengthValue: '8–12 min',
+      how: 'Findet heraus, wie viel Leistung du maximal schaffst, und stellt danach alle Trainingspläne darauf ein. Nach 5 min Warm-up steigt die Leistung jede Minute (die Zugrate steigt mit). Rudere so lange, bis du die Stufe nicht mehr halten kannst – der Test endet automatisch, wenn du 15 s klar unter dem Ziel liegst oder aufhörst.',
+      safety: (ref: number) => `Ausgeruht und nicht direkt nach dem Essen machen. Nur wenn du gesund bist – bei Schwindel, Brustschmerz oder Atemnot sofort aufhören. Die Stufen richten sich nach deiner Dauerleistung (${ref} W).`,
+    },
+    groups: { coach: 'Coach und Stimme', display: 'Anzeige und Rhythmus', power: 'Leistung und Puls' },
+    labels: {
+      coach: 'Coach', voice: 'Stimme', speed: 'Tempo', metronome: 'Metronom',
+      frequency: 'Wie oft', level: 'Stufe', select: 'Auswahl der Übungen', warmupLen: 'Länge',
+      experience: 'Rudererfahrung', device: 'Rudergerät', steadyPower: 'Dauerleistung (moderat)',
+    },
+    /** pieces of the one-line summaries of the option groups */
+    voiceOff: 'Stimme aus',
+    techOff: 'keine Übungen',
+    techOn: (freq: string, select: string) => `Übungen: ${freq}, ${select}`,
+    warmup: 'Technik-Aufwärmen',
+    warmupHint: 'Aufbau von „nur Arme“ bis zur ganzen Rollbahn; im Cooldown umgekehrt.',
+    warmupOn: 'Technik-Aufwärmen',
+    refHint: 'Daraus werden alle Zielwerte berechnet. Am genauesten bestimmt sie der Leistungstest.',
+    steady: (w: number) => `Dauerleistung ${w} W`,
+    maxHr: (n: number) => `Maximalpuls ${n}`,
+    allHistory: 'Alle Trainings und Leistungstests',
+    points: 'Punkte',
+    needDevice: 'Erst das Rudergerät verbinden oder die Simulation starten.',
   },
   intensity,
   segName,
@@ -631,7 +652,6 @@ const de: Messages = {
   },
   /** coach boat as an opponent (plan 9) */
   opponent: {
-    label: 'Trainerboot:',
     title: 'Wie hart das Trainerboot gegen dich fährt. Schrittmacher fährt genau nach Plan, wie bisher.',
     /** aggressiveness 0–3 */
     levels: ['Schrittmacher', 'Locker', 'Ehrgeizig', 'Hart (mit Attacken)'],
@@ -661,7 +681,6 @@ const de: Messages = {
   coachStyles: { friendly: 'Freundlicher Trainer', drill: 'Drill-Instructor' },
   heartRate: {
     title: 'Herzfrequenz',
-    connect: 'Brustgurt verbinden',
     /** connection status when the strap has no name */
     device: 'Brustgurt',
     tip: 'Optional: jeder Bluetooth-Brustgurt mit dem Standard-Herzfrequenzsignal (z. B. Polar H10, Garmin HRM). Das Training funktioniert auch ohne.',

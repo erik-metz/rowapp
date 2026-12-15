@@ -78,9 +78,11 @@ export default function RaceView({ register }: { register: Register }) {
         <div className="nv-paused-hint" ref={pausedHint}>{T.waitHint}</div>
       </div>
       {dev.source === "sim" && (
-        <div className="nv-sim">
-          {T.simulation} <button onClick={() => sim.down()}>{T.easier}</button> <button onClick={() => sim.up()}>{T.harder}</button>{" "}
-          <span>{T.simLevel(simLevel)}</span>
+        // compact and top centre, so it never covers the distance marks along the bottom
+        <div className="nv-sim" role="group" aria-label={`${T.simulation} ${T.simLevel(simLevel)}`} title={`${T.simulation} ${T.simLevel(simLevel)}`}>
+          <button onClick={() => sim.down()} aria-label={T.easier} title={T.easier}>−</button>
+          <span>{simLevel} %</span>
+          <button onClick={() => sim.up()} aria-label={T.harder} title={T.harder}>+</button>
         </div>
       )}
     </div>

@@ -262,19 +262,13 @@ const technique: Messages['technique'] = {
     title: 'Técnica',
     include: 'Incluir ejercicios de técnica',
     includeNote: 'Ejercicios cortos en las fases tranquilas: el entrenador dice el nombre y lo explica en una frase, y luego vuelves a remar normal.',
-    frequency: 'Frecuencia:',
     freq: { few: 'pocos', normal: 'normal', many: 'muchos' },
-    level: 'Nivel:',
     levels: { basic: 'básico', advanced: 'avanzado' },
     optIn: 'También ejercicios con los ojos cerrados y sin correas',
-    warmup: 'Calentamiento técnico: de solo brazos a carro completo (al revés en la vuelta a la calma)',
-    warmupLen: 'Duración:',
     warmupLens: { short: 'corto (3 etapas)', normal: 'normal (5 etapas)' },
-    experience: 'Experiencia en remo:',
     experiences: { new: 'Nuevo en el remo', some: 'Algo de experiencia', experienced: 'Con experiencia / club', competitive: 'Competición' },
     askTitle: '¿Cuánta experiencia tienes en remo?',
     askNote: 'Así ajustamos la técnica de forma sensata; puedes cambiarlo todo en cualquier momento.',
-    device: 'Remoergómetro:',
     deviceTypes: { water: 'de agua', air: 'de aire', magnetic: 'magnético', other: 'otro' },
     straps: 'correas de pie ajustables',
     forceCurve: { yes: 'curvas de fuerza: detectadas', no: 'curvas de fuerza: no detectadas (aún)' },
@@ -285,7 +279,6 @@ const technique: Messages['technique'] = {
     strokesLeft: (n: number) => (n === 1 ? 'queda 1 palada' : `quedan ${n} paladas`),
     done: (pts: number) => `Ejercicio hecho +${pts}`,
     doneGood: (pts: number) => `Ejercicio bien hecho +${pts}`,
-    select: 'Elección:',
     selects: { random: 'al azar', need: 'según necesidad', choose: 'elegir yo' },
     selectNotes: {
       random: 'Cada vez un ejercicio distinto, variando entre las categorías.',
@@ -342,27 +335,17 @@ const es: Messages = {
   },
   setup: {
     machine: 'Remoergómetro',
-    connect: 'Conectar remoergómetro',
     simulate: 'Probar sin aparato (simulación)',
     tip: 'Consejo: tira una vez del puño antes para que el ESP32 se active. Cierra la web app de ESP Rowing Monitor en otras pestañas.',
     workout: 'Entrenamiento',
-    byTime: 'Por tiempo',
-    byDistance: 'Por distancia',
-    fitnessTest: 'Test de rendimiento',
     customValue: 'valor propio',
     minutes: 'minutos',
     metres: 'metros',
     plan: 'Tu plan',
     legendWork: 'Sprint / intervalo',
-    refLabel: 'Tu potencia base (moderada):',
-    refNote: 'vatios: de aquí salen todos los objetivos. El test de rendimiento la determina con más precisión.',
     best: 'Competir contra mi mejor marca (si existe)',
     voice: 'Avisos por voz',
-    metronome: 'Metrónomo:',
     metronomeTitle: 'Marca el ritmo objetivo (durante el entrenamiento se cambia con la tecla M)',
-    coach: 'Entrenador:',
-    voiceLabel: 'Voz:',
-    speed: 'Velocidad:',
     rates: { calm: 'tranquila', normal: 'normal', brisk: 'rápida' },
     sample: '▶ Probar',
     loading: '⏳ cargando…',
@@ -371,18 +354,56 @@ const es: Messages = {
     audioBlocked: 'Sonido bloqueado: haz clic una vez en la página',
     start: 'Empezar entrenamiento',
     fitnessHistory: 'Tu evolución',
-    planSummary: (p) =>
-      `<b>${p.label}</b>: unos ${p.total} min, el barco entrenador recorre ${p.coachDist}.<br>` +
-      `${p.warm} de calentamiento, ${p.main} de parte principal` +
-      (p.sprints ? ` con ${p.sprints.n} × ${p.sprints.name} (${p.sprints.secs} s, ${p.sprints.watt} W, ${p.sprints.spm}/min)` : '') +
-      ` y ${p.cool} de vuelta a la calma.` +
-      (p.target ? ` Objetivo principal: ${p.target.watt} W a ${p.target.spm} paladas/min (${p.target.pace} /500 m).` : '') +
-      (p.best ? `<br>Mejor marca en este entrenamiento: ${p.best.time} · ${p.best.dist}; el barco morado la repite.` : ''),
-    testIntro: (p) =>
-      `<b>Test por escalones</b>: averigua la potencia máxima que alcanzas y ajusta después todos los planes de entrenamiento.<br>` +
-      `5 min de calentamiento; después empieza el escalón 1 con <b>${p.start} W</b>. Cada minuto se añaden <b>${p.inc} W</b> (el ritmo también sube). Rema hasta que no puedas mantener el escalón: ` +
-      `el test termina solo si pasas 15 s claramente por debajo del objetivo o dejas de remar. Lo normal son 8–12 minutos de test.<br>` +
-      `<span class="muted" style="font-size:14px">Hazlo descansado y no justo después de comer, y solo si estás sano: para de inmediato si notas mareo, dolor en el pecho o falta de aire. Los escalones dependen de tu potencia base configurada (${p.ref} W).</span>`,
+  },
+  start: {
+    steps: { connect: 'Conectar', options: 'Opciones' },
+    connect: 'Conectar',
+    simulate: 'Simular',
+    optional: 'opcional',
+    /** label of the round info buttons */
+    info: 'Más información',
+    modes: {
+      time: { name: 'Tiempo', text: 'Rema un tiempo fijo' },
+      dist: { name: 'Distancia', text: 'Rema una distancia fija' },
+      test: { name: 'Test de rendimiento', text: 'Mide tu potencia máxima' },
+    },
+    custom: 'Otro valor',
+    duration: 'Duración',
+    distance: 'Distancia',
+    intensity: 'Intensidad',
+    phases: (warm: string, cool: string) => `${warm} de calentamiento · ${cool} de vuelta a la calma`,
+    coachBoat: 'Barco del entrenador',
+    sprints: (n: number, secs: number) => `${n} × ${secs} s`,
+    target: 'Objetivo principal',
+    best: (time: string, dist: string) => `Mejor marca: ${time} · ${dist}; el barco morado la repite.`,
+    /** fitness test: key numbers, how it works, safety note */
+    test: {
+      start: 'Escalón 1',
+      step: 'Cada minuto',
+      length: 'Duración habitual',
+      lengthValue: '8–12 min',
+      how: 'Averigua la potencia máxima que alcanzas y ajusta después todos los planes de entrenamiento. Tras 5 min de calentamiento, la potencia sube cada minuto (el ritmo también). Rema hasta que no puedas mantener el escalón: el test termina solo si pasas 15 s claramente por debajo del objetivo o dejas de remar.',
+      safety: (ref: number) => `Hazlo descansado y no justo después de comer, y solo si estás sano: para de inmediato si notas mareo, dolor en el pecho o falta de aire. Los escalones dependen de tu potencia base (${ref} W).`,
+    },
+    groups: { coach: 'Entrenador y voz', display: 'Pantalla y ritmo', power: 'Potencia y frecuencia cardíaca' },
+    labels: {
+      coach: 'Entrenador', voice: 'Voz', speed: 'Velocidad', metronome: 'Metrónomo',
+      frequency: 'Frecuencia', level: 'Nivel', select: 'Elección de ejercicios', warmupLen: 'Duración',
+      experience: 'Experiencia en remo', device: 'Remoergómetro', steadyPower: 'Potencia base (moderada)',
+    },
+    /** pieces of the one-line summaries of the option groups */
+    voiceOff: 'voz desactivada',
+    techOff: 'sin ejercicios',
+    techOn: (freq: string, select: string) => `ejercicios: ${freq}, ${select}`,
+    warmup: 'Calentamiento técnico',
+    warmupHint: 'De solo brazos a carro completo; al revés en la vuelta a la calma.',
+    warmupOn: 'calentamiento técnico',
+    refHint: 'De aquí salen todos los objetivos. El test de rendimiento la determina con más precisión.',
+    steady: (w: number) => `potencia base ${w} W`,
+    maxHr: (n: number) => `FC máx. ${n}`,
+    allHistory: 'Todos los entrenamientos y tests',
+    points: 'puntos',
+    needDevice: 'Primero conecta el remoergómetro o inicia la simulación.',
   },
   intensity,
   segName,
@@ -631,7 +652,6 @@ const es: Messages = {
   },
   /** coach boat as an opponent (plan 9) */
   opponent: {
-    label: 'Barco del entrenador:',
     title: 'Cuánto compite contigo el barco del entrenador. Marcapasos rema exactamente según el plan, como antes.',
     /** aggressiveness 0–3 */
     levels: ['Marcapasos', 'Tranquilo', 'Competitivo', 'Duro (con ataques)'],
@@ -661,7 +681,6 @@ const es: Messages = {
   coachStyles: { friendly: 'Entrenador amable', drill: 'Instructor militar' },
   heartRate: {
     title: 'Frecuencia cardíaca',
-    connect: 'Conectar banda de pecho',
     /** connection status when the strap has no name */
     device: 'banda de pecho',
     tip: 'Opcional: cualquier banda de pecho Bluetooth con la señal estándar de frecuencia cardíaca (p. ej., Polar H10, Garmin HRM). El entrenamiento funciona también sin ella.',

@@ -262,19 +262,13 @@ const technique: Messages['technique'] = {
     title: '技术',
     include: '加入技术练习',
     includeNote: '在平稳阶段加入短小的练习：教练说出练习名称并用一句话解释，然后你回到正常划行。',
-    frequency: '频率：',
     freq: { few: '少', normal: '正常', many: '多' },
-    level: '级别：',
     levels: { basic: '基础', advanced: '进阶' },
     optIn: '也包括闭眼和松开脚带的练习',
-    warmup: '技术热身：从只用手臂逐步到全滑座（放松阶段反过来）',
-    warmupLen: '长度：',
     warmupLens: { short: '短（3个阶段）', normal: '正常（5个阶段）' },
-    experience: '划船经验：',
     experiences: { new: '划船新手', some: '有一些经验', experienced: '有经验／俱乐部', competitive: '竞赛' },
     askTitle: '你有多少划船经验？',
     askNote: '这会设置合适的技术默认值——你可以随时修改。',
-    device: '划船机：',
     deviceTypes: { water: '水阻', air: '风阻', magnetic: '磁阻', other: '其他' },
     straps: '可调节脚带',
     forceCurve: { yes: '力量曲线：已检测到', no: '力量曲线：（尚）未检测到' },
@@ -285,7 +279,6 @@ const technique: Messages['technique'] = {
     strokesLeft: (n: number) => `还剩${n}桨`,
     done: (pts: number) => `练习完成 +${pts}`,
     doneGood: (pts: number) => `练习完成得很好 +${pts}`,
-    select: '选择方式：',
     selects: { random: '随机', need: '按需', choose: '自己选择' },
     selectNotes: {
       random: '每次换一个练习，在各类别之间轮换。',
@@ -342,27 +335,17 @@ const zh: Messages = {
   },
   setup: {
     machine: '划船机',
-    connect: '连接划船机',
     simulate: '无设备试用（模拟）',
     tip: '提示：先拉一下把手，唤醒 ESP32。请先关闭其他标签页中的 ESP Rowing Monitor 网页应用。',
     workout: '训练',
-    byTime: '按时间',
-    byDistance: '按距离',
-    fitnessTest: '体能测试',
     customValue: '自定义',
     minutes: '分钟',
     metres: '米',
     plan: '你的计划',
     legendWork: '冲刺 / 强度段',
-    refLabel: '你的基础功率（中等）：',
-    refNote: '瓦——所有目标都据此计算。体能测试测得最准。',
     best: '与我的最好成绩比赛（如果有）',
     voice: '语音提示',
-    metronome: '节拍器：',
     metronomeTitle: '按目标桨频打拍（训练中按 M 键切换）',
-    coach: '教练：',
-    voiceLabel: '声音：',
-    speed: '语速：',
     rates: { calm: '慢', normal: '正常', brisk: '快' },
     sample: '▶ 试听',
     loading: '⏳ 加载中…',
@@ -371,18 +354,56 @@ const zh: Messages = {
     audioBlocked: '声音被阻止——请在页面上点击一次',
     start: '开始训练',
     fitnessHistory: '你的体能变化',
-    planSummary: (p) =>
-      `<b>${p.label}</b>——约 ${p.total} 分钟，教练船划 ${p.coachDist}。<br>` +
-      `热身 ${p.warm}，主体 ${p.main}` +
-      (p.sprints ? `，含 ${p.sprints.n} × ${p.sprints.name}（${p.sprints.secs} 秒，${p.sprints.watt} W，${p.sprints.spm}/分钟）` : '') +
-      `，放松 ${p.cool}。` +
-      (p.target ? `主要目标：${p.target.watt} W，桨频 ${p.target.spm}/分钟（${p.target.pace} /500 m）。` : '') +
-      (p.best ? `<br>本训练最好成绩：${p.best.time} · ${p.best.dist}——紫色船会重现它。` : ''),
-    testIntro: (p) =>
-      `<b>阶梯测试</b>——测出你能达到的最大功率，然后据此调整所有训练计划。<br>` +
-      `热身 5 分钟，之后第 1 阶段从 <b>${p.start} W</b> 开始。每分钟增加 <b>${p.inc} W</b>（桨频也随之提高）。一直划到你保持不住当前阶段为止——` +
-      `如果你连续 15 秒明显低于目标或停止划桨，测试会自动结束。测试通常持续 8–12 分钟。<br>` +
-      `<span class="muted" style="font-size:14px">请在休息充分、非饭后立即的状态下进行，且仅在身体健康时进行——如出现头晕、胸痛或呼吸困难，请立即停止。各阶段依据你设定的基础功率（${p.ref} W）。</span>`,
+  },
+  start: {
+    steps: { connect: '连接', options: '选项' },
+    connect: '连接',
+    simulate: '模拟',
+    optional: '可选',
+    /** label of the round info buttons */
+    info: '更多信息',
+    modes: {
+      time: { name: '时间', text: '划固定的时间' },
+      dist: { name: '距离', text: '划固定的距离' },
+      test: { name: '体能测试', text: '测出你的最大功率' },
+    },
+    custom: '自定义',
+    duration: '时长',
+    distance: '距离',
+    intensity: '强度',
+    phases: (warm: string, cool: string) => `热身 ${warm} · 放松 ${cool}`,
+    coachBoat: '教练船',
+    sprints: (n: number, secs: number) => `${n} × ${secs} 秒`,
+    target: '主要目标',
+    best: (time: string, dist: string) => `个人最佳：${time} · ${dist}——紫色的船会重现它。`,
+    /** fitness test: key numbers, how it works, safety note */
+    test: {
+      start: '第 1 阶段',
+      step: '每分钟',
+      length: '通常时长',
+      lengthValue: '8–12 分钟',
+      how: '测出你能达到的最大功率，然后据此调整所有训练计划。热身 5 分钟后，功率每分钟提高一次（桨频也随之提高）。一直划到你保持不住当前阶段为止——如果你连续 15 秒明显低于目标或停止划桨，测试会自动结束。',
+      safety: (ref: number) => `请在休息充分、非饭后立即的状态下进行，且仅在身体健康时进行——如出现头晕、胸痛或呼吸困难，请立即停止。各阶段依据你的基础功率（${ref} W）。`,
+    },
+    groups: { coach: '教练与语音', display: '界面与节奏', power: '功率与心率' },
+    labels: {
+      coach: '教练', voice: '声音', speed: '语速', metronome: '节拍器',
+      frequency: '频率', level: '级别', select: '练习选择', warmupLen: '长度',
+      experience: '划船经验', device: '划船机', steadyPower: '基础功率（中等）',
+    },
+    /** pieces of the one-line summaries of the option groups */
+    voiceOff: '语音关闭',
+    techOff: '无练习',
+    techOn: (freq: string, select: string) => `练习：${freq}，${select}`,
+    warmup: '技术热身',
+    warmupHint: '从只用手臂逐步到全滑座；放松阶段反过来。',
+    warmupOn: '技术热身',
+    refHint: '所有目标都据此计算。体能测试测得最准。',
+    steady: (w: number) => `基础功率 ${w} W`,
+    maxHr: (n: number) => `最大心率 ${n}`,
+    allHistory: '全部训练和体能测试',
+    points: '分',
+    needDevice: '请先连接划船机或启动模拟。',
   },
   intensity,
   segName,
@@ -631,7 +652,6 @@ const zh: Messages = {
   },
   /** coach boat as an opponent (plan 9) */
   opponent: {
-    label: '教练船：',
     title: '教练船和你较劲的程度。配速员像以前一样严格按照计划划行。',
     /** aggressiveness 0–3 */
     levels: ['配速员', '轻松', '好胜', '强硬（会突袭）'],
@@ -661,7 +681,6 @@ const zh: Messages = {
   coachStyles: { friendly: '友好教练', drill: '魔鬼教官' },
   heartRate: {
     title: '心率',
-    connect: '连接心率带',
     /** connection status when the strap has no name */
     device: '心率带',
     tip: '可选：任何发送标准心率信号的蓝牙胸带（如 Polar H10、Garmin HRM）。没有心率带也可以训练。',

@@ -268,19 +268,13 @@ const technique: Messages['technique'] = {
     title: 'Technika',
     include: 'Dodaj ćwiczenia techniki',
     includeNote: 'Krótkie ćwiczenia w spokojnych fazach: trener podaje nazwę i wyjaśnia ćwiczenie w jednym zdaniu, potem wracasz do normalnego wiosłowania.',
-    frequency: 'Jak często:',
     freq: { few: 'rzadko', normal: 'normalnie', many: 'często' },
-    level: 'Poziom:',
     levels: { basic: 'podstawowy', advanced: 'zaawansowany' },
     optIn: 'Także ćwiczenia z zamkniętymi oczami i bez pasków na stopy',
-    warmup: 'Rozgrzewka techniczna: od samych ramion do pełnego wózka (odwrotnie w schłodzeniu)',
-    warmupLen: 'Długość:',
     warmupLens: { short: 'krótka (3 etapy)', normal: 'normalna (5 etapów)' },
-    experience: 'Doświadczenie w wioślarstwie:',
     experiences: { new: 'Początkujący', some: 'Trochę doświadczenia', experienced: 'Doświadczony / klubowy', competitive: 'Zawodnik' },
     askTitle: 'Jakie masz doświadczenie w wioślarstwie?',
     askNote: 'Na tej podstawie ustawimy rozsądne opcje techniki – wszystko możesz zmienić w dowolnej chwili.',
-    device: 'Ergometr:',
     deviceTypes: { water: 'wodny', air: 'powietrzny', magnetic: 'magnetyczny', other: 'inny' },
     straps: 'regulowane paski na stopy',
     forceCurve: { yes: 'krzywe siły: wykryte', no: 'krzywe siły: (jeszcze) nie wykryte' },
@@ -291,7 +285,6 @@ const technique: Messages['technique'] = {
     strokesLeft: (n: number) => `pozostało pociągnięć: ${n}`,
     done: (pts: number) => `Ćwiczenie zaliczone +${pts}`,
     doneGood: (pts: number) => `Ćwiczenie dobrze wykonane +${pts}`,
-    select: 'Wybór:',
     selects: { random: 'losowo', need: 'według potrzeb', choose: 'wybieram sam' },
     selectNotes: {
       random: 'Za każdym razem inne ćwiczenie, na zmianę z różnych kategorii.',
@@ -348,27 +341,17 @@ const pl: Messages = {
   },
   setup: {
     machine: 'Ergometr wioślarski',
-    connect: 'Połącz z ergometrem',
     simulate: 'Wypróbuj bez urządzenia (symulacja)',
     tip: 'Wskazówka: najpierw raz pociągnij uchwyt, żeby obudzić ESP32. Zamknij aplikację ESP Rowing Monitor w innych kartach.',
     workout: 'Trening',
-    byTime: 'Na czas',
-    byDistance: 'Na dystans',
-    fitnessTest: 'Test wydolności',
     customValue: 'własna wartość',
     minutes: 'minut',
     metres: 'metrów',
     plan: 'Twój plan',
     legendWork: 'Sprint / odcinek',
-    refLabel: 'Twoja moc bazowa (umiarkowana):',
-    refNote: 'W – z niej liczone są wszystkie cele. Najdokładniej wyznacza ją test wydolności.',
     best: 'Ścigaj się z moim rekordem (jeśli jest)',
     voice: 'Komunikaty głosowe',
-    metronome: 'Metronom:',
     metronomeTitle: 'Wybija docelowe tempo (w trakcie treningu przełączasz klawiszem M)',
-    coach: 'Trener:',
-    voiceLabel: 'Głos:',
-    speed: 'Szybkość mowy:',
     rates: { calm: 'spokojnie', normal: 'normalnie', brisk: 'szybko' },
     sample: '▶ Odsłuchaj',
     loading: '⏳ ładowanie…',
@@ -377,18 +360,56 @@ const pl: Messages = {
     audioBlocked: 'Dźwięk zablokowany – kliknij raz na stronie',
     start: 'Rozpocznij trening',
     fitnessHistory: 'Twoje postępy',
-    planSummary: (p) =>
-      `<b>${p.label}</b> – około ${p.total} min, łódź trenera pokonuje ${p.coachDist}.<br>` +
-      `${p.warm} rozgrzewki, ${p.main} części głównej` +
-      (p.sprints ? ` z ${p.sprints.n} × ${p.sprints.name} (${p.sprints.secs} s, ${p.sprints.watt} W, ${p.sprints.spm}/min)` : '') +
-      `, ${p.cool} schłodzenia.` +
-      (p.target ? ` Główny cel: ${p.target.watt} W przy ${p.target.spm} ruchach/min (${p.target.pace} /500 m).` : '') +
-      (p.best ? `<br>Rekord na tym treningu: ${p.best.time} · ${p.best.dist} – fioletowa łódź płynie jego śladem.` : ''),
-    testIntro: (p) =>
-      `<b>Test stopniowany</b> – sprawdza, jaką maksymalną moc osiągasz, a potem dopasowuje do niej wszystkie plany treningowe.<br>` +
-      `5 min rozgrzewki, potem stopień 1 zaczyna się od <b>${p.start} W</b>. Co minutę dochodzi <b>${p.inc} W</b> (tempo też rośnie). Wiosłuj, dopóki dasz radę utrzymać stopień – ` +
-      `test kończy się sam, gdy przez 15 s jesteś wyraźnie poniżej celu albo przestajesz wiosłować. Zwykle test trwa 8–12 minut.<br>` +
-      `<span class="muted" style="font-size:14px">Wykonuj go po odpoczynku, nie tuż po jedzeniu, i tylko w dobrym zdrowiu – przerwij natychmiast przy zawrotach głowy, bólu w klatce piersiowej lub duszności. Stopnie zależą od ustawionej mocy bazowej (${p.ref} W).</span>`,
+  },
+  start: {
+    steps: { connect: 'Połącz', options: 'Opcje' },
+    connect: 'Połącz',
+    simulate: 'Symulacja',
+    optional: 'opcjonalnie',
+    /** label of the round info buttons */
+    info: 'Więcej informacji',
+    modes: {
+      time: { name: 'Czas', text: 'Wiosłuj przez ustalony czas' },
+      dist: { name: 'Dystans', text: 'Wiosłuj ustalony dystans' },
+      test: { name: 'Test wydolności', text: 'Zmierz swoją maksymalną moc' },
+    },
+    custom: 'Inna wartość',
+    duration: 'Czas trwania',
+    distance: 'Dystans',
+    intensity: 'Intensywność',
+    phases: (warm: string, cool: string) => `${warm} rozgrzewki · ${cool} schłodzenia`,
+    coachBoat: 'Łódź trenera',
+    sprints: (n: number, secs: number) => `${n} × ${secs} s`,
+    target: 'Główny cel',
+    best: (time: string, dist: string) => `Rekord: ${time} · ${dist} – fioletowa łódź go powtarza.`,
+    /** fitness test: key numbers, how it works, safety note */
+    test: {
+      start: 'Stopień 1',
+      step: 'Co minutę',
+      length: 'Zwykle trwa',
+      lengthValue: '8–12 min',
+      how: 'Sprawdza, jaką maksymalną moc osiągasz, a potem dopasowuje do niej wszystkie plany treningowe. Po 5 min rozgrzewki moc rośnie co minutę (tempo też). Wiosłuj, dopóki dasz radę utrzymać stopień – test kończy się sam, gdy przez 15 s jesteś wyraźnie poniżej celu albo przestajesz wiosłować.',
+      safety: (ref: number) => `Wykonuj go po odpoczynku, nie tuż po jedzeniu, i tylko w dobrym zdrowiu – przerwij natychmiast przy zawrotach głowy, bólu w klatce piersiowej lub duszności. Stopnie zależą od twojej mocy bazowej (${ref} W).`,
+    },
+    groups: { coach: 'Trener i głos', display: 'Widok i rytm', power: 'Moc i tętno' },
+    labels: {
+      coach: 'Trener', voice: 'Głos', speed: 'Szybkość mowy', metronome: 'Metronom',
+      frequency: 'Jak często', level: 'Poziom', select: 'Wybór ćwiczeń', warmupLen: 'Długość',
+      experience: 'Doświadczenie w wioślarstwie', device: 'Ergometr', steadyPower: 'Moc bazowa (umiarkowana)',
+    },
+    /** pieces of the one-line summaries of the option groups */
+    voiceOff: 'głos wyłączony',
+    techOff: 'bez ćwiczeń',
+    techOn: (freq: string, select: string) => `ćwiczenia: ${freq}, ${select}`,
+    warmup: 'Rozgrzewka techniczna',
+    warmupHint: 'Od samych ramion do pełnego wózka; odwrotnie w schłodzeniu.',
+    warmupOn: 'rozgrzewka techniczna',
+    refHint: 'Z niej liczone są wszystkie cele. Najdokładniej wyznacza ją test wydolności.',
+    steady: (w: number) => `moc bazowa ${w} W`,
+    maxHr: (n: number) => `tętno maks. ${n}`,
+    allHistory: 'Wszystkie treningi i testy wydolności',
+    points: 'pkt',
+    needDevice: 'Najpierw połącz ergometr albo uruchom symulację.',
   },
   intensity,
   segName,
@@ -637,7 +658,6 @@ const pl: Messages = {
   },
   /** coach boat as an opponent (plan 9) */
   opponent: {
-    label: 'Łódź trenera:',
     title: 'Jak mocno łódź trenera się z tobą ściga. Pacemaker wiosłuje dokładnie według planu, jak dotąd.',
     /** aggressiveness 0–3 */
     levels: ['Pacemaker', 'Spokojnie', 'Ambitnie', 'Ostro (z atakami)'],
@@ -667,7 +687,6 @@ const pl: Messages = {
   coachStyles: { friendly: 'Życzliwy trener', drill: 'Instruktor musztry' },
   heartRate: {
     title: 'Tętno',
-    connect: 'Połącz pas na klatkę',
     /** connection status when the strap has no name */
     device: 'pas na klatkę',
     tip: 'Opcjonalnie: dowolny pas Bluetooth na klatkę piersiową ze standardowym sygnałem tętna (np. Polar H10, Garmin HRM). Trening działa także bez niego.',

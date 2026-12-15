@@ -262,19 +262,13 @@ const technique: Messages['technique'] = {
     title: 'Technique',
     include: 'Inclure des exercices de technique',
     includeNote: "Des exercices courts dans les phases calmes : le coach nomme l'exercice et l'explique en une phrase, puis tu reprends la nage normale.",
-    frequency: 'Fréquence :',
     freq: { few: 'peu', normal: 'normale', many: 'souvent' },
-    level: 'Niveau :',
     levels: { basic: 'débutant', advanced: 'avancé' },
     optIn: 'Aussi des exercices yeux fermés et pieds hors des sangles',
-    warmup: "Échauffement technique : des bras seuls à la coulisse complète (à l'inverse au retour au calme)",
-    warmupLen: 'Durée :',
     warmupLens: { short: 'court (3 étapes)', normal: 'normal (5 étapes)' },
-    experience: 'Expérience en aviron :',
     experiences: { new: "Débutant en aviron", some: 'Un peu d’expérience', experienced: 'Expérimenté / club', competitive: 'Compétition' },
     askTitle: "Quelle est ton expérience en aviron ?",
     askNote: 'Cela règle des valeurs de technique adaptées – tu peux tout modifier à tout moment.',
-    device: 'Rameur :',
     deviceTypes: { water: 'à eau', air: 'à air', magnetic: 'magnétique', other: 'autre' },
     straps: 'sangles de pieds réglables',
     forceCurve: { yes: 'courbes de force : détectées', no: 'courbes de force : pas (encore) détectées' },
@@ -285,7 +279,6 @@ const technique: Messages['technique'] = {
     strokesLeft: (n: number) => (n === 1 ? 'encore 1 coup' : `encore ${n} coups`),
     done: (pts: number) => `Exercice réussi +${pts}`,
     doneGood: (pts: number) => `Exercice réussi +${pts}`,
-    select: 'Choix :',
     selects: { random: 'au hasard', need: 'selon les besoins', choose: 'je choisis' },
     selectNotes: {
       random: 'Un exercice différent à chaque fois, en variant les catégories.',
@@ -342,27 +335,17 @@ const fr: Messages = {
   },
   setup: {
     machine: 'Rameur',
-    connect: 'Connecter le rameur',
     simulate: 'Essayer sans appareil (simulation)',
     tip: 'Astuce : tire une fois sur la poignée avant, pour réveiller l’ESP32. Ferme la web app ESP Rowing Monitor dans les autres onglets.',
     workout: 'Entraînement',
-    byTime: 'Par durée',
-    byDistance: 'Par distance',
-    fitnessTest: 'Test de forme',
     customValue: 'valeur personnalisée',
     minutes: 'minutes',
     metres: 'mètres',
     plan: 'Ton plan',
     legendWork: 'Sprint / effort',
-    refLabel: 'Ta puissance d’endurance (modérée) :',
-    refNote: 'watts – tous les objectifs en découlent. Le test de forme la détermine le plus précisément.',
     best: 'Ramer contre mon record (s’il existe)',
     voice: 'Annonces vocales',
-    metronome: 'Métronome :',
     metronomeTitle: 'Bat la cadence cible (touche M pendant l’entraînement pour changer)',
-    coach: 'Coach :',
-    voiceLabel: 'Voix :',
-    speed: 'Débit :',
     rates: { calm: 'calme', normal: 'normal', brisk: 'rapide' },
     sample: '▶ Écouter',
     loading: '⏳ chargement…',
@@ -371,18 +354,56 @@ const fr: Messages = {
     audioBlocked: 'Son bloqué – clique une fois sur la page',
     start: 'Démarrer l’entraînement',
     fitnessHistory: 'Ton évolution',
-    planSummary: (p) =>
-      `<b>${p.label}</b> – environ ${p.total} min, le bateau coach parcourt ${p.coachDist}.<br>` +
-      `${p.warm} d’échauffement, ${p.main} de partie principale` +
-      (p.sprints ? ` avec ${p.sprints.n} × ${p.sprints.name} (${p.sprints.secs} s, ${p.sprints.watt} W, ${p.sprints.spm}/min)` : '') +
-      `, ${p.cool} de retour au calme.` +
-      (p.target ? ` Objectif principal : ${p.target.watt} W à ${p.target.spm} coups/min (${p.target.pace} /500 m).` : '') +
-      (p.best ? `<br>Record sur cet entraînement : ${p.best.time} · ${p.best.dist} – le bateau violet le refait.` : ''),
-    testIntro: (p) =>
-      `<b>Test par paliers</b> – détermine ta puissance maximale, puis ajuste tous les plans d’entraînement.<br>` +
-      `5 min d’échauffement, puis le palier 1 commence à <b>${p.start} W</b>. Chaque minute ajoute <b>${p.inc} W</b> (la cadence monte aussi). Rame jusqu’à ne plus pouvoir tenir le palier – ` +
-      `le test s’arrête tout seul si tu restes nettement sous l’objectif pendant 15 s ou si tu arrêtes de ramer. Un test dure en général 8 à 12 minutes.<br>` +
-      `<span class="muted" style="font-size:14px">À faire reposé, pas juste après un repas, et seulement en bonne santé – arrête immédiatement en cas de vertige, de douleur thoracique ou d’essoufflement. Les paliers dépendent de ta puissance d’endurance réglée (${p.ref} W).</span>`,
+  },
+  start: {
+    steps: { connect: 'Connecter', options: 'Options' },
+    connect: 'Connecter',
+    simulate: 'Simuler',
+    optional: 'facultatif',
+    /** label of the round info buttons */
+    info: 'Plus d\'infos',
+    modes: {
+      time: { name: 'Durée', text: 'Ramer un temps fixe' },
+      dist: { name: 'Distance', text: 'Ramer une distance fixe' },
+      test: { name: 'Test de forme', text: 'Mesurer ta puissance maximale' },
+    },
+    custom: 'Autre valeur',
+    duration: 'Durée',
+    distance: 'Distance',
+    intensity: 'Intensité',
+    phases: (warm: string, cool: string) => `${warm} d’échauffement · ${cool} de retour au calme`,
+    coachBoat: 'Bateau du coach',
+    sprints: (n: number, secs: number) => `${n} × ${secs} s`,
+    target: 'Objectif principal',
+    best: (time: string, dist: string) => `Record personnel : ${time} · ${dist} – le bateau violet le rejoue.`,
+    /** fitness test: key numbers, how it works, safety note */
+    test: {
+      start: 'Palier 1',
+      step: 'Chaque minute',
+      length: 'Durée habituelle',
+      lengthValue: '8–12 min',
+      how: 'Détermine ta puissance maximale, puis ajuste tous les plans d’entraînement. Après 5 min d’échauffement, la puissance augmente chaque minute (la cadence aussi). Rame jusqu’à ne plus pouvoir tenir le palier – le test s’arrête tout seul si tu restes nettement sous l’objectif pendant 15 s ou si tu arrêtes de ramer.',
+      safety: (ref: number) => `À faire reposé, pas juste après un repas, et seulement en bonne santé – arrête immédiatement en cas de vertige, de douleur thoracique ou d’essoufflement. Les paliers dépendent de ta puissance d’endurance (${ref} W).`,
+    },
+    groups: { coach: 'Coach et voix', display: 'Affichage et rythme', power: 'Puissance et fréquence cardiaque' },
+    labels: {
+      coach: 'Coach', voice: 'Voix', speed: 'Débit', metronome: 'Métronome',
+      frequency: 'Fréquence', level: 'Niveau', select: 'Choix des exercices', warmupLen: 'Durée',
+      experience: 'Expérience en aviron', device: 'Rameur', steadyPower: 'Puissance d’endurance (modérée)',
+    },
+    /** pieces of the one-line summaries of the option groups */
+    voiceOff: 'voix coupée',
+    techOff: 'pas d’exercices',
+    techOn: (freq: string, select: string) => `exercices : ${freq}, ${select}`,
+    warmup: 'Échauffement technique',
+    warmupHint: 'Des bras seuls à la coulisse complète ; à l’inverse au retour au calme.',
+    warmupOn: 'échauffement technique',
+    refHint: 'Tous les objectifs en découlent. Le test de forme la détermine le plus précisément.',
+    steady: (w: number) => `endurance ${w} W`,
+    maxHr: (n: number) => `FC max ${n}`,
+    allHistory: 'Tous les entraînements et tests de forme',
+    points: 'points',
+    needDevice: 'Connecte d’abord le rameur ou lance la simulation.',
   },
   intensity,
   segName,
@@ -631,7 +652,6 @@ const fr: Messages = {
   },
   /** coach boat as an opponent (plan 9) */
   opponent: {
-    label: 'Bateau du coach :',
     title: 'À quel point le bateau du coach te met la pression. Meneur d\'allure suit exactement le plan, comme avant.',
     /** aggressiveness 0–3 */
     levels: ['Meneur d\'allure', 'Détendu', 'Compétitif', 'Dur (avec attaques)'],
@@ -661,7 +681,6 @@ const fr: Messages = {
   coachStyles: { friendly: 'Coach bienveillant', drill: 'Instructeur militaire' },
   heartRate: {
     title: 'Fréquence cardiaque',
-    connect: 'Connecter la ceinture cardio',
     /** connection status when the strap has no name */
     device: 'ceinture cardio',
     tip: 'Facultatif : toute ceinture cardio Bluetooth avec le signal standard de fréquence cardiaque (p. ex. Polar H10, Garmin HRM). L’entraînement fonctionne aussi sans.',

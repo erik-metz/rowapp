@@ -262,19 +262,13 @@ const technique: Messages['technique'] = {
     title: 'テクニック',
     include: 'テクニック練習を入れる',
     includeNote: '落ち着いた区間に短い練習を入れます：コーチが練習名を言って一文で説明し、そのあと普通の漕ぎに戻ります。',
-    frequency: '頻度：',
     freq: { few: '少なめ', normal: '普通', many: '多め' },
-    level: 'レベル：',
     levels: { basic: '基本', advanced: '上級' },
     optIn: '目を閉じる練習とストラップなしの練習も含める',
-    warmup: 'テクニック・ウォームアップ：腕だけからフルスライドまで段階的に（クールダウンは逆順）',
-    warmupLen: '長さ：',
     warmupLens: { short: '短い（3段階）', normal: '普通（5段階）' },
-    experience: 'ローイング経験：',
     experiences: { new: 'ローイング初心者', some: '少し経験あり', experienced: '経験者／クラブ', competitive: '競技者' },
     askTitle: 'ローイングの経験はどのくらいありますか？',
     askNote: 'これに合わせてテクニックの初期設定を決めます。いつでも変更できます。',
-    device: 'ローイングマシン：',
     deviceTypes: { water: '水抵抗', air: '空気抵抗', magnetic: '磁気抵抗', other: 'その他' },
     straps: '調整可能なフットストラップ',
     forceCurve: { yes: 'フォースカーブ：検出済み', no: 'フォースカーブ：（まだ）検出されていません' },
@@ -285,7 +279,6 @@ const technique: Messages['technique'] = {
     strokesLeft: (n: number) => `あと${n}ストローク`,
     done: (pts: number) => `練習完了 +${pts}`,
     doneGood: (pts: number) => `ドリル成功 +${pts}`,
-    select: '選び方：',
     selects: { random: 'ランダム', need: '必要に応じて', choose: '自分で選ぶ' },
     selectNotes: {
       random: '毎回違うドリルを、カテゴリーを変えながら選びます。',
@@ -342,27 +335,17 @@ const ja: Messages = {
   },
   setup: {
     machine: 'ローイングマシン',
-    connect: 'ローイングマシンに接続',
     simulate: '機器なしで試す（シミュレーション）',
     tip: 'ヒント：先にハンドルを一度引いて ESP32 を起こしておきましょう。ほかのタブで開いている ESP Rowing Monitor のウェブアプリは閉じてください。',
     workout: 'トレーニング',
-    byTime: '時間で',
-    byDistance: '距離で',
-    fitnessTest: '体力テスト',
     customValue: '任意の値',
     minutes: '分',
     metres: 'メートル',
     plan: 'あなたのプラン',
     legendWork: 'スプリント / 高強度',
-    refLabel: 'あなたの基準パワー（ふつう）：',
-    refNote: 'ワット――すべての目標値はここから計算されます。体力テストで最も正確に測れます。',
     best: '自己ベストと競う（記録がある場合）',
     voice: '音声案内',
-    metronome: 'メトロノーム：',
     metronomeTitle: '目標レートで拍を刻みます（トレーニング中は M キーで切り替え）',
-    coach: 'コーチ：',
-    voiceLabel: '声：',
-    speed: '話す速さ：',
     rates: { calm: 'ゆっくり', normal: 'ふつう', brisk: '速め' },
     sample: '▶ 試聴',
     loading: '⏳ 読み込み中…',
@@ -371,18 +354,56 @@ const ja: Messages = {
     audioBlocked: '音声がブロックされています。ページを一度クリックしてください',
     start: 'トレーニング開始',
     fitnessHistory: '体力の推移',
-    planSummary: (p) =>
-      `<b>${p.label}</b>――約 ${p.total} 分、コーチボートは ${p.coachDist} 進みます。<br>` +
-      `ウォームアップ ${p.warm}、メイン ${p.main}` +
-      (p.sprints ? `（${p.sprints.name} × ${p.sprints.n}：${p.sprints.secs} 秒、${p.sprints.watt} W、${p.sprints.spm}/分）` : '') +
-      `、クールダウン ${p.cool}。` +
-      (p.target ? `メインの目標：${p.target.watt} W、レート ${p.target.spm}/分（${p.target.pace} /500 m）。` : '') +
-      (p.best ? `<br>このトレーニングの自己ベスト：${p.best.time} · ${p.best.dist}――紫のボートがその記録を再現します。` : ''),
-    testIntro: (p) =>
-      `<b>ステップテスト</b>――あなたが出せる最大パワーを測り、その結果に合わせてすべてのトレーニングプランを調整します。<br>` +
-      `ウォームアップ 5 分のあと、ステージ 1 が <b>${p.start} W</b> で始まります。1 分ごとに <b>${p.inc} W</b> ずつ上がります（レートも上がります）。ステージを維持できなくなるまで漕ぎ続けてください――` +
-      `目標を 15 秒間はっきり下回るか、漕ぐのをやめるとテストは自動で終了します。テストは通常 8～12 分です。<br>` +
-      `<span class="muted" style="font-size:14px">十分に休んだ状態で、食後すぐは避け、体調が良いときだけ行ってください。めまい、胸の痛み、息苦しさを感じたらすぐに中止してください。各ステージは設定した基準パワー（${p.ref} W）に基づきます。</span>`,
+  },
+  start: {
+    steps: { connect: '接続', options: 'オプション' },
+    connect: '接続',
+    simulate: 'シミュレート',
+    optional: '任意',
+    /** label of the round info buttons */
+    info: '詳しく',
+    modes: {
+      time: { name: '時間', text: '決めた時間を漕ぐ' },
+      dist: { name: '距離', text: '決めた距離を漕ぐ' },
+      test: { name: '体力テスト', text: '最大パワーを測る' },
+    },
+    custom: '任意の値',
+    duration: '時間',
+    distance: '距離',
+    intensity: '強度',
+    phases: (warm: string, cool: string) => `ウォームアップ ${warm} · クールダウン ${cool}`,
+    coachBoat: 'コーチボート',
+    sprints: (n: number, secs: number) => `${n} × ${secs} 秒`,
+    target: 'メイン目標',
+    best: (time: string, dist: string) => `自己ベスト：${time} · ${dist}――紫のボートが再現します。`,
+    /** fitness test: key numbers, how it works, safety note */
+    test: {
+      start: 'ステージ 1',
+      step: '1 分ごと',
+      length: '通常の長さ',
+      lengthValue: '8～12 分',
+      how: 'あなたが出せる最大パワーを測り、その結果に合わせてすべてのトレーニングプランを調整します。ウォームアップ 5 分のあと、パワーが 1 分ごとに上がります（レートも上がります）。ステージを維持できなくなるまで漕ぎ続けてください――目標を 15 秒間はっきり下回るか、漕ぐのをやめるとテストは自動で終了します。',
+      safety: (ref: number) => `十分に休んだ状態で、食後すぐは避け、体調が良いときだけ行ってください。めまい、胸の痛み、息苦しさを感じたらすぐに中止してください。各ステージは基準パワー（${ref} W）に基づきます。`,
+    },
+    groups: { coach: 'コーチと音声', display: '表示とリズム', power: 'パワーと心拍数' },
+    labels: {
+      coach: 'コーチ', voice: '声', speed: '話す速さ', metronome: 'メトロノーム',
+      frequency: '頻度', level: 'レベル', select: '練習の選び方', warmupLen: '長さ',
+      experience: 'ローイング経験', device: 'ローイングマシン', steadyPower: '基準パワー（ふつう）',
+    },
+    /** pieces of the one-line summaries of the option groups */
+    voiceOff: '音声オフ',
+    techOff: '練習なし',
+    techOn: (freq: string, select: string) => `練習：${freq}・${select}`,
+    warmup: 'テクニック・ウォームアップ',
+    warmupHint: '腕だけからフルスライドまで段階的に。クールダウンは逆順。',
+    warmupOn: 'テクニック・ウォームアップ',
+    refHint: 'すべての目標値はここから計算されます。体力テストで最も正確に測れます。',
+    steady: (w: number) => `基準パワー ${w} W`,
+    maxHr: (n: number) => `最大心拍数 ${n}`,
+    allHistory: 'すべてのトレーニングと体力テスト',
+    points: 'ポイント',
+    needDevice: 'まずローイングマシンを接続するか、シミュレーションを開始してください。',
   },
   intensity,
   segName,
@@ -631,7 +652,6 @@ const ja: Messages = {
   },
   /** coach boat as an opponent (plan 9) */
   opponent: {
-    label: 'コーチボート：',
     title: 'コーチボートがどれだけ本気で競ってくるか。ペースメーカーは従来どおりプラン通りに漕ぎます。',
     /** aggressiveness 0–3 */
     levels: ['ペースメーカー', 'ゆるめ', '本気', 'ハード（アタックあり）'],
@@ -661,7 +681,6 @@ const ja: Messages = {
   coachStyles: { friendly: 'やさしいコーチ', drill: '鬼教官' },
   heartRate: {
     title: '心拍数',
-    connect: '心拍ベルトを接続',
     /** connection status when the strap has no name */
     device: '心拍ベルト',
     tip: '任意：標準の心拍信号を送る Bluetooth 胸ベルト（例：Polar H10、Garmin HRM）。なくてもトレーニングできます。',

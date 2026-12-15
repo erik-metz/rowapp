@@ -262,19 +262,13 @@ const technique: Messages['technique'] = {
     title: 'Techniek',
     include: 'Techniekoefeningen inbouwen',
     includeNote: 'Korte oefeningen in de rustige fases: de coach noemt de oefening en legt die in één zin uit, daarna roei je gewoon verder.',
-    frequency: 'Hoe vaak:',
     freq: { few: 'weinig', normal: 'normaal', many: 'veel' },
-    level: 'Niveau:',
     levels: { basic: 'basis', advanced: 'gevorderd' },
     optIn: 'Ook oefeningen met de ogen dicht en zonder voetbanden',
-    warmup: 'Techniekwarming-up: opbouw van alleen armen tot de hele slide (omgekeerd in de cooling-down)',
-    warmupLen: 'Lengte:',
     warmupLens: { short: 'kort (3 fases)', normal: 'normaal (5 fases)' },
-    experience: 'Roei-ervaring:',
     experiences: { new: 'Nieuw met roeien', some: 'Enige ervaring', experienced: 'Ervaren / clubroeier', competitive: 'Wedstrijdroeier' },
     askTitle: 'Hoeveel roei-ervaring heb je?',
     askNote: 'Daarmee stellen we zinnige techniekinstellingen in – je kunt alles altijd aanpassen.',
-    device: 'Roeitrainer:',
     deviceTypes: { water: 'water', air: 'lucht', magnetic: 'magnetisch', other: 'anders' },
     straps: 'verstelbare voetbanden',
     forceCurve: { yes: 'krachtcurves: herkend', no: 'krachtcurves: (nog) niet herkend' },
@@ -285,7 +279,6 @@ const technique: Messages['technique'] = {
     strokesLeft: (n: number) => (n === 1 ? 'nog 1 haal' : `nog ${n} halen`),
     done: (pts: number) => `Oefening klaar +${pts}`,
     doneGood: (pts: number) => `Oefening goed gedaan +${pts}`,
-    select: 'Keuze:',
     selects: { random: 'willekeurig', need: 'naar behoefte', choose: 'zelf kiezen' },
     selectNotes: {
       random: 'Elke keer een andere oefening, afwisselend uit de categorieën.',
@@ -342,27 +335,17 @@ const nl: Messages = {
   },
   setup: {
     machine: 'Roeitrainer',
-    connect: 'Roeitrainer verbinden',
     simulate: 'Zonder apparaat proberen (simulatie)',
     tip: 'Tip: trek vooraf één keer aan het handvat, zodat de ESP32 wakker is. Sluit de web-app van ESP Rowing Monitor in andere tabbladen.',
     workout: 'Training',
-    byTime: 'Op tijd',
-    byDistance: 'Op afstand',
-    fitnessTest: 'Conditietest',
     customValue: 'eigen waarde',
     minutes: 'minuten',
     metres: 'meter',
     plan: 'Je plan',
     legendWork: 'Sprint / blok',
-    refLabel: 'Je duurvermogen (gemiddeld):',
-    refNote: 'watt – hieruit worden alle doelen berekend. De conditietest bepaalt het het nauwkeurigst.',
     best: 'Tegen mijn persoonlijk record roeien (als dat er is)',
     voice: 'Gesproken aanwijzingen',
-    metronome: 'Metronoom:',
     metronomeTitle: 'Tikt het doeltempo (tijdens de training wisselen met toets M)',
-    coach: 'Coach:',
-    voiceLabel: 'Stem:',
-    speed: 'Spreektempo:',
     rates: { calm: 'rustig', normal: 'normaal', brisk: 'vlot' },
     sample: '▶ Proef',
     loading: '⏳ laden…',
@@ -371,18 +354,56 @@ const nl: Messages = {
     audioBlocked: 'Geluid geblokkeerd – klik één keer op de pagina',
     start: 'Training starten',
     fitnessHistory: 'Je conditieverloop',
-    planSummary: (p) =>
-      `<b>${p.label}</b> – ongeveer ${p.total} min, de coachboot roeit ${p.coachDist}.<br>` +
-      `${p.warm} warming-up, ${p.main} hoofddeel` +
-      (p.sprints ? ` met ${p.sprints.n} × ${p.sprints.name} (${p.sprints.secs} s, ${p.sprints.watt} W, ${p.sprints.spm}/min)` : '') +
-      `, ${p.cool} cooling-down.` +
-      (p.target ? ` Hoofddoel: ${p.target.watt} W bij ${p.target.spm} halen/min (${p.target.pace} /500 m).` : '') +
-      (p.best ? `<br>Persoonlijk record voor deze training: ${p.best.time} · ${p.best.dist} – de paarse boot roeit het na.` : ''),
-    testIntro: (p) =>
-      `<b>Tredentest</b> – bepaalt hoeveel vermogen je maximaal haalt en stemt daarna alle trainingsplannen daarop af.<br>` +
-      `5 min warming-up, daarna begint trede 1 met <b>${p.start} W</b>. Elke minuut komt er <b>${p.inc} W</b> bij (het tempo stijgt mee). Roei door tot je de trede niet meer kunt vasthouden – ` +
-      `de test stopt vanzelf als je 15 s duidelijk onder het doel zit of stopt met roeien. Meestal duurt de test 8–12 minuten.<br>` +
-      `<span class="muted" style="font-size:14px">Doe hem uitgerust en niet vlak na het eten, en alleen als je gezond bent – stop meteen bij duizeligheid, pijn op de borst of kortademigheid. De treden zijn gebaseerd op je ingestelde duurvermogen (${p.ref} W).</span>`,
+  },
+  start: {
+    steps: { connect: 'Verbinden', options: 'Opties' },
+    connect: 'Verbinden',
+    simulate: 'Simuleren',
+    optional: 'optioneel',
+    /** label of the round info buttons */
+    info: 'Meer info',
+    modes: {
+      time: { name: 'Tijd', text: 'Een vaste tijd roeien' },
+      dist: { name: 'Afstand', text: 'Een vaste afstand roeien' },
+      test: { name: 'Conditietest', text: 'Meet je maximale vermogen' },
+    },
+    custom: 'Eigen waarde',
+    duration: 'Duur',
+    distance: 'Afstand',
+    intensity: 'Intensiteit',
+    phases: (warm: string, cool: string) => `${warm} warming-up · ${cool} cooling-down`,
+    coachBoat: 'Coachboot',
+    sprints: (n: number, secs: number) => `${n} × ${secs} s`,
+    target: 'Hoofddoel',
+    best: (time: string, dist: string) => `Persoonlijk record: ${time} · ${dist} – de paarse boot roeit het na.`,
+    /** fitness test: key numbers, how it works, safety note */
+    test: {
+      start: 'Trede 1',
+      step: 'Elke minuut',
+      length: 'Meestal',
+      lengthValue: '8–12 min',
+      how: 'Bepaalt hoeveel vermogen je maximaal haalt en stemt daarna alle trainingsplannen daarop af. Na 5 min warming-up stijgt het vermogen elke minuut (het tempo stijgt mee). Roei door tot je de trede niet meer kunt vasthouden – de test stopt vanzelf als je 15 s duidelijk onder het doel zit of stopt met roeien.',
+      safety: (ref: number) => `Doe hem uitgerust en niet vlak na het eten, en alleen als je gezond bent – stop meteen bij duizeligheid, pijn op de borst of kortademigheid. De treden zijn gebaseerd op je duurvermogen (${ref} W).`,
+    },
+    groups: { coach: 'Coach en stem', display: 'Weergave en ritme', power: 'Vermogen en hartslag' },
+    labels: {
+      coach: 'Coach', voice: 'Stem', speed: 'Spreektempo', metronome: 'Metronoom',
+      frequency: 'Hoe vaak', level: 'Niveau', select: 'Keuze van oefeningen', warmupLen: 'Lengte',
+      experience: 'Roei-ervaring', device: 'Roeitrainer', steadyPower: 'Duurvermogen (gemiddeld)',
+    },
+    /** pieces of the one-line summaries of the option groups */
+    voiceOff: 'stem uit',
+    techOff: 'geen oefeningen',
+    techOn: (freq: string, select: string) => `oefeningen: ${freq}, ${select}`,
+    warmup: 'Techniekwarming-up',
+    warmupHint: 'Opbouw van alleen armen tot de hele slide; omgekeerd in de cooling-down.',
+    warmupOn: 'techniekwarming-up',
+    refHint: 'Hieruit worden alle doelen berekend. De conditietest bepaalt het het nauwkeurigst.',
+    steady: (w: number) => `duurvermogen ${w} W`,
+    maxHr: (n: number) => `max. hartslag ${n}`,
+    allHistory: 'Alle trainingen en conditietests',
+    points: 'punten',
+    needDevice: 'Verbind eerst de roeitrainer of start de simulatie.',
   },
   intensity,
   segName,
@@ -631,7 +652,6 @@ const nl: Messages = {
   },
   /** coach boat as an opponent (plan 9) */
   opponent: {
-    label: 'Coachboot:',
     title: 'Hoe fel de coachboot tegen je racet. Gangmaker roeit precies volgens plan, zoals vroeger.',
     /** aggressiveness 0–3 */
     levels: ['Gangmaker', 'Rustig', 'Fanatiek', 'Hard (met aanvallen)'],
@@ -661,7 +681,6 @@ const nl: Messages = {
   coachStyles: { friendly: 'Vriendelijke coach', drill: 'Drilinstructeur' },
   heartRate: {
     title: 'Hartslag',
-    connect: 'Hartslagband verbinden',
     /** connection status when the strap has no name */
     device: 'hartslagband',
     tip: 'Optioneel: elke Bluetooth-borstband met het standaard hartslagsignaal (bijv. Polar H10, Garmin HRM). De training werkt ook zonder.',
