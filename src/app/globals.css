@@ -349,7 +349,8 @@ tr.picked td { background: #4fb3ff14; }
 .nv-hr-ring { position: relative; flex: 1 1 auto; min-height: 0; }
 .nv-hr-val { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
 .nv-hr-zone { font-size: var(--fs-tileLabel); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.nv-tile-num { font-size: var(--fs-tile); font-weight: 900; line-height: 1.05; }
+.nv-tile-num { font-size: var(--fs-tile); font-weight: 900; line-height: 1.05; white-space: nowrap; }
+.nv-unit { font-size: .55em; font-weight: 700; margin-left: .15em; }
 .nv-tiles { display: flex; flex-direction: column; justify-content: space-evenly; padding: 8px 16px; }
 .nv-tiles .nv-label { font-size: var(--fs-tileLabel); }
 
