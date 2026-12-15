@@ -43,6 +43,7 @@ export const game = new Game({
   messages: () => i18n.get().m,
   forceCurve: () => (dev.source === 'sim' ? true : ble.forceCurve || forces.list.length > 0),
   pastIssues: () => pastIssueRates(history()),
+  lastTestMap: () => tests()[0]?.map ?? null,
   onStart: () => {
     appState.set({ view: 'game', result: null, run: app.run + 1 });
     workoutStarted(snapshot);

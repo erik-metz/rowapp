@@ -108,8 +108,13 @@ describe("Slot planner", () => {
     }
   }
 
-  it("never in the fitness test", () => {
-    expect(planSlots(makePlan("test", 0, "mod", 40), tech({ freq: "many", warmup: true }))).toEqual([]);
+  it("fitness test: no drills between the steps, only the build-up warm-up when chosen", () => {
+    const plan = makePlan("test", 0, "mod", 40);
+    expect(planSlots(plan, tech({ freq: "many", warmup: false }))).toEqual([]);
+    const slots = planSlots(plan, tech({ freq: "many", warmup: true }));
+    expect(slots).toHaveLength(1);
+    expect(slots[0]).toMatchObject({ start: 0, dur: plan.warm, phase: "warm" });
+    expect(slots[0].steps!.map((s) => s.drill)).toEqual(["arms-only", "arms-body", "quarter-slide", "half-slide", "full-slide"]);
   });
   it("technique off: no slots (warm-up build-up only when chosen)", () => {
     expect(planSlots(makePlan("time", 30, "mod", 40), { ...DEFAULT_TECHNIQUE })).toEqual([]);

@@ -109,6 +109,11 @@ export function finalizePlan(plan: Plan, ref: number): Plan {
   return plan;
 }
 
+/** Fitness test: highest stroke rate asked for (34 was too fast on a water rower at low power). */
+export const TEST_MAX_SPM = 28;
+/** Fitness test: easy cool-down after the last step (s). */
+export const TEST_COOL_SEC = 180;
+
 /** Fitness test: 5 min warm-up, then more watts every minute until the step can no longer be held. */
 export function testSteps(ref: number) {
   return { start: Math.max(20, Math.round((ref * 0.55) / 5) * 5), inc: Math.max(5, Math.round((ref * 0.15) / 5) * 5) };
@@ -122,7 +127,7 @@ export function makeTestPlan(ref: number): Plan {
     segs.push(seg({ kind: 'warm', name: 'warm', part: i + 1, parts: 3, dur, pf, spm })));
   for (let k = 0; k < 30; k++) {
     const watt = start + k * inc;
-    segs.push(seg({ kind: 'step', name: 'step', n: k + 1, dur: 60, pf: watt / ref, spm: Math.min(34, 20 + k) }));
+    segs.push(seg({ kind: 'step', name: 'step', n: k + 1, dur: 60, pf: watt / ref, spm: Math.min(TEST_MAX_SPM, 20 + Math.floor(k / 2)) }));
   }
   let t = 0;
   for (const x of segs) { x.start = t; t += x.dur; }

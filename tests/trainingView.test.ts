@@ -2,10 +2,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { computeZone } from "@/lib/training/zones";
-import { makePlan, type SegKind } from "@/lib/training/plan";
+import { makePlan, makeTestPlan, type SegKind } from "@/lib/training/plan";
+import type { TestState } from "@/lib/training/game";
+import de from "@/lib/i18n/locales/de";
 import { migrateSettings } from "@/lib/training/settings";
 import { cssVars, DISTANCE_SCALE, LABEL_PAIRS, LABEL_RATIO, MIN_PX, px, TYPE, viewScale, VIEW_DISTANCES, type TypeRole } from "@/lib/ui/viewStyle";
-import { forceFields, gapInfo, gaugeRange, inBand, segmentInfo, StrokeLatch, targetBands } from "@/lib/ui/viewModel";
+import { forceFields, gapInfo, gaugeRange, inBand, segmentInfo, StrokeLatch, targetBands, testGoalText } from "@/lib/ui/viewModel";
 import { gaugeAngle, GAUGE_START, GAUGE_SWEEP } from "@/lib/ui/gauge";
 import { raceFrame, BOAT_M, MIN_SPAN } from "@/lib/ui/race";
 import { pacerWord } from "@/lib/ui/pacerFigure";
@@ -140,5 +142,21 @@ describe("Training view – settings", () => {
     expect("trainingView" in migrateSettings({ trainingView: "classic" } as never)).toBe(false);
     expect(migrateSettings({ viewDistance: "tv" })).toMatchObject({ viewDistance: "tv" });
     expect(migrateSettings({ viewDistance: "far" } as never).viewDistance).toBeUndefined();
+  });
+});
+
+describe("step test goal line", () => {
+  const steps = makeTestPlan(60).segs;
+  const step = (n: number) => steps.find((x) => x.kind === "step" && x.n === n)!;
+  const T = (over: Partial<TestState> = {}): TestState => ({ lowFor: 0, lowStart: null, warned: -1, result: null, failT: null, goal: { step: 7, watt: 95 }, ...over });
+  it("intro in the warm-up, steps to go, the goal step, beyond it and the result in the cool-down", () => {
+    expect(testGoalText(null, steps[0], de.view)).toBe("");
+    expect(testGoalText(T(), steps[0], de.view)).toMatch(/Ziel: Stufe 7/);
+    expect(testGoalText(T(), step(5), de.view)).toBe("Ziel: Stufe 7 (95 W) · noch 2 Stufen");
+    expect(testGoalText(T(), step(6), de.view)).toBe("Ziel: Stufe 7 (95 W) · noch 1 Stufe");
+    expect(testGoalText(T(), step(7), de.view)).toBe(de.view.testAtGoal);
+    expect(testGoalText(T(), step(9), de.view)).toBe(de.view.testBeyond);
+    const result = { map: 91, done: 6, peak: 120, maxSpm: 26, ftp: 68, ref: 65 };
+    expect(testGoalText(T({ result, failT: 700 }), steps[0], de.view)).toBe("Ergebnis: 91 W · jetzt locker ausrudern");
   });
 });

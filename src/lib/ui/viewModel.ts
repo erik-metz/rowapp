@@ -5,6 +5,8 @@ import { ISSUE_REGION } from '../coach/phrases';
 import type { CurveAnalysis } from '../analysis/curve';
 import { coachDistAt, segAt, type Plan, type SegKind, type Segment } from '../training/plan';
 import type { Tone } from './viewStyle';
+import type { TestState } from '../training/game';
+import type { Messages } from '../i18n/locales/en';
 
 export type Band = [number, number];
 
@@ -59,6 +61,18 @@ export function segmentInfo(plan: Plan, pt: number, mode: 'time' | 'dist' | 'tes
   }
   const left = Math.max(0, seg.start + seg.dur - pt);
   return { index, seg, next, frac, left, nextIn: left, unit: 's' };
+}
+
+/** Step test: what the rower works towards – the goal step during the steps, the result in the cool-down.
+ *  Empty outside tests. */
+export function testGoalText(test: TestState | null, seg: Segment, V: Messages['view']): string {
+  if (!test || !test.goal) return '';
+  if (test.result) return V.testCool(test.result.map);
+  const g = test.goal;
+  if (seg.kind !== 'step') return V.testIntro(g.step);
+  const n = seg.n ?? 1;
+  if (n < g.step) return V.testGoal(g.step, g.watt, g.step - n);
+  return n === g.step ? V.testAtGoal : V.testBeyond;
 }
 
 /** Distance mode: rough seconds until the next segment at the current speed (for "Sprint in 0:48"). */

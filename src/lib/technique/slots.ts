@@ -35,7 +35,9 @@ const isMain = (s: Segment) => s.kind === 'base' || s.kind === 'rest';
 const isSprint = (s: Segment) => s.kind === 'sprint';
 
 export function planSlots(plan: Plan, t: Pick<TechniqueSettings, 'on' | 'freq' | 'warmup' | 'warmupLen'>): TechSlot[] {
-  if (plan.test || plan.intensity === 'test') return [];
+  // step test: only the build-up warm-up (its cool-down is added when the test ends)
+  const isTest = !!plan.test || plan.intensity === 'test';
+  if (isTest) t = { ...t, on: false };
   const segs = plan.segs;
   const slots: TechSlot[] = [];
   const sprints = segs.filter(isSprint);
@@ -105,6 +107,7 @@ export function planSlots(plan: Plan, t: Pick<TechniqueSettings, 'on' | 'freq' |
 
   if (t.warmup && plan.warm > 0) {
     slots.unshift({ start: 0, dur: plan.warm, phase: 'warm', seg: 0, steps: warmupSteps(t.warmupLen) });
+    if (isTest) return slots;
     const cool = cooldownSteps(t.warmupLen);
     const counted = cool.reduce((n, s) => n + s.strokes, 0);
     // full slide easy first, then the stages, so that arms only is reached shortly before the end
