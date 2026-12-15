@@ -99,19 +99,23 @@ function TimeTiles({ register }: { register: Register }) {
   const T = m.training;
   const g = game.s;
   const time = useRef<HTMLDivElement>(null);
-  const dist = useRef<HTMLDivElement>(null);
+  const dist = useRef<HTMLSpanElement>(null);
+  const unit = useRef<HTMLSpanElement>(null);
   const latch = useRef(new StrokeLatch(0));
   useEffect(() => register((f) => {
     const s = f.s;
     setText(time.current, fmtTime(s.mode === "time" ? Math.max(0, s.plan!.total - s.elapsed) : s.elapsed));
     latch.current.update(f.stroke, f.t, () => s.dispDist);
     const d = latch.current.value;
-    setText(dist.current, f.fmt.dist(s.mode === "dist" ? Math.max(0, s.amount - d) : d));
+    // number large, unit small behind it (never on a line of its own)
+    const text = f.fmt.dist(s.mode === "dist" ? Math.max(0, s.amount - d) : d), sp = text.lastIndexOf(" ");
+    setText(dist.current, sp > 0 ? text.slice(0, sp) : text);
+    setText(unit.current, sp > 0 ? text.slice(sp + 1) : "");
   }), [register]);
   return (
     <div className="nv-panel nv-tiles">
       <div><div className="nv-tile-num" ref={time}>0:00</div><div className="nv-label">{g.mode === "time" ? T.remaining : T.time}</div></div>
-      <div><div className="nv-tile-num" ref={dist}>0 m</div><div className="nv-label">{g.mode === "dist" ? T.remaining : T.distance}</div></div>
+      <div><div className="nv-tile-num"><span ref={dist}>0</span><span className="nv-unit" ref={unit}>m</span></div><div className="nv-label">{g.mode === "dist" ? T.remaining : T.distance}</div></div>
     </div>
   );
 }
