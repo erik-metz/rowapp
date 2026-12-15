@@ -20,7 +20,7 @@ describe("Settings – backward compatibility with the prototype", () => {
       mode: "dist", amount: 5000, intensity: "hard", ref: 42, refSet: true, voice: false, best: false,
       voiceURI: "piper:edge:drill", voiceChosen: true, voiceGen: 3, rate: 1.15, coachStyle: "drill", metro: "click",
     } as const;
-    expect(migrateSettings({ ...stored })).toEqual({ ...stored });
+    expect(migrateSettings({ ...stored })).toEqual({ ...DEFAULT_SETTINGS, ...stored });
   });
 
   it("corrects the old 60 W default only if it was never set on purpose", () => {

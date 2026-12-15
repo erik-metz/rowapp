@@ -1,7 +1,7 @@
 /** Browser runtime: wires device, simulation, force curves, voice, metronome and game
  *  (global objects in the prototype's app.js). No browser access on import – safe for SSR. */
 import { awake } from './training/awake';
-import { bleHooks } from './ble/esp';
+import { ble, bleHooks } from './ble/esp';
 import { dev, deviceHooks } from './ble/device';
 import { currentHr, hrHooks, hrSim } from './ble/heartRate';
 import { sim } from './ble/sim';
@@ -37,6 +37,7 @@ export const game = new Game({
   style: () => settings.coachStyle,
   hr: () => currentHr(),
   messages: () => i18n.get().m,
+  forceCurve: () => (dev.source === 'sim' ? true : ble.forceCurve || forces.list.length > 0),
   onStart: () => {
     appState.set({ view: 'game', result: null, run: app.run + 1 });
     metro.init(settings.metro).then(() => metro.start());

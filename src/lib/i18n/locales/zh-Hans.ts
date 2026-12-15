@@ -2,6 +2,7 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
+import { cueTable } from '../../technique/texts';
 import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
@@ -103,6 +104,128 @@ const intensity: Record<Intensity, { name: string; text: string }> = {
 };
 
 const metroModes: Record<MetroMode, string> = { off: '关闭', click: '咔嗒声', stroke: '“划！”', andStroke: '“准备—划！”' };
+
+/** Technique drills (Plan 10). */
+const technique: Messages['technique'] = {
+  names: {
+    "arms-only": "只用手臂", "arms-body": "手臂加躯干", "quarter-slide": "四分之一滑座", "half-slide": "半滑座", "full-slide": "全滑座",
+    "pick-drill": "分解递进练习", "reverse-pick": "反向分解练习", "legs-only": "只用腿", "legs-body": "腿加躯干", "recovery-sequence": "回桨顺序",
+    "catch-pause": "入水前停顿", "quick-catch": "快速入水", "hang": "挂在把手上",
+    "legs-first-10": "腿先发力", "connected-drive": "连贯拉桨", "smooth-pressure": "均匀发力", "power-10": "十桨冲刺",
+    "finish-pause": "收桨停顿", "draw-through": "拉到底",
+    "hands-away-pause": "推手后停顿", "ratio-1-2": "一比二节奏", "slow-slide": "慢滑座", "low-rate-power": "低桨频全幅度",
+    "loose-grip": "放松握把", "low-shoulders": "沉肩", "breathing": "呼吸节奏", "neutral-back": "背部中立", "relax-recovery": "放松回桨",
+    "listen-water": "听水声", "quiet-slide": "安静滑座", "eyes-closed": "闭眼划", "feet-out": "松开脚带",
+  },
+  friendly: {
+    cues: cueTable({
+      "arms-only": ["双腿伸直，上身稍向后仰，只用手臂划。", "双腿保持平直，让手臂来做功。"],
+      "arms-body": ["双腿保持伸直，从髋部带动上身前倾，然后伸出手臂。", "髋部摆动，膝盖保持压低。"],
+      "quarter-slide": ["加一点腿，只向前滑四分之一的滑轨。", "滑座短一些，但顺序不变：腿、躯干、手臂。"],
+      "half-slide": ["现在半滑座，按腿、躯干、手臂的顺序，短而干脆。", "只滑到一半，稳稳地控制住。"],
+      "full-slide": ["现在完整的一桨，又长又放松：腿、躯干、手臂。", "用满整个滑轨，保持放松。"],
+      "pick-drill": ["我们一步步搭建划桨动作：先手臂，再躯干，然后四分之一、半滑座和全滑座。", "每一阶段加入一个身体部位，保持顺序。"],
+      "reverse-pick": ["我们一步步拆解划桨动作，从全滑座一直到只用手臂，节奏保持不变。", "每一阶段更短，但节奏一样平稳。"],
+      "legs-only": ["手臂伸长，上身前倾，只用腿蹬。", "手臂像绳子一样伸直，所有力量都来自双腿。"],
+      "legs-body": ["手臂保持伸直，双腿先蹬，然后打开上身。", "先腿后躯干，手臂只是握住。"],
+      "recovery-sequence": ["回桨时先推手，再前倾上身，最后才弯膝。", "手、躯干、滑座，按这个顺序。"],
+      "catch-pause": ["在前端停顿一秒，然后快速蹬出。", "在前端静止片刻，然后快速有力地蹬。"],
+      "quick-catch": ["同样的力量，只是更早，从第一厘米就开始用力。", "双腿一动就感觉到压力。"],
+      "hang": ["手臂像绳子一样伸长，把体重挂在把手上，而不是用手臂拉。", "挂住，不要拉，手臂只负责收尾。"],
+      "legs-first-10": ["拉桨的前十厘米只属于双腿。", "先蹬，手臂等一等。"],
+      "connected-drive": ["座椅和把手一起移动，别让座椅先滑走。", "把手和座椅同步移动。"],
+      "smooth-pressure": ["像挤海绵一样平稳地加力，不要猛拽。", "挤压，不要猛拉。"],
+      "power-10": ["十桨全力，把所有力量放到腿上，然后放松。", "全力发力，用腿狠狠地蹬。"],
+      "finish-pause": ["在收桨处保持一秒，坐直，把手停在下肋处。", "收桨时坐直停一下，然后推手。"],
+      "draw-through": ["把把手一直拉到身体再放开。", "每一桨都拉到身体再结束。"],
+      "hands-away-pause": ["推手后短暂停顿，然后前倾上身，再滑座。", "推手，短暂停顿，然后前滑。"],
+      "ratio-1-2": ["跟我一起数：拉桨数一，回桨数二、三。", "拉桨一，回桨二、三。"],
+      "slow-slide": ["让船在你身下滑行，慢慢前滑，快速拉桨。", "拉桨快，滑座慢。"],
+      "low-rate-power": ["低桨频，长划幅，每一桨都全力。", "又长又有力，前滑时不着急。"],
+      "loose-grip": ["手指像钩子一样勾住把手，拇指放松。", "手指像钩子，手腕平直放松。"],
+      "low-shoulders": ["肩膀远离耳朵，脖子拉长。", "沉下肩膀，放松它们。"],
+      "breathing": ["拉桨时呼气，前滑时吸气。", "拉桨呼气，回桨吸气。"],
+      "neutral-back": ["从髋部转动，背部拉长，前端不要弓背。", "背部挺直，从髋部摆动。"],
+      "relax-recovery": ["拉桨时发力，前滑时休息，全身放松。", "放松地前滑，休息自然就来了。"],
+      "listen-water": ["听水箱的声音：每桨一个均匀的哗声，开始时没有咕噜声。", "每桨一个干净的哗声。"],
+      "quiet-slide": ["让回桨安静无声，前端不要撞击。", "轻柔安静地到达前端。"],
+      "eyes-closed": ["闭上眼睛划十桨，感受节奏。", "感受节奏，而不是看屏幕。"],
+      "feet-out": ["松开脚带，如果收桨时你还稳坐在座椅上，说明时机正确。", "把手低拉，在座椅上保持平衡。"],
+    }),
+    intro: (name: string, cue: string) => `技术练习：${name}。${cue}`,
+    introNew: (name: string, cue: string) => `${cue}这个练习叫${name}。`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `第${n}阶段：${name}，${strokes}桨。` : `第${n}阶段：${name}。`),
+    end: () => '回到正常划行。',
+  },
+  drill: {
+    cues: cueTable({
+      "arms-only": ["腿放平，稍微后仰，只用手臂，别的都不动！", "腿别动，手臂干活！"],
+      "arms-body": ["腿伸直，髋部摆动，然后手臂，开始！", "膝盖压住，摆动上身！"],
+      "quarter-slide": ["四分之一滑座，一点点腿，多一厘米都不行！", "四分之一，我说了，短一点！"],
+      "half-slide": ["半滑座，腿、躯干、手臂，短而干脆！", "只到一半，不许再往前，新兵！"],
+      "full-slide": ["全滑座，长划幅，保持放松！", "一直到底，又长又放松！"],
+      "pick-drill": ["开始搭建，手臂、躯干、四分之一、半滑座、全滑座，按顺序来！", "一次一个部位，不许偷懒！"],
+      "reverse-pick": ["开始拆解，从全滑座到只用手臂，节奏不变！", "每阶段更短，节奏一样！"],
+      "legs-only": ["手臂伸长，上身前倾，只用腿，蹬！", "手臂是绳子，腿来干活！"],
+      "legs-body": ["手臂伸直，腿先蹬，然后打开上身，开始！", "先腿后躯干，手臂只是挂着！"],
+      "recovery-sequence": ["先手，再躯干，最后膝盖，每一桨都这样！", "手、躯干、滑座，按顺序！"],
+      "catch-pause": ["在前端定住一秒，然后爆发！", "前端停住，然后冲！"],
+      "quick-catch": ["从第一厘米就发力，不许慢慢来！", "早点抓水，新兵！"],
+      "hang": ["手臂像绳子，挂在把手上，别拉！", "挂住，别拉！"],
+      "legs-first-10": ["前十厘米只用腿，手臂等着！", "先腿，手臂排队等着！"],
+      "connected-drive": ["座椅和把手一起走，别让座椅跑掉！", "座椅和把手一起！"],
+      "smooth-pressure": ["像挤海绵一样均匀发力，不许猛拽！", "挤，别拽！"],
+      "power-10": ["十桨冲刺，全部力量给腿，现在！", "再用力，腿，腿，腿！"],
+      "finish-pause": ["收桨时定住一秒，坐直，把手到肋骨！", "收桨坐直，停住！"],
+      "draw-through": ["一直拉到身体，不许半桨！", "拉到底，新兵！"],
+      "hands-away-pause": ["推手，停，然后躯干，然后滑座！", "推手，停顿，然后走！"],
+      "ratio-1-2": ["拉桨一，回桨二三，数出来！", "一，二三，继续数！"],
+      "slow-slide": ["拉桨快，滑座慢，没人在追你！", "慢慢滑！"],
+      "low-rate-power": ["低桨频，长划幅，每一桨都全力！", "又长又狠，别着急！"],
+      "loose-grip": ["手指像钩子，拇指放松，你不是在掐它！", "握松一点！"],
+      "low-shoulders": ["肩膀放下，远离耳朵，脖子拉长！", "沉肩，新兵！"],
+      "breathing": ["拉桨呼气，回桨吸气，每一桨都这样！", "拉桨呼气，回桨吸气！"],
+      "neutral-back": ["背拉长，从髋部转动，前端不许弓背！", "背挺直，髋部摆动！"],
+      "relax-recovery": ["拉桨干活，前滑休息，放松！", "回桨放松！"],
+      "listen-water": ["听那个水箱，每桨一个干净的哗声，不许咕噜！", "一个干净的哗声，我说了！"],
+      "quiet-slide": ["安静回桨，我不想听到前端有撞击声！", "前端安静！"],
+      "eyes-closed": ["闭眼划十桨，感受节奏！", "闭眼，感受！"],
+      "feet-out": ["脚带松开，收桨时坐稳，否则时机就错了！", "把手放低，坐稳！"],
+    }),
+    intro: (name: string, cue: string) => `技术练习：${name}！${cue}`,
+    introNew: (name: string, cue: string) => `${cue}这就是${name}！`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `第${n}阶段：${name}，${strokes}桨！` : `第${n}阶段：${name}！`),
+    end: () => '回到正常划行，继续！',
+  },
+  ui: {
+    title: '技术',
+    include: '加入技术练习',
+    includeNote: '在平稳阶段加入短小的练习：教练说出练习名称并用一句话解释，然后你回到正常划行。',
+    frequency: '频率：',
+    freq: { few: '少', normal: '正常', many: '多' },
+    level: '级别：',
+    levels: { basic: '基础', advanced: '进阶' },
+    optIn: '也包括闭眼和松开脚带的练习',
+    warmup: '技术热身：从只用手臂逐步到全滑座（放松阶段反过来）',
+    warmupLen: '长度：',
+    warmupLens: { short: '短（3个阶段）', normal: '正常（5个阶段）' },
+    experience: '划船经验：',
+    experiences: { new: '划船新手', some: '有一些经验', experienced: '有经验／俱乐部', competitive: '竞赛' },
+    askTitle: '你有多少划船经验？',
+    askNote: '这会设置合适的技术默认值——你可以随时修改。',
+    device: '划船机：',
+    deviceTypes: { water: '水阻', air: '风阻', magnetic: '磁阻', other: '其他' },
+    straps: '可调节脚带',
+    forceCurve: { yes: '力量曲线：已检测到', no: '力量曲线：（尚）未检测到' },
+    planned: (n: number) => `计划了${n}个技术练习。`,
+    legend: '技术练习',
+    zone: '技术',
+    label: (name: string) => `技术：${name}`,
+    strokesLeft: (n: number) => `还剩${n}桨`,
+    done: (pts: number) => `练习完成 +${pts}`,
+    historySuffix: ' · 技术',
+  },
+};
 
 const zh: Messages = {
   app: {
@@ -322,6 +445,7 @@ const zh: Messages = {
     lost: '心率带已断开 – 正在重新连接 …',
   },
   coach,
+  technique,
 };
 
 export default zh;

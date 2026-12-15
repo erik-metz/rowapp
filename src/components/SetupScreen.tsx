@@ -16,7 +16,10 @@ import { planLabel } from "@/lib/training/labels";
 import { bestRun, history, tests } from "@/lib/training/history";
 import { opponentLevel, saveSettings, settings, type Settings } from "@/lib/training/settings";
 import { AGGRESSIVENESS, type Aggressiveness } from "@/lib/training/opponent";
-import { dev, game, metro, sim, voice } from "@/lib/session";
+import { dev, forces, game, metro, sim, voice } from "@/lib/session";
+import { ble } from "@/lib/ble/esp";
+import { planSlots } from "@/lib/technique/slots";
+import { EXPERIENCES, experienceDefaults, FREQUENCIES, LEVELS, ROWER_TYPES, techKey, type Experience, type TechniqueSettings } from "@/lib/technique/settings";
 import PlanTimeline from "./PlanTimeline";
 import HistoryTable from "./HistoryTable";
 import HeartRateCard from "./HeartRateCard";
@@ -79,6 +82,7 @@ export default function SetupScreen() {
 
   const isTest = settings.mode === "test";
   const plan = makePlan(settings.mode, settings.amount, settings.intensity, settings.ref);
+  const slots = isTest ? [] : planSlots(plan, settings.technique);
   const allValues = voices.groups.flatMap((g) => g.options.map((o) => o.value));
 
   const setMode = (mode: Mode) => update({ mode, amount: mode === "time" ? 30 : mode === "dist" ? 2000 : 0 });
@@ -131,6 +135,7 @@ export default function SetupScreen() {
         </select>
       </div>
       <div className="sub">{m.app.subtitle}</div>
+      {settings.experience === undefined && <ExperienceAsk onPick={(e) => update({ experience: e, technique: experienceDefaults(e) })} />}
 
       <div className="card">
         <h2>{m.setup.machine}</h2>
@@ -182,15 +187,17 @@ export default function SetupScreen() {
 
       <div className="card">
         <h2>{m.setup.plan}</h2>
-        <PlanTimeline plan={plan} id="plan-preview" />
+        <PlanTimeline plan={plan} id="plan-preview" slots={slots} />
         <div className="legend">
           <span><i style={{ background: "var(--warm)" }} />{m.segName.warm}</span>
           <span><i style={{ background: "var(--base)" }} />{m.segName.base}</span>
           <span><i style={{ background: "var(--sprint)" }} />{m.setup.legendWork}</span>
           <span><i style={{ background: "var(--rest)" }} />{m.segName.rest}</span>
           <span><i style={{ background: "var(--cool)" }} />{m.segName.cool}</span>
+          {slots.length > 0 && <span><i className="tech" />{m.technique.ui.legend}</span>}
         </div>
         <PlanText />
+        {slots.length > 0 && <p className="muted" id="tech-planned" style={{ marginTop: 0 }}>{m.technique.ui.planned(slots.length)}</p>}
         <div className="row">
           <label htmlFor="ref-power">{m.setup.refLabel}</label>
           <input
@@ -240,6 +247,8 @@ export default function SetupScreen() {
         </div>
       </div>
 
+      {!isTest && <TechniqueCard update={update} />}
+
       <div id="start-row">
         <button id="start-btn" className="primary" disabled={!dev.connected} onClick={() => game.start({ ...settings, opponent: opponentLevel(settings) })}>{m.setup.start}</button>
       </div>
@@ -264,7 +273,7 @@ function PlanText() {
   }
   const main = plan.segs.find((s) => s.kind === "base" || s.kind === "work");
   const sprint = plan.segs.find((s) => s.kind === "sprint");
-  const best = bestRun(planKey(settings.mode, settings.amount, settings.intensity));
+  const best = bestRun(techKey(planKey(settings.mode, settings.amount, settings.intensity), settings.technique));
   const html = m.setup.planSummary({
     label: planLabel(settings.mode, settings.amount, settings.intensity, m, fmt),
     total: fmtTime(plan.total),
@@ -277,4 +286,71 @@ function PlanText() {
     best: best && settings.best ? { time: fmtTime(best.secs), dist: fmt.dist(best.dist) } : null,
   });
   return <p id="plan-text" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+/** Asked once on the start page (no account): sets the technique defaults (Plan 10, experience profile). */
+function ExperienceAsk({ onPick }: { onPick: (e: Experience) => void }) {
+  const { m } = useI18n();
+  const T = m.technique.ui;
+  return (
+    <div className="card" id="experience-ask">
+      <h2>{T.askTitle}</h2>
+      <div className="row">
+        {EXPERIENCES.map((e) => <button key={e} className="chip" onClick={() => onPick(e)}>{T.experiences[e]}</button>)}
+      </div>
+      <p className="muted" style={{ margin: "12px 0 0", fontSize: 14 }}>{T.askNote}</p>
+    </div>
+  );
+}
+
+/** Technique drills, build-up warm-up, experience and rowing machine. */
+function TechniqueCard({ update }: { update: (patch: Partial<Settings>) => void }) {
+  const { m } = useI18n();
+  const T = m.technique.ui;
+  const t = settings.technique, d = settings.device;
+  const setT = (patch: Partial<TechniqueSettings>) => update({ technique: { ...t, ...patch } });
+  const curves = dev.source === "sim" || ble.forceCurve || forces.list.length > 0;
+  return (
+    <div className="card tech-card">
+      <h2>{T.title}</h2>
+      <label><input id="opt-tech" type="checkbox" checked={t.on} onChange={(e) => setT({ on: e.target.checked })} /> {T.include}</label>
+      <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>{T.includeNote}</p>
+      {t.on && (
+        <div className="row">
+          <span>{T.frequency}</span>
+          {FREQUENCIES.map((f) => <button key={f} className={"chip" + (t.freq === f ? " on" : "")} onClick={() => setT({ freq: f })}>{T.freq[f]}</button>)}
+          <label htmlFor="tech-level">{T.level}</label>
+          <select id="tech-level" className="num" style={{ width: "auto" }} value={t.level} onChange={(e) => setT({ level: e.target.value as TechniqueSettings["level"] })}>
+            {LEVELS.map((l) => <option key={l} value={l}>{T.levels[l]}</option>)}
+          </select>
+          {t.level === "advanced" && <label><input id="opt-tech-optin" type="checkbox" checked={t.optIn} onChange={(e) => setT({ optIn: e.target.checked })} /> {T.optIn}</label>}
+        </div>
+      )}
+      <div className="row">
+        <label><input id="opt-tech-warmup" type="checkbox" checked={t.warmup} onChange={(e) => setT({ warmup: e.target.checked })} /> {T.warmup}</label>
+        {t.warmup && (
+          <>
+            <label htmlFor="tech-warmup-len">{T.warmupLen}</label>
+            <select id="tech-warmup-len" className="num" style={{ width: "auto" }} value={t.warmupLen} onChange={(e) => setT({ warmupLen: e.target.value as TechniqueSettings["warmupLen"] })}>
+              {(["short", "normal"] as const).map((l) => <option key={l} value={l}>{T.warmupLens[l]}</option>)}
+            </select>
+          </>
+        )}
+      </div>
+      <div className="row">
+        <label htmlFor="tech-experience">{T.experience}</label>
+        <select id="tech-experience" className="num" style={{ width: "auto" }} value={settings.experience ?? ""}
+          onChange={(e) => { const x = e.target.value as Experience; update({ experience: x, technique: experienceDefaults(x) }); }}>
+          {settings.experience === undefined && <option value="">–</option>}
+          {EXPERIENCES.map((x) => <option key={x} value={x}>{T.experiences[x]}</option>)}
+        </select>
+        <label htmlFor="tech-device">{T.device}</label>
+        <select id="tech-device" className="num" style={{ width: "auto" }} value={d.type} onChange={(e) => update({ device: { ...d, type: e.target.value as typeof d.type } })}>
+          {ROWER_TYPES.map((x) => <option key={x} value={x}>{T.deviceTypes[x]}</option>)}
+        </select>
+        <label><input id="opt-straps" type="checkbox" checked={d.straps} onChange={(e) => update({ device: { ...d, straps: e.target.checked } })} /> {T.straps}</label>
+        <span className="muted" style={{ fontSize: 13 }}>{curves ? T.forceCurve.yes : T.forceCurve.no}</span>
+      </div>
+    </div>
+  );
 }

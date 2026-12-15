@@ -35,6 +35,11 @@ button:disabled { opacity: .45; cursor: default; }
 #plan-preview { display: flex; height: 34px; border-radius: 8px; overflow: hidden; margin: 6px 0 10px; }
 #plan-preview div, #timeline div { height: 100%; }
 .tl-seg { border-right: 1px solid #0006; }
+/* technique drill slots (Plan 10): a striped band over the bottom of the timeline */
+.tl-tech { position: absolute; bottom: 0; height: 40% !important; min-width: 3px; pointer-events: auto;
+  background: repeating-linear-gradient(135deg, #fff 0 3px, #fff6 3px 6px); border-radius: 2px; }
+.legend i.tech { background: repeating-linear-gradient(135deg, #fff 0 3px, #fff6 3px 6px); }
+.tech-card .row { margin-top: 10px; }
 .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
 .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 #plan-text { font-size: 15px; line-height: 1.5; }

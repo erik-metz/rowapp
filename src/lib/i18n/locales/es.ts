@@ -2,6 +2,7 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
+import { cueTable } from '../../technique/texts';
 import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
@@ -103,6 +104,128 @@ const intensity: Record<Intensity, { name: string; text: string }> = {
 };
 
 const metroModes: Record<MetroMode, string> = { off: 'Apagado', click: 'Clic', stroke: '«¡Rema!»', andStroke: '«Y… ¡rema!»' };
+
+/** Technique drills (Plan 10). */
+const technique: Messages['technique'] = {
+  names: {
+    "arms-only": "solo brazos", "arms-body": "brazos y tronco", "quarter-slide": "cuarto de carro", "half-slide": "medio carro", "full-slide": "carro completo",
+    "pick-drill": "pick drill", "reverse-pick": "pick drill inverso", "legs-only": "solo piernas", "legs-body": "piernas y tronco", "recovery-sequence": "orden de la recuperación",
+    "catch-pause": "pausa en el ataque", "quick-catch": "ataque rápido", "hang": "colgarse del mango",
+    "legs-first-10": "piernas primero", "connected-drive": "pasada conectada", "smooth-pressure": "presión uniforme", "power-10": "power ten",
+    "finish-pause": "pausa en el final", "draw-through": "tirar hasta el final",
+    "hands-away-pause": "pausa manos fuera", "ratio-1-2": "ritmo uno a dos", "slow-slide": "carro lento", "low-rate-power": "ritmo bajo, recorrido completo",
+    "loose-grip": "agarre suelto", "low-shoulders": "hombros abajo", "breathing": "ritmo de respiración", "neutral-back": "espalda neutra", "relax-recovery": "recuperación relajada",
+    "listen-water": "escuchar el agua", "quiet-slide": "carro silencioso", "eyes-closed": "ojos cerrados", "feet-out": "pies fuera",
+  },
+  friendly: {
+    cues: cueTable({
+      "arms-only": ["Piernas estiradas, tronco un poco hacia atrás, y rema solo con los brazos.", "Las piernas quietas, los brazos hacen el trabajo."],
+      "arms-body": ["Las piernas siguen estiradas, balancea el tronco desde la cadera y luego estira los brazos.", "La cadera balancea, las rodillas se quedan abajo."],
+      "quarter-slide": ["Añade un poco de pierna y avanza solo un cuarto del carro.", "Carro corto, pero con el orden: piernas, tronco, brazos."],
+      "half-slide": ["Ahora medio carro, piernas, tronco y brazos en ese orden, corto y limpio.", "Solo hasta la mitad del carro, bien controlado."],
+      "full-slide": ["Ahora la palada completa, larga y relajada: piernas, tronco, brazos.", "Usa todo el carro y mantente relajado."],
+      "pick-drill": ["Construimos la palada paso a paso: brazos, luego tronco, luego cuarto, medio y carro completo.", "Cada etapa añade una parte del cuerpo, mantén el orden."],
+      "reverse-pick": ["Desmontamos la palada paso a paso, del carro completo hasta solo brazos, manteniendo el ritmo.", "Cada etapa más corta, pero el mismo ritmo tranquilo."],
+      "legs-only": ["Brazos largos, tronco adelante, y empuja solo con las piernas.", "Los brazos largos como cuerdas, todo el trabajo viene de las piernas."],
+      "legs-body": ["Los brazos siguen rectos mientras empujan las piernas y luego se abre el tronco.", "Primero piernas, luego el tronco, los brazos solo sujetan."],
+      "recovery-sequence": ["Al volver, primero las manos, luego el tronco y solo después dobla las rodillas.", "Manos, tronco, carro, en ese orden."],
+      "catch-pause": ["Haz una pausa de un segundo delante y luego empuja rápido.", "Quieto delante, después un empuje rápido y fuerte."],
+      "quick-catch": ["La misma fuerza, pero antes, con presión desde el primer centímetro.", "Siente la presión en cuanto se mueven las piernas."],
+      "hang": ["Brazos largos como cuerdas, cuelga el peso del cuerpo del mango en lugar de tirar con los brazos.", "Cuélgate, no tires, los brazos solo terminan la palada."],
+      "legs-first-10": ["Los primeros diez centímetros de la pasada son solo de las piernas.", "Primero empujar, los brazos esperan."],
+      "connected-drive": ["Asiento y mango se mueven juntos, que el asiento no se escape.", "Mango y asiento viajan juntos."],
+      "smooth-pressure": ["Aumenta la presión con suavidad, como al exprimir una esponja, sin tirones.", "Aprieta, no des tirones."],
+      "power-10": ["Diez paladas de potencia con todo en las piernas y luego relájate.", "Presión máxima, empuja fuerte con las piernas."],
+      "finish-pause": ["Mantén un segundo en el final, sentado erguido con el mango en las costillas bajas.", "Pausa erguido en el final, luego manos fuera."],
+      "draw-through": ["Tira del mango hasta el cuerpo antes de soltarlo.", "Termina cada palada junto al cuerpo."],
+      "hands-away-pause": ["Haz una breve pausa después de sacar las manos, luego el tronco y luego el carro.", "Manos fuera, una pausa corta y luego avanza."],
+      "ratio-1-2": ["Cuenta conmigo: uno en la pasada, dos y tres en la vuelta.", "Uno en la pasada, dos, tres en la recuperación."],
+      "slow-slide": ["Deja correr el barco bajo ti, avanzando despacio y empujando rápido.", "Pasada rápida, carro lento."],
+      "low-rate-power": ["Ritmo bajo, paladas largas y toda la potencia en cada palada.", "Largo y fuerte, tómate tu tiempo al avanzar."],
+      "loose-grip": ["Sujeta el mango con los dedos en gancho y los pulgares relajados.", "Dedos como ganchos, muñecas rectas y sueltas."],
+      "low-shoulders": ["Mantén los hombros lejos de las orejas y el cuello largo.", "Baja los hombros y relájalos."],
+      "breathing": ["Espira en la pasada e inspira al avanzar.", "Fuera en la pasada, dentro en la recuperación."],
+      "neutral-back": ["Bascula desde la cadera con la espalda larga y sin redondearla delante.", "Espalda larga, balanceo desde la cadera."],
+      "relax-recovery": ["Trabaja en la pasada, descansa al avanzar y suelta todo.", "Suelto al avanzar, el descanso viene solo."],
+      "listen-water": ["Escucha el tanque: un silbido uniforme por palada y nada de borboteo al inicio.", "Un silbido limpio por palada."],
+      "quiet-slide": ["Haz la recuperación en silencio, sin golpe delante.", "Llega delante con suavidad y en silencio."],
+      "eyes-closed": ["Cierra los ojos durante diez paladas y siente el ritmo.", "Siente el ritmo, no la pantalla."],
+      "feet-out": ["Afloja las correas, y si te quedas en el asiento al final, tu timing es correcto.", "Lleva el mango bajo y mantén el equilibrio en el asiento."],
+    }),
+    intro: (name: string, cue: string) => `Técnica: ${name}. ${cue}`,
+    introNew: (name: string, cue: string) => `${cue} Este ejercicio se llama ${name}.`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `Etapa ${n}: ${name}, ${strokes} paladas.` : `Etapa ${n}: ${name}.`),
+    end: () => 'Y volvemos a remar normal.',
+  },
+  drill: {
+    cues: cueTable({
+      "arms-only": ["¡Piernas abajo, un poco hacia atrás, solo brazos, nada más!", "¡Piernas quietas, trabajan los brazos!"],
+      "arms-body": ["¡Piernas rectas, balanceo de cadera, luego los brazos, vamos!", "¡Rodillas abajo, balancea ese tronco!"],
+      "quarter-slide": ["¡Cuarto de carro, un poco de pierna, ni un centímetro más!", "¡Cuarto, he dicho, corto!"],
+      "half-slide": ["¡Medio carro, piernas, tronco, brazos, corto y limpio!", "¡Hasta la mitad y ni un paso más, recluta!"],
+      "full-slide": ["¡Carro completo, paladas largas, suelto!", "¡Hasta el fondo, largo y relajado!"],
+      "pick-drill": ["¡Construimos, brazos, tronco, cuarto, medio, carro completo, en ese orden!", "¡Una parte del cuerpo cada vez, sin atajos!"],
+      "reverse-pick": ["¡Desmontamos, del carro completo a solo brazos, el ritmo no cambia!", "¡Cada etapa más corta, mismo ritmo!"],
+      "legs-only": ["¡Brazos largos, tronco adelante, solo piernas, empuja!", "¡Los brazos son cuerdas, trabajan las piernas!"],
+      "legs-body": ["¡Brazos rectos, empujan las piernas, luego se abre el tronco, vamos!", "¡Piernas, luego tronco, los brazos solo cuelgan!"],
+      "recovery-sequence": ["¡Primero manos, luego tronco, rodillas al final, en cada palada!", "¡Manos, tronco, carro, en ese orden!"],
+      "catch-pause": ["¡Congélate delante un segundo y luego explota!", "¡Quieto delante, y ahora ya!"],
+      "quick-catch": ["¡Presión desde el primer centímetro, sin dormirse!", "¡Agarra pronto, recluta!"],
+      "hang": ["¡Brazos como cuerdas, cuélgate del mango, no tires!", "¡Cuélgate, no tires!"],
+      "legs-first-10": ["¡Los primeros diez centímetros solo piernas, los brazos esperan!", "¡Primero piernas, los brazos esperan su turno!"],
+      "connected-drive": ["¡Asiento y mango juntos, que no se te escape el asiento!", "¡Asiento y mango juntos!"],
+      "smooth-pressure": ["¡Presión suave como exprimir una esponja, sin tirones!", "¡Aprieta, no tires de golpe!"],
+      "power-10": ["¡Power ten, todo a las piernas, ya!", "¡Más fuerte, piernas, piernas, piernas!"],
+      "finish-pause": ["¡Congélate un segundo en el final, erguido, mango a las costillas!", "¡Erguido en el final, aguanta!"],
+      "draw-through": ["¡Tira hasta el cuerpo, nada de medias paladas!", "¡Hasta el final, recluta!"],
+      "hands-away-pause": ["¡Manos fuera, alto, luego tronco, luego carro!", "¡Manos fuera, pausa, y ya!"],
+      "ratio-1-2": ["¡Uno en la pasada, dos-tres en la vuelta, cuenta!", "¡Uno, dos-tres, sigue contando!"],
+      "slow-slide": ["¡Pasada rápida, carro lento, nadie te persigue!", "¡Despacio en el carro!"],
+      "low-rate-power": ["¡Ritmo bajo, paladas largas, toda la potencia cada vez!", "¡Largo y fuerte, sin prisas!"],
+      "loose-grip": ["¡Dedos en gancho, pulgares sueltos, no lo estás estrangulando!", "¡Afloja ese agarre!"],
+      "low-shoulders": ["¡Hombros abajo, lejos de las orejas, cuello largo!", "¡Hombros abajo, recluta!"],
+      "breathing": ["¡Espira en la pasada, inspira en la vuelta, en cada palada!", "¡Fuera en la pasada, dentro en la vuelta!"],
+      "neutral-back": ["¡Espalda larga, bascula desde la cadera, nada de joroba delante!", "¡Espalda recta, balanceo de cadera!"],
+      "relax-recovery": ["¡Trabaja en la pasada, descansa al avanzar, suelto!", "¡Suelto en la recuperación!"],
+      "listen-water": ["¡Escucha ese tanque, un silbido limpio por palada, sin borboteo!", "¡Un silbido limpio, he dicho!"],
+      "quiet-slide": ["¡Recuperación silenciosa, no quiero oír ni un golpe delante!", "¡Silencio delante!"],
+      "eyes-closed": ["¡Ojos cerrados diez paladas, siente el ritmo!", "¡Ojos cerrados, siéntelo!"],
+      "feet-out": ["¡Correas sueltas, quédate en el asiento al final o tu timing falla!", "¡Mango bajo, quédate en el asiento!"],
+    }),
+    intro: (name: string, cue: string) => `¡Ejercicio de técnica: ${name}! ${cue}`,
+    introNew: (name: string, cue: string) => `${cue} ¡Esto es ${name}!`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `¡Etapa ${n}: ${name}, ${strokes} paladas!` : `¡Etapa ${n}: ${name}!`),
+    end: () => '¡De vuelta a remar normal, vamos!',
+  },
+  ui: {
+    title: 'Técnica',
+    include: 'Incluir ejercicios de técnica',
+    includeNote: 'Ejercicios cortos en las fases tranquilas: el entrenador dice el nombre y lo explica en una frase, y luego vuelves a remar normal.',
+    frequency: 'Frecuencia:',
+    freq: { few: 'pocos', normal: 'normal', many: 'muchos' },
+    level: 'Nivel:',
+    levels: { basic: 'básico', advanced: 'avanzado' },
+    optIn: 'También ejercicios con los ojos cerrados y sin correas',
+    warmup: 'Calentamiento técnico: de solo brazos a carro completo (al revés en la vuelta a la calma)',
+    warmupLen: 'Duración:',
+    warmupLens: { short: 'corto (3 etapas)', normal: 'normal (5 etapas)' },
+    experience: 'Experiencia en remo:',
+    experiences: { new: 'Nuevo en el remo', some: 'Algo de experiencia', experienced: 'Con experiencia / club', competitive: 'Competición' },
+    askTitle: '¿Cuánta experiencia tienes en remo?',
+    askNote: 'Así ajustamos la técnica de forma sensata; puedes cambiarlo todo en cualquier momento.',
+    device: 'Remoergómetro:',
+    deviceTypes: { water: 'de agua', air: 'de aire', magnetic: 'magnético', other: 'otro' },
+    straps: 'correas de pie ajustables',
+    forceCurve: { yes: 'curvas de fuerza: detectadas', no: 'curvas de fuerza: no detectadas (aún)' },
+    planned: (n: number) => (n === 1 ? '1 ejercicio de técnica previsto.' : `${n} ejercicios de técnica previstos.`),
+    legend: 'Ejercicio de técnica',
+    zone: 'Técnica',
+    label: (name: string) => `Técnica: ${name}`,
+    strokesLeft: (n: number) => (n === 1 ? 'queda 1 palada' : `quedan ${n} paladas`),
+    done: (pts: number) => `Ejercicio hecho +${pts}`,
+    historySuffix: ' · técnica',
+  },
+};
 
 const es: Messages = {
   app: {
@@ -322,6 +445,7 @@ const es: Messages = {
     lost: 'Banda de pecho desconectada – reconectando …',
   },
   coach,
+  technique,
 };
 
 export default es;

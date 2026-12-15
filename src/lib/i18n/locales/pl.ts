@@ -2,6 +2,7 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
+import { cueTable } from '../../technique/texts';
 import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
@@ -109,6 +110,128 @@ const intensity: Record<Intensity, { name: string; text: string }> = {
 };
 
 const metroModes: Record<MetroMode, string> = { off: 'Wył.', click: 'Klik', stroke: '„Ciągnij!”', andStroke: '„I – ciągnij!”' };
+
+/** Technique drills (Plan 10). */
+const technique: Messages['technique'] = {
+  names: {
+    "arms-only": "same ramiona", "arms-body": "ramiona i tułów", "quarter-slide": "ćwierć wózka", "half-slide": "pół wózka", "full-slide": "pełny wózek",
+    "pick-drill": "pick drill", "reverse-pick": "odwrócony pick drill", "legs-only": "same nogi", "legs-body": "nogi i tułów", "recovery-sequence": "kolejność powrotu",
+    "catch-pause": "pauza w zachwycie", "quick-catch": "szybki zachwyt", "hang": "zawiś na uchwycie",
+    "legs-first-10": "najpierw nogi", "connected-drive": "połączone pociągnięcie", "smooth-pressure": "równy nacisk", "power-10": "power ten",
+    "finish-pause": "pauza w wykończeniu", "draw-through": "dociągnięcie",
+    "hands-away-pause": "pauza po odejściu rąk", "ratio-1-2": "rytm jeden do dwóch", "slow-slide": "wolny wózek", "low-rate-power": "niskie tempo, pełna długość",
+    "loose-grip": "luźny chwyt", "low-shoulders": "barki w dół", "breathing": "rytm oddechu", "neutral-back": "neutralne plecy", "relax-recovery": "rozluźniony powrót",
+    "listen-water": "słuchaj wody", "quiet-slide": "cichy wózek", "eyes-closed": "oczy zamknięte", "feet-out": "stopy luźno",
+  },
+  friendly: {
+    cues: cueTable({
+      "arms-only": ["Nogi proste, tułów lekko do tyłu, i wiosłuj tylko ramionami.", "Nogi zostają płasko, pracują ramiona."],
+      "arms-body": ["Nogi zostają proste, przechyl tułów do przodu z bioder, potem wyciągnij ramiona.", "Biodra się kołyszą, kolana zostają na dole."],
+      "quarter-slide": ["Dodaj trochę nóg i podjedź tylko na ćwierć wózka.", "Krótki wózek, ale z kolejnością: nogi, tułów, ramiona."],
+      "half-slide": ["Teraz pół wózka, nogi, tułów i ramiona w tej kolejności, krótko i zdecydowanie.", "Tylko do połowy wózka, spokojnie i pod kontrolą."],
+      "full-slide": ["Teraz pełne pociągnięcie, długo i swobodnie: nogi, tułów, ramiona.", "Wykorzystaj cały wózek i zostań rozluźniony."],
+      "pick-drill": ["Budujemy pociągnięcie krok po kroku: ramiona, potem tułów, potem ćwierć, pół i pełny wózek.", "Każdy etap dodaje jedną część ciała, trzymaj kolejność."],
+      "reverse-pick": ["Rozbieramy pociągnięcie krok po kroku, od pełnego wózka do samych ramion, w tym samym rytmie.", "Każdy etap krótszy, ale ten sam spokojny rytm."],
+      "legs-only": ["Ramiona długie, tułów z przodu, i odpychaj się tylko nogami.", "Ramiona zostają długie jak liny, cała praca idzie z nóg."],
+      "legs-body": ["Ramiona zostają proste, nogi pchają, a potem otwiera się tułów.", "Najpierw nogi, potem tułów, ramiona tylko trzymają."],
+      "recovery-sequence": ["W drodze powrotnej najpierw ręce, potem tułów i dopiero wtedy zgnij kolana.", "Ręce, tułów, wózek, w tej kolejności."],
+      "catch-pause": ["Zatrzymaj się z przodu na sekundę, potem szybko się odepchnij.", "Bez ruchu z przodu, potem szybkie, mocne pchnięcie."],
+      "quick-catch": ["Ta sama siła, tylko wcześniej, z naciskiem od pierwszego centymetra.", "Poczuj nacisk, gdy tylko ruszą nogi."],
+      "hang": ["Ramiona długie jak liny, zawieś ciężar ciała na uchwycie zamiast ciągnąć ramionami.", "Wiś, nie ciągnij, ramiona tylko kończą pociągnięcie."],
+      "legs-first-10": ["Pierwsze dziesięć centymetrów pociągnięcia należy tylko do nóg.", "Najpierw pchnij, ramiona czekają."],
+      "connected-drive": ["Siedzenie i uchwyt poruszają się razem, nie pozwól siedzeniu uciec.", "Uchwyt i siedzenie jadą razem."],
+      "smooth-pressure": ["Buduj nacisk płynnie jak przy wyciskaniu gąbki, bez szarpnięć.", "Ściskaj, nie szarp."],
+      "power-10": ["Dziesięć mocnych pociągnięć z całą siłą w nogach, potem się rozluźnij.", "Pełny nacisk, mocno nogami."],
+      "finish-pause": ["Zatrzymaj się na sekundę w wykończeniu, wyprostowany, z uchwytem przy dolnych żebrach.", "Pauza wyprostowany w wykończeniu, potem ręce do przodu."],
+      "draw-through": ["Dociągnij uchwyt aż do ciała, zanim go puścisz.", "Kończ każde pociągnięcie przy ciele."],
+      "hands-away-pause": ["Zrób krótką pauzę po odejściu rąk, potem tułów, potem wózek.", "Ręce do przodu, krótka pauza, potem podjedź."],
+      "ratio-1-2": ["Licz ze mną: raz w pociągnięciu, dwa i trzy w drodze powrotnej.", "Raz w pociągnięciu, dwa, trzy w powrocie."],
+      "slow-slide": ["Pozwól łodzi płynąć pod tobą, podjeżdżając powoli i ciągnąc szybko.", "Szybkie pociągnięcie, wolny wózek."],
+      "low-rate-power": ["Niskie tempo, długie pociągnięcia i pełna moc przy każdym z nich.", "Długo i mocno, nie spiesz się do przodu."],
+      "loose-grip": ["Trzymaj uchwyt palcami jak haczykami, z rozluźnionymi kciukami.", "Palce jak haczyki, nadgarstki płasko i luźno."],
+      "low-shoulders": ["Trzymaj barki z dala od uszu, a szyję długą.", "Opuść barki i je rozluźnij."],
+      "breathing": ["Wydychaj w pociągnięciu i wdychaj w drodze do przodu.", "Wydech w pociągnięciu, wdech w powrocie."],
+      "neutral-back": ["Pochylaj się z bioder, z długimi plecami i bez garbienia się z przodu.", "Długie plecy, ruch z bioder."],
+      "relax-recovery": ["Pracuj w pociągnięciu, odpoczywaj w drodze do przodu i rozluźnij wszystko.", "Luźno do przodu, odpoczynek przyjdzie sam."],
+      "listen-water": ["Słuchaj zbiornika: jeden równy szum na pociągnięcie i żadnego bulgotania na początku.", "Jeden czysty szum na pociągnięcie."],
+      "quiet-slide": ["Zrób powrót bezgłośnie, bez uderzenia z przodu.", "Dojedź do przodu miękko i cicho."],
+      "eyes-closed": ["Zamknij oczy na dziesięć pociągnięć i poczuj rytm.", "Czuj rytm, nie ekran."],
+      "feet-out": ["Poluzuj paski, a jeśli w wykończeniu zostaniesz na siedzeniu, twój timing jest dobry.", "Dociągaj uchwyt nisko i utrzymuj równowagę na siedzeniu."],
+    }),
+    intro: (name: string, cue: string) => `Technika: ${name}. ${cue}`,
+    introNew: (name: string, cue: string) => `${cue} To ćwiczenie nazywa się ${name}.`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `Etap ${n}: ${name}, liczba pociągnięć: ${strokes}.` : `Etap ${n}: ${name}.`),
+    end: () => 'I wracamy do normalnego wiosłowania.',
+  },
+  drill: {
+    cues: cueTable({
+      "arms-only": ["Nogi płasko, lekko do tyłu, same ramiona, nic więcej!", "Nogi na dole, pracują ramiona!"],
+      "arms-body": ["Nogi proste, ruch z bioder, potem ramiona, jazda!", "Kolana na dole, rusz tym tułowiem!"],
+      "quarter-slide": ["Ćwierć wózka, trochę nóg, ani centymetra więcej!", "Ćwierć, powiedziałem, krótko!"],
+      "half-slide": ["Pół wózka, nogi, tułów, ramiona, krótko i zdecydowanie!", "Do połowy i ani kroku dalej, rekrucie!"],
+      "full-slide": ["Pełny wózek, długie pociągnięcia, luźno!", "Do samego końca, długo i swobodnie!"],
+      "pick-drill": ["Budujemy, ramiona, tułów, ćwierć, pół, pełny wózek, w tej kolejności!", "Jedna część ciała naraz, bez skrótów!"],
+      "reverse-pick": ["Rozbieramy, od pełnego wózka do samych ramion, rytm się nie zmienia!", "Każdy etap krótszy, ten sam rytm!"],
+      "legs-only": ["Ramiona długie, tułów z przodu, same nogi, pchaj!", "Ramiona to liny, pracują nogi!"],
+      "legs-body": ["Ramiona proste, nogi pchają, potem otwiera się tułów, jazda!", "Nogi, potem tułów, ramiona tylko wiszą!"],
+      "recovery-sequence": ["Najpierw ręce, potem tułów, kolana na końcu, przy każdym pociągnięciu!", "Ręce, tułów, wózek, w tej kolejności!"],
+      "catch-pause": ["Zamrzyj z przodu na sekundę, potem eksploduj!", "Trzymaj z przodu, potem jazda!"],
+      "quick-catch": ["Nacisk od pierwszego centymetra, bez rozkręcania się!", "Łap wcześnie, rekrucie!"],
+      "hang": ["Ramiona jak liny, wiś na uchwycie, nie ciągnij!", "Wiś, nie ciągnij!"],
+      "legs-first-10": ["Pierwsze dziesięć centymetrów same nogi, ramiona czekają!", "Najpierw nogi, ramiona czekają na swoją kolej!"],
+      "connected-drive": ["Siedzenie i uchwyt razem, nie daj temu siedzeniu uciec!", "Siedzenie i uchwyt razem!"],
+      "smooth-pressure": ["Równy nacisk jak wyciskanie gąbki, bez szarpania!", "Ściskaj, nie szarp!"],
+      "power-10": ["Power ten, wszystko w nogi, teraz!", "Mocniej, nogi, nogi, nogi!"],
+      "finish-pause": ["Zamrzyj na sekundę w wykończeniu, prosto, uchwyt do żeber!", "Prosto w wykończeniu, trzymaj!"],
+      "draw-through": ["Ciągnij aż do ciała, żadnych połówek!", "Do samego końca, rekrucie!"],
+      "hands-away-pause": ["Ręce do przodu, stop, potem tułów, potem wózek!", "Ręce do przodu, pauza, potem jazda!"],
+      "ratio-1-2": ["Raz w pociągnięciu, dwa-trzy w powrocie, licz!", "Raz, dwa-trzy, licz dalej!"],
+      "slow-slide": ["Szybkie pociągnięcie, wolny wózek, nikt cię nie goni!", "Powoli na wózku!"],
+      "low-rate-power": ["Niskie tempo, długie pociągnięcia, pełna moc za każdym razem!", "Długo i mocno, bez pośpiechu!"],
+      "loose-grip": ["Palce jak haczyki, luźne kciuki, nikogo tu nie dusisz!", "Poluzuj ten chwyt!"],
+      "low-shoulders": ["Barki w dół, z dala od uszu, szyja długa!", "Barki w dół, rekrucie!"],
+      "breathing": ["Wydech w pociągnięciu, wdech w powrocie, przy każdym pociągnięciu!", "Wydech w pociągnięciu, wdech w powrocie!"],
+      "neutral-back": ["Długie plecy, ruch z bioder, żadnego garbienia z przodu!", "Plecy proste, ruch z bioder!"],
+      "relax-recovery": ["Pracuj w pociągnięciu, odpoczywaj w drodze do przodu, luźno!", "Luźno w powrocie!"],
+      "listen-water": ["Słuchaj tego zbiornika, jeden czysty szum na pociągnięcie, bez bulgotania!", "Jeden czysty szum, powiedziałem!"],
+      "quiet-slide": ["Cichy powrót, nie chcę słyszeć żadnego uderzenia z przodu!", "Cicho z przodu!"],
+      "eyes-closed": ["Oczy zamknięte na dziesięć pociągnięć, czuj rytm!", "Oczy zamknięte, czuj to!"],
+      "feet-out": ["Paski luźno, zostań na siedzeniu w wykończeniu, inaczej timing jest zły!", "Uchwyt nisko, zostań na siedzeniu!"],
+    }),
+    intro: (name: string, cue: string) => `Ćwiczenie techniki: ${name}! ${cue}`,
+    introNew: (name: string, cue: string) => `${cue} To jest ${name}!`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `Etap ${n}: ${name}, liczba pociągnięć: ${strokes}!` : `Etap ${n}: ${name}!`),
+    end: () => 'Wracamy do normalnego wiosłowania, dalej!',
+  },
+  ui: {
+    title: 'Technika',
+    include: 'Dodaj ćwiczenia techniki',
+    includeNote: 'Krótkie ćwiczenia w spokojnych fazach: trener podaje nazwę i wyjaśnia ćwiczenie w jednym zdaniu, potem wracasz do normalnego wiosłowania.',
+    frequency: 'Jak często:',
+    freq: { few: 'rzadko', normal: 'normalnie', many: 'często' },
+    level: 'Poziom:',
+    levels: { basic: 'podstawowy', advanced: 'zaawansowany' },
+    optIn: 'Także ćwiczenia z zamkniętymi oczami i bez pasków na stopy',
+    warmup: 'Rozgrzewka techniczna: od samych ramion do pełnego wózka (odwrotnie w schłodzeniu)',
+    warmupLen: 'Długość:',
+    warmupLens: { short: 'krótka (3 etapy)', normal: 'normalna (5 etapów)' },
+    experience: 'Doświadczenie w wioślarstwie:',
+    experiences: { new: 'Początkujący', some: 'Trochę doświadczenia', experienced: 'Doświadczony / klubowy', competitive: 'Zawodnik' },
+    askTitle: 'Jakie masz doświadczenie w wioślarstwie?',
+    askNote: 'Na tej podstawie ustawimy rozsądne opcje techniki – wszystko możesz zmienić w dowolnej chwili.',
+    device: 'Ergometr:',
+    deviceTypes: { water: 'wodny', air: 'powietrzny', magnetic: 'magnetyczny', other: 'inny' },
+    straps: 'regulowane paski na stopy',
+    forceCurve: { yes: 'krzywe siły: wykryte', no: 'krzywe siły: (jeszcze) nie wykryte' },
+    planned: (n: number) => `Zaplanowane ćwiczenia techniki: ${n}.`,
+    legend: 'Ćwiczenie techniki',
+    zone: 'Technika',
+    label: (name: string) => `Technika: ${name}`,
+    strokesLeft: (n: number) => `pozostało pociągnięć: ${n}`,
+    done: (pts: number) => `Ćwiczenie zaliczone +${pts}`,
+    historySuffix: ' · technika',
+  },
+};
 
 const pl: Messages = {
   app: {
@@ -328,6 +451,7 @@ const pl: Messages = {
     lost: 'Pas rozłączony – łączenie ponownie …',
   },
   coach,
+  technique,
 };
 
 export default pl;

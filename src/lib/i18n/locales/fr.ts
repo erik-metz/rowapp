@@ -2,6 +2,7 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
+import { cueTable } from '../../technique/texts';
 import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
@@ -103,6 +104,128 @@ const intensity: Record<Intensity, { name: string; text: string }> = {
 };
 
 const metroModes: Record<MetroMode, string> = { off: 'Désactivé', click: 'Clic', stroke: '« Tire ! »', andStroke: '« Et… tire ! »' };
+
+/** Technique drills (Plan 10). */
+const technique: Messages['technique'] = {
+  names: {
+    "arms-only": "bras seuls", "arms-body": "bras et buste", "quarter-slide": "quart de coulisse", "half-slide": "demi-coulisse", "full-slide": "coulisse complète",
+    "pick-drill": "pick drill", "reverse-pick": "pick drill inversé", "legs-only": "jambes seules", "legs-body": "jambes et buste", "recovery-sequence": "ordre du retour",
+    "catch-pause": "pause à l'attaque", "quick-catch": "attaque rapide", "hang": "se suspendre à la poignée",
+    "legs-first-10": "jambes d'abord", "connected-drive": "propulsion liée", "smooth-pressure": "pression régulière", "power-10": "power ten",
+    "finish-pause": "pause au dégagé", "draw-through": "tirer jusqu'au bout",
+    "hands-away-pause": "pause mains dégagées", "ratio-1-2": "rythme un pour deux", "slow-slide": "coulisse lente", "low-rate-power": "cadence basse, pleine longueur",
+    "loose-grip": "prise souple", "low-shoulders": "épaules basses", "breathing": "rythme respiratoire", "neutral-back": "dos neutre", "relax-recovery": "retour relâché",
+    "listen-water": "écouter l'eau", "quiet-slide": "coulisse silencieuse", "eyes-closed": "yeux fermés", "feet-out": "pieds libres",
+  },
+  friendly: {
+    cues: cueTable({
+      "arms-only": ["Jambes tendues, buste légèrement en arrière, et rame uniquement avec les bras.", "Les jambes restent à plat, les bras font le travail."],
+      "arms-body": ["Les jambes restent tendues, bascule le buste depuis les hanches, puis tends les bras.", "Les hanches basculent, les genoux restent en bas."],
+      "quarter-slide": ["Ajoute un peu de jambes et avance seulement d'un quart de la coulisse.", "Coulisse courte, mais garde l'ordre : jambes, buste, bras."],
+      "half-slide": ["Maintenant demi-coulisse, jambes, buste et bras dans cet ordre, court et net.", "Seulement jusqu'à la moitié de la coulisse, bien contrôlé."],
+      "full-slide": ["Maintenant le coup complet, long et détendu : jambes, buste, bras.", "Utilise toute la coulisse et reste détendu."],
+      "pick-drill": ["On construit le coup étape par étape : bras, puis buste, puis quart, demi et coulisse complète.", "Chaque étape ajoute une partie du corps, garde l'ordre."],
+      "reverse-pick": ["On défait le coup étape par étape, de la coulisse complète jusqu'aux bras seuls, en gardant le rythme.", "Plus court à chaque étape, mais le même rythme calme."],
+      "legs-only": ["Bras longs, buste en avant, et pousse uniquement avec les jambes.", "Les bras restent longs comme des cordes, tout le travail vient des jambes."],
+      "legs-body": ["Les bras restent tendus pendant que les jambes poussent, puis le buste s'ouvre.", "D'abord les jambes, puis le buste, les bras tiennent seulement."],
+      "recovery-sequence": ["Au retour, d'abord les mains, puis le buste, et seulement ensuite plie les genoux.", "Mains, buste, coulisse, dans cet ordre."],
+      "catch-pause": ["Marque une pause d'une seconde à l'avant, puis pousse vite.", "Immobile à l'avant, puis une poussée rapide et forte."],
+      "quick-catch": ["Même force, mais plus tôt, avec de la pression dès le premier centimètre.", "Sens la pression dès que les jambes bougent."],
+      "hang": ["Bras longs comme des cordes, suspends ton poids à la poignée au lieu de tirer avec les bras.", "Suspends-toi, ne tire pas, les bras finissent seulement le coup."],
+      "legs-first-10": ["Les dix premiers centimètres de la propulsion appartiennent aux jambes seules.", "D'abord pousser, les bras attendent."],
+      "connected-drive": ["Siège et poignée bougent ensemble, ne laisse pas le siège filer.", "Poignée et siège voyagent ensemble."],
+      "smooth-pressure": ["Monte la pression en douceur comme en pressant une éponge, sans à-coups.", "Presse, n'arrache pas."],
+      "power-10": ["Dix coups de puissance avec tout dans les jambes, puis relâche.", "Pression maximale, pousse fort avec les jambes."],
+      "finish-pause": ["Tiens une seconde au dégagé, assis bien droit, la poignée aux côtes basses.", "Pause bien droit au dégagé, puis mains en avant."],
+      "draw-through": ["Tire la poignée jusqu'au corps avant de la relâcher.", "Termine chaque coup contre le corps."],
+      "hands-away-pause": ["Fais une courte pause après avoir dégagé les mains, puis le buste, puis la coulisse.", "Mains dégagées, courte pause, puis avance."],
+      "ratio-1-2": ["Compte avec moi : un pendant la propulsion, deux et trois pendant le retour.", "Un sur la propulsion, deux, trois sur le retour."],
+      "slow-slide": ["Laisse glisser le bateau sous toi en avançant lentement et en poussant vite.", "Propulsion rapide, coulisse lente."],
+      "low-rate-power": ["Cadence basse, coups longs et pleine puissance à chaque coup.", "Long et fort, prends ton temps vers l'avant."],
+      "loose-grip": ["Tiens la poignée avec les doigts en crochet et les pouces détendus.", "Doigts en crochet, poignets plats et souples."],
+      "low-shoulders": ["Garde les épaules loin des oreilles et la nuque longue.", "Baisse les épaules et relâche-les."],
+      "breathing": ["Expire pendant la propulsion et inspire en revenant vers l'avant.", "On expire en poussant, on inspire au retour."],
+      "neutral-back": ["Bascule depuis les hanches avec le dos long et sans t'arrondir à l'avant.", "Dos long, bascule depuis les hanches."],
+      "relax-recovery": ["Travaille pendant la propulsion, puis repose-toi au retour en relâchant tout.", "Relâché vers l'avant, le repos vient tout seul."],
+      "listen-water": ["Écoute le réservoir : un souffle régulier par coup et aucun glouglou au départ.", "Un souffle net par coup."],
+      "quiet-slide": ["Rends le retour silencieux, sans choc à l'avant.", "Arrive à l'avant en douceur et sans bruit."],
+      "eyes-closed": ["Ferme les yeux pendant dix coups et sens le rythme.", "Sens le rythme, pas l'écran."],
+      "feet-out": ["Desserre les sangles, et si tu restes sur le siège au dégagé, ton timing est bon.", "Ramène la poignée bas et reste en équilibre sur le siège."],
+    }),
+    intro: (name: string, cue: string) => `Technique : ${name}. ${cue}`,
+    introNew: (name: string, cue: string) => `${cue} Cet exercice s'appelle ${name}.`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `Étape ${n} : ${name}, ${strokes} coups.` : `Étape ${n} : ${name}.`),
+    end: () => 'Et retour à la nage normale.',
+  },
+  drill: {
+    cues: cueTable({
+      "arms-only": ["Jambes à plat, un peu en arrière, bras seuls, rien d'autre !", "Les jambes restent en bas, les bras travaillent !"],
+      "arms-body": ["Jambes tendues, bascule des hanches, puis les bras, allez !", "Genoux en bas, balance ce buste !"],
+      "quarter-slide": ["Quart de coulisse, un peu de jambes, pas un centimètre de plus !", "Un quart, j'ai dit, reste court !"],
+      "half-slide": ["Demi-coulisse, jambes, buste, bras, court et net !", "Jusqu'à la moitié et pas plus loin, recrue !"],
+      "full-slide": ["Coulisse complète, coups longs, reste souple !", "Jusqu'au bout, long et détendu !"],
+      "pick-drill": ["On construit, bras, buste, quart, demi, coulisse complète, dans cet ordre !", "Une partie du corps à la fois, pas de raccourci !"],
+      "reverse-pick": ["On démonte, de la coulisse complète aux bras seuls, le rythme ne change pas !", "Plus court à chaque étape, même rythme !"],
+      "legs-only": ["Bras longs, buste en avant, jambes seules, pousse !", "Les bras sont des cordes, les jambes travaillent !"],
+      "legs-body": ["Bras tendus, les jambes poussent, puis le buste s'ouvre, allez !", "Jambes, puis buste, les bras suivent juste !"],
+      "recovery-sequence": ["Les mains d'abord, le buste ensuite, les genoux en dernier, à chaque coup !", "Mains, buste, coulisse, dans cet ordre !"],
+      "catch-pause": ["Fige-toi une seconde à l'avant, puis explose !", "Tiens à l'avant, puis vas-y !"],
+      "quick-catch": ["Pression dès le premier centimètre, pas de mise en route !", "Accroche tôt, recrue !"],
+      "hang": ["Bras comme des cordes, suspends-toi à la poignée, ne tire pas !", "Suspends-toi, ne tire pas !"],
+      "legs-first-10": ["Les dix premiers centimètres, jambes seules, les bras attendent !", "Les jambes d'abord, les bras attendent leur tour !"],
+      "connected-drive": ["Siège et poignée ensemble, ne laisse pas filer ce siège !", "Siège et poignée ensemble !"],
+      "smooth-pressure": ["Pression régulière comme une éponge qu'on presse, pas d'à-coups !", "Presse, n'arrache pas !"],
+      "power-10": ["Power ten, tout dans les jambes, maintenant !", "Plus fort, jambes, jambes, jambes !"],
+      "finish-pause": ["Fige-toi une seconde au dégagé, bien droit, poignée aux côtes !", "Bien droit au dégagé, tiens !"],
+      "draw-through": ["Tire jusqu'au corps, pas de demi-coups !", "Jusqu'au bout, recrue !"],
+      "hands-away-pause": ["Mains dégagées, stop, puis le buste, puis la coulisse !", "Mains dehors, pause, puis vas-y !"],
+      "ratio-1-2": ["Un sur la propulsion, deux-trois au retour, compte !", "Un, deux-trois, continue à compter !"],
+      "slow-slide": ["Propulsion rapide, coulisse lente, personne ne te poursuit !", "Lentement sur la coulisse !"],
+      "low-rate-power": ["Cadence basse, coups longs, pleine puissance à chaque fois !", "Long et fort, sans te presser !"],
+      "loose-grip": ["Doigts en crochet, pouces souples, tu n'étrangles personne !", "Desserre cette prise !"],
+      "low-shoulders": ["Épaules basses, loin des oreilles, nuque longue !", "Épaules basses, recrue !"],
+      "breathing": ["Expire en poussant, inspire au retour, à chaque coup !", "On expire en poussant, on inspire au retour !"],
+      "neutral-back": ["Dos long, bascule des hanches, pas le dos rond à l'avant !", "Dos droit, bascule des hanches !"],
+      "relax-recovery": ["Travaille en poussant, repose-toi au retour, souple !", "Souple au retour !"],
+      "listen-water": ["Écoute ce réservoir, un souffle net par coup, pas de glouglou !", "Un souffle net, j'ai dit !"],
+      "quiet-slide": ["Retour silencieux, je ne veux entendre aucun choc à l'avant !", "Silence à l'avant !"],
+      "eyes-closed": ["Yeux fermés pendant dix coups, sens le rythme !", "Yeux fermés, sens-le !"],
+      "feet-out": ["Sangles desserrées, reste sur le siège au dégagé ou ton timing est faux !", "Poignée basse, reste sur le siège !"],
+    }),
+    intro: (name: string, cue: string) => `Exercice de technique : ${name} ! ${cue}`,
+    introNew: (name: string, cue: string) => `${cue} Ça s'appelle ${name} !`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `Étape ${n} : ${name}, ${strokes} coups !` : `Étape ${n} : ${name} !`),
+    end: () => 'Retour à la nage normale, allez !',
+  },
+  ui: {
+    title: 'Technique',
+    include: 'Inclure des exercices de technique',
+    includeNote: "Des exercices courts dans les phases calmes : le coach nomme l'exercice et l'explique en une phrase, puis tu reprends la nage normale.",
+    frequency: 'Fréquence :',
+    freq: { few: 'peu', normal: 'normale', many: 'souvent' },
+    level: 'Niveau :',
+    levels: { basic: 'débutant', advanced: 'avancé' },
+    optIn: 'Aussi des exercices yeux fermés et pieds hors des sangles',
+    warmup: "Échauffement technique : des bras seuls à la coulisse complète (à l'inverse au retour au calme)",
+    warmupLen: 'Durée :',
+    warmupLens: { short: 'court (3 étapes)', normal: 'normal (5 étapes)' },
+    experience: 'Expérience en aviron :',
+    experiences: { new: "Débutant en aviron", some: 'Un peu d’expérience', experienced: 'Expérimenté / club', competitive: 'Compétition' },
+    askTitle: "Quelle est ton expérience en aviron ?",
+    askNote: 'Cela règle des valeurs de technique adaptées – tu peux tout modifier à tout moment.',
+    device: 'Rameur :',
+    deviceTypes: { water: 'à eau', air: 'à air', magnetic: 'magnétique', other: 'autre' },
+    straps: 'sangles de pieds réglables',
+    forceCurve: { yes: 'courbes de force : détectées', no: 'courbes de force : pas (encore) détectées' },
+    planned: (n: number) => (n === 1 ? '1 exercice de technique prévu.' : `${n} exercices de technique prévus.`),
+    legend: 'Exercice de technique',
+    zone: 'Technique',
+    label: (name: string) => `Technique : ${name}`,
+    strokesLeft: (n: number) => (n === 1 ? 'encore 1 coup' : `encore ${n} coups`),
+    done: (pts: number) => `Exercice réussi +${pts}`,
+    historySuffix: ' · technique',
+  },
+};
 
 const fr: Messages = {
   app: {
@@ -322,6 +445,7 @@ const fr: Messages = {
     lost: 'Ceinture cardio déconnectée – reconnexion …',
   },
   coach,
+  technique,
 };
 
 export default fr;

@@ -29,7 +29,9 @@ export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], abor
   const avgSpm = strokes.length ? strokes.reduce((s, x) => s + x.spm, 0) / strokes.length : 0;
   const qs = strokes.filter((x) => x.q != null).map((x) => x.q as number);
   const avgQ = qs.length ? qs.reduce((a, b) => a + b, 0) / qs.length : null;
-  const inZone = strokes.length ? (100 * strokes.filter((x) => x.inZone).length) / strokes.length : 0;
+  // technique drill strokes do not count against "on target" (Plan 10)
+  const rated = strokes.filter((x) => !x.drill);
+  const inZone = rated.length ? (100 * rated.filter((x) => x.inZone).length) / rated.length : 0;
   const dist = g.dispDist, secs = g.elapsed;
   let title = aborted ? m.result.ended : m.result.done;
   const tr = g.test && g.test.result;

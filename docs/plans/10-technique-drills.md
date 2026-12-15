@@ -1,6 +1,7 @@
 # Plan 10 – Technique drills during training
 
-Status: **proposal, not implemented** (added 2026-12-14, open questions decided the same day). Depends on the i18n work (all drill texts in every UI language).
+Status: **10.1 implemented** (2026-12-15) together with parts of 10.2 (frequency setting, per-drill target overrides, stroke-counted drills, pacer range of motion) and Plan 7. Code: `src/lib/technique/` (catalog, slot planner, selector, engine, settings), texts in the `technique` section of every locale. Open: 10.2 coach boat during drills and catalog to 50+, 10.3–10.6.
+Originally added 2026-12-14, open questions decided the same day. Depends on the i18n work (all drill texts in every UI language).
 Shares its engine with [Plan 7](07-warmup-cooldown-drills.md) (technique warm-up/cooldown), uses [Plan 8](08-coach-technique-calibration.md) thresholds, [Plan 5](05-ui-redesign.md) for display, [Plan 9](09-coach-boat-opponent.md) for the
 coach boat's behaviour during a drill.
 

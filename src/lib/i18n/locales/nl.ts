@@ -2,6 +2,7 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
+import { cueTable } from '../../technique/texts';
 import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
@@ -103,6 +104,128 @@ const intensity: Record<Intensity, { name: string; text: string }> = {
 };
 
 const metroModes: Record<MetroMode, string> = { off: 'Uit', click: 'Klik', stroke: '‘Haal!’', andStroke: '‘En – haal!’' };
+
+/** Technique drills (Plan 10). */
+const technique: Messages['technique'] = {
+  names: {
+    "arms-only": "alleen armen", "arms-body": "armen en romp", "quarter-slide": "kwart slide", "half-slide": "halve slide", "full-slide": "hele slide",
+    "pick-drill": "pick drill", "reverse-pick": "omgekeerde pick drill", "legs-only": "alleen benen", "legs-body": "benen en romp", "recovery-sequence": "volgorde van de recovery",
+    "catch-pause": "pauze bij de inpik", "quick-catch": "snelle inpik", "hang": "hangen aan de handgreep",
+    "legs-first-10": "benen eerst", "connected-drive": "verbonden haal", "smooth-pressure": "gelijkmatige druk", "power-10": "power ten",
+    "finish-pause": "pauze bij de uithaal", "draw-through": "doorhalen",
+    "hands-away-pause": "pauze handen weg", "ratio-1-2": "ritme één op twee", "slow-slide": "langzame slide", "low-rate-power": "lage tempo, volle lengte",
+    "loose-grip": "losse grip", "low-shoulders": "schouders laag", "breathing": "ademritme", "neutral-back": "neutrale rug", "relax-recovery": "ontspannen recovery",
+    "listen-water": "naar het water luisteren", "quiet-slide": "stille slide", "eyes-closed": "ogen dicht", "feet-out": "voeten los",
+  },
+  friendly: {
+    cues: cueTable({
+      "arms-only": ["Benen gestrekt, romp iets naar achteren, en roei alleen met de armen.", "De benen blijven plat, de armen doen het werk."],
+      "arms-body": ["De benen blijven gestrekt, zwaai de romp vanuit de heupen naar voren en strek dan de armen.", "De heupen zwaaien, de knieën blijven laag."],
+      "quarter-slide": ["Voeg een beetje been toe en kom maar een kwart van de slide naar voren.", "Korte slide, maar houd de volgorde: benen, romp, armen."],
+      "half-slide": ["Nu een halve slide, benen, romp en armen in die volgorde, kort en strak.", "Alleen tot halverwege de slide, mooi gecontroleerd."],
+      "full-slide": ["Nu de hele haal, lang en ontspannen: benen, romp, armen.", "Gebruik de hele slide en blijf ontspannen."],
+      "pick-drill": ["We bouwen de haal stap voor stap op: armen, dan romp, dan kwart, halve en hele slide.", "Elke fase voegt één lichaamsdeel toe, houd de volgorde."],
+      "reverse-pick": ["We bouwen de haal stap voor stap af, van hele slide tot alleen armen, in hetzelfde ritme.", "Elke fase korter, maar hetzelfde rustige ritme."],
+      "legs-only": ["Armen lang, romp naar voren, en duw alleen met de benen.", "De armen blijven lang als touwen, al het werk komt uit de benen."],
+      "legs-body": ["De armen blijven gestrekt terwijl de benen duwen en daarna opent de romp.", "Eerst de benen, dan de romp, de armen houden alleen vast."],
+      "recovery-sequence": ["Op de terugweg eerst de handen, dan de romp en pas daarna de knieën buigen.", "Handen, romp, slide, in die volgorde."],
+      "catch-pause": ["Pauzeer voorin één seconde en duw dan snel af.", "Stil voorin, dan een snelle, krachtige duw."],
+      "quick-catch": ["Dezelfde kracht, alleen eerder, met druk vanaf de allereerste centimeter.", "Voel de druk zodra de benen bewegen."],
+      "hang": ["Armen lang als touwen, hang je lichaamsgewicht aan de handgreep in plaats van met de armen te trekken.", "Hangen, niet trekken, de armen maken de haal alleen af."],
+      "legs-first-10": ["De eerste tien centimeter van de haal zijn alleen voor de benen.", "Eerst duwen, de armen wachten."],
+      "connected-drive": ["Zitting en handgreep bewegen samen, laat de zitting niet wegschieten.", "Handgreep en zitting gaan samen."],
+      "smooth-pressure": ["Bouw de druk soepel op alsof je een spons uitknijpt, zonder rukken.", "Knijpen, niet rukken."],
+      "power-10": ["Tien krachthalen met alles in de benen, daarna ontspannen.", "Volle druk, duw hard met de benen."],
+      "finish-pause": ["Houd één seconde vast bij de uithaal, rechtop met de handgreep bij je onderste ribben.", "Pauzeer rechtop bij de uithaal, dan handen weg."],
+      "draw-through": ["Trek de handgreep helemaal tot je lichaam voordat je hem loslaat.", "Maak elke haal af tegen je lichaam."],
+      "hands-away-pause": ["Pauzeer kort nadat de handen weg zijn, dan de romp, dan de slide.", "Handen weg, korte pauze, dan naar voren."],
+      "ratio-1-2": ["Tel met me mee: één in de haal, twee en drie op de terugweg.", "Eén in de haal, twee, drie in de recovery."],
+      "slow-slide": ["Laat de boot onder je doorlopen door langzaam naar voren te rollen en snel te halen.", "Snelle haal, langzame slide."],
+      "low-rate-power": ["Laag tempo, lange halen en volle kracht bij elke haal.", "Lang en sterk, neem de tijd naar voren."],
+      "loose-grip": ["Houd de handgreep vast met gehaakte vingers en ontspannen duimen.", "Vingers als haken, polsen plat en los."],
+      "low-shoulders": ["Houd je schouders weg van je oren en je nek lang.", "Laat de schouders zakken en ontspannen."],
+      "breathing": ["Adem uit tijdens de haal en in op de weg naar voren.", "Uit in de haal, in in de recovery."],
+      "neutral-back": ["Kantel vanuit de heupen met een lange rug en zonder voorin bol te worden.", "Lange rug, zwaai vanuit de heupen."],
+      "relax-recovery": ["Werk in de haal, rust op de weg naar voren en laat alles los.", "Los naar voren, de rust krijg je gratis."],
+      "listen-water": ["Luister naar de tank: één gelijkmatig ruisen per haal en geen geklok aan het begin.", "Eén schoon ruisen per haal."],
+      "quiet-slide": ["Maak de recovery stil, zonder klap voorin.", "Kom zacht en stil voorin aan."],
+      "eyes-closed": ["Sluit je ogen tien halen lang en voel het ritme.", "Voel het ritme, niet het scherm."],
+      "feet-out": ["Maak de voetbanden los, en als je bij de uithaal op de zitting blijft, klopt je timing.", "Haal de handgreep laag in en blijf in balans op de zitting."],
+    }),
+    intro: (name: string, cue: string) => `Techniek: ${name}. ${cue}`,
+    introNew: (name: string, cue: string) => `${cue} Deze oefening heet ${name}.`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `Fase ${n}: ${name}, ${strokes} halen.` : `Fase ${n}: ${name}.`),
+    end: () => 'En terug naar normaal roeien.',
+  },
+  drill: {
+    cues: cueTable({
+      "arms-only": ["Benen plat, iets achterover, alleen armen, verder niets!", "Benen blijven laag, de armen werken!"],
+      "arms-body": ["Benen gestrekt, zwaai vanuit de heupen, dan de armen, gaan!", "Knieën laag, zwaai die romp!"],
+      "quarter-slide": ["Kwart slide, een beetje been, geen centimeter meer!", "Een kwart, zei ik, kort houden!"],
+      "half-slide": ["Halve slide, benen, romp, armen, kort en strak!", "Tot halverwege en niet verder, rekruut!"],
+      "full-slide": ["Hele slide, lange halen, blijf los!", "Helemaal naar voren, lang en ontspannen!"],
+      "pick-drill": ["We bouwen op, armen, romp, kwart, half, hele slide, in die volgorde!", "Eén lichaamsdeel tegelijk, geen shortcuts!"],
+      "reverse-pick": ["We bouwen af, van hele slide tot alleen armen, het ritme blijft gelijk!", "Elke fase korter, zelfde ritme!"],
+      "legs-only": ["Armen lang, romp naar voren, alleen benen, duwen!", "Armen zijn touwen, de benen werken!"],
+      "legs-body": ["Armen gestrekt, benen duwen, dan opent de romp, gaan!", "Benen, dan romp, de armen hangen alleen!"],
+      "recovery-sequence": ["Handen eerst, romp daarna, knieën als laatste, bij elke haal!", "Handen, romp, slide, in die volgorde!"],
+      "catch-pause": ["Bevries voorin één seconde, dan exploderen!", "Vasthouden voorin, dan gaan!"],
+      "quick-catch": ["Druk vanaf de eerste centimeter, niet aanrommelen!", "Vroeg pakken, rekruut!"],
+      "hang": ["Armen als touwen, hang aan die handgreep, niet trekken!", "Hangen, niet trekken!"],
+      "legs-first-10": ["De eerste tien centimeter alleen benen, de armen wachten!", "Benen eerst, de armen wachten hun beurt af!"],
+      "connected-drive": ["Zitting en handgreep samen, laat die zitting niet weglopen!", "Zitting en handgreep samen!"],
+      "smooth-pressure": ["Gelijkmatige druk als een spons uitknijpen, niet rukken!", "Knijpen, niet rukken!"],
+      "power-10": ["Power ten, alles in de benen, nu!", "Harder, benen, benen, benen!"],
+      "finish-pause": ["Bevries één seconde bij de uithaal, rechtop, handgreep naar de ribben!", "Rechtop bij de uithaal, vasthouden!"],
+      "draw-through": ["Helemaal tot het lichaam doorhalen, geen halve halen!", "Helemaal door, rekruut!"],
+      "hands-away-pause": ["Handen weg, stop, dan romp, dan slide!", "Handen weg, pauze, dan gaan!"],
+      "ratio-1-2": ["Eén in de haal, twee-drie terug, tellen!", "Eén, twee-drie, blijf tellen!"],
+      "slow-slide": ["Snelle haal, langzame slide, niemand zit achter je aan!", "Langzaam de slide op!"],
+      "low-rate-power": ["Laag tempo, lange halen, volle kracht elke keer!", "Lang en sterk, niet haasten!"],
+      "loose-grip": ["Gehaakte vingers, losse duimen, je wurgt hier niemand!", "Die grip losser!"],
+      "low-shoulders": ["Schouders omlaag, weg van je oren, nek lang!", "Schouders omlaag, rekruut!"],
+      "breathing": ["Uitademen in de haal, inademen terug, bij elke haal!", "Uit in de haal, in op de terugweg!"],
+      "neutral-back": ["Lange rug, kantelen vanuit de heupen, geen bolle rug voorin!", "Rug recht, zwaai vanuit de heupen!"],
+      "relax-recovery": ["Werken in de haal, rusten op weg naar voren, los!", "Los in de recovery!"],
+      "listen-water": ["Luister naar die tank, één schoon ruisen per haal, geen geklok!", "Eén schoon ruisen, zei ik!"],
+      "quiet-slide": ["Stille recovery, ik wil voorin geen klap horen!", "Stil voorin!"],
+      "eyes-closed": ["Ogen dicht voor tien halen, voel het ritme!", "Ogen dicht, voelen!"],
+      "feet-out": ["Banden los, blijf op de zitting bij de uithaal of je timing klopt niet!", "Handgreep laag, blijf op de zitting!"],
+    }),
+    intro: (name: string, cue: string) => `Techniekoefening: ${name}! ${cue}`,
+    introNew: (name: string, cue: string) => `${cue} Dat is ${name}!`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `Fase ${n}: ${name}, ${strokes} halen!` : `Fase ${n}: ${name}!`),
+    end: () => 'Terug naar normaal roeien, door!',
+  },
+  ui: {
+    title: 'Techniek',
+    include: 'Techniekoefeningen inbouwen',
+    includeNote: 'Korte oefeningen in de rustige fases: de coach noemt de oefening en legt die in één zin uit, daarna roei je gewoon verder.',
+    frequency: 'Hoe vaak:',
+    freq: { few: 'weinig', normal: 'normaal', many: 'veel' },
+    level: 'Niveau:',
+    levels: { basic: 'basis', advanced: 'gevorderd' },
+    optIn: 'Ook oefeningen met de ogen dicht en zonder voetbanden',
+    warmup: 'Techniekwarming-up: opbouw van alleen armen tot de hele slide (omgekeerd in de cooling-down)',
+    warmupLen: 'Lengte:',
+    warmupLens: { short: 'kort (3 fases)', normal: 'normaal (5 fases)' },
+    experience: 'Roei-ervaring:',
+    experiences: { new: 'Nieuw met roeien', some: 'Enige ervaring', experienced: 'Ervaren / clubroeier', competitive: 'Wedstrijdroeier' },
+    askTitle: 'Hoeveel roei-ervaring heb je?',
+    askNote: 'Daarmee stellen we zinnige techniekinstellingen in – je kunt alles altijd aanpassen.',
+    device: 'Roeitrainer:',
+    deviceTypes: { water: 'water', air: 'lucht', magnetic: 'magnetisch', other: 'anders' },
+    straps: 'verstelbare voetbanden',
+    forceCurve: { yes: 'krachtcurves: herkend', no: 'krachtcurves: (nog) niet herkend' },
+    planned: (n: number) => (n === 1 ? '1 techniekoefening gepland.' : `${n} techniekoefeningen gepland.`),
+    legend: 'Techniekoefening',
+    zone: 'Techniek',
+    label: (name: string) => `Techniek: ${name}`,
+    strokesLeft: (n: number) => (n === 1 ? 'nog 1 haal' : `nog ${n} halen`),
+    done: (pts: number) => `Oefening klaar +${pts}`,
+    historySuffix: ' · techniek',
+  },
+};
 
 const nl: Messages = {
   app: {
@@ -322,6 +445,7 @@ const nl: Messages = {
     lost: 'Hartslagband verbroken – opnieuw verbinden …',
   },
   coach,
+  technique,
 };
 
 export default nl;
