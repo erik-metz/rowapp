@@ -33,6 +33,9 @@ export const appState = {
 /** Display hooks set by the workout view (redraw the force curve, simulation level). */
 export const uiHooks = { redrawForce: () => {}, simLevel: () => {} };
 
+/** the running workout uses the simulation (set when it starts) */
+let simRun = false;
+
 export const game = new Game({
   dev,
   forces,
@@ -46,7 +49,9 @@ export const game = new Game({
   lastTestMap: () => tests()[0]?.map ?? null,
   onStart: () => {
     appState.set({ view: 'game', result: null, run: app.run + 1 });
-    workoutStarted(snapshot);
+    // simulated workouts are not synced to the account (no checkpoints either)
+    simRun = dev.source === 'sim';
+    if (!simRun) workoutStarted(snapshot);
     metro.init(settings.metro).then(() => metro.start());
     awake.on();
   },
@@ -54,9 +59,11 @@ export const game = new Game({
     metro.stop(); awake.off();
     const { m, fmt } = i18n.get();
     const meta = liveMeta();
-    const result = summarize(game.s, forces.analyses, aborted, settings.ref, m, fmt, meta);
-    const saved = history()[0];
-    workoutFinished(saved && meta.id && saved.id === meta.id ? saved : null, result.test ? tests()[0] ?? null : null);
+    const result = summarize(game.s, forces.analyses, aborted, settings.ref, m, fmt, simRun ? {} : meta, simRun);
+    if (!simRun) {
+      const saved = history()[0];
+      workoutFinished(saved && meta.id && saved.id === meta.id ? saved : null, result.test ? tests()[0] ?? null : null);
+    }
     appState.set({ view: 'result', result });
   },
 });

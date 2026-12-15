@@ -54,6 +54,14 @@ export function ghostDistAt(run: Pick<HistoryRun, 'track'>, t: number): number {
   return tr[tr.length - 1][1];
 }
 
+/** Simulated workouts (and their test result) are kept apart: never in the history, bests, ghost boat, tests or
+ *  the account – only the last few, for checking the app. */
+export interface SimRun extends HistoryRun { test?: TestResult }
+export const simRuns = (): SimRun[] => store.get('simHistory', []);
+export function saveSimRun(run: SimRun) {
+  const h = simRuns(); h.unshift(run); store.set('simHistory', h.slice(0, 10));
+}
+
 export function saveTest(tr: TestResult) {
   const h = tests(); h.unshift({ date: new Date().toISOString(), ...tr }); store.set('tests', h.slice(0, 40));
 }

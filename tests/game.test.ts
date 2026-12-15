@@ -6,6 +6,7 @@ import { simCurve } from "@/lib/analysis/curve";
 import { speedFromPower } from "@/lib/format";
 import { summarize } from "@/lib/training/result";
 import { TEST_COOL_SEC } from "@/lib/training/plan";
+import { history, simRuns, tests } from "@/lib/training/history";
 import { makeFmt } from "@/lib/format";
 import de from "@/lib/i18n/locales/de";
 import en from "@/lib/i18n/locales/en";
@@ -116,6 +117,24 @@ describe("Game flow (simulation)", () => {
     expect(finished).toBe(false);
     expect(game.s.test!.result).not.toBeNull();
     expect(game.s.elapsed).toBeLessThan(game.s.plan!.total);
+  });
+
+  it("simulated workouts are kept out of the history, the tests and the steady-power suggestion", () => {
+    const data = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) });
+    try {
+      const { game } = run("test", 0, (t) => (t < 540 ? 1.02 : 0.7));
+      const res = summarize(game.s, forces.analyses, false, 40, de, makeFmt("de-DE"), {}, true);
+      expect(res.sim).toBe(true);
+      expect(res.refSuggestion).toBeNull();
+      expect(history()).toHaveLength(0);
+      expect(tests()).toHaveLength(0);
+      expect(simRuns()).toHaveLength(1);
+      expect(simRuns()[0].test?.map).toBe(game.s.test!.result!.map);
+      summarize(game.s, forces.analyses, false, 40, de, makeFmt("de-DE"));
+      expect(history()).toHaveLength(1);
+      expect(tests()).toHaveLength(1);
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it("step test: the goal step comes from the last test, else from the steady power", () => {

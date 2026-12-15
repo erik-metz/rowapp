@@ -353,6 +353,7 @@ const ja: Messages = {
     voiceError: (detail: string) => `エラー：${detail}`,
     audioBlocked: '音声がブロックされています。ページを一度クリックしてください',
     start: 'トレーニング開始',
+    startSim: 'シミュレーション開始',
     fitnessHistory: '体力の推移',
   },
   start: {
@@ -471,6 +472,7 @@ const ja: Messages = {
   result: {
     done: 'お疲れさまでした！',
     ended: 'トレーニング終了',
+    simNote: 'シミュレーション――履歴には表示されません。',
     testTitle: (w: number) => `体力テスト：${w} W`,
     testAborted: '体力テストを中断しました（早すぎます――ステージ 2 以降から評価できます）',
     yourResult: 'あなたの結果',

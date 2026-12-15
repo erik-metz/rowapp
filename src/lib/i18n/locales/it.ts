@@ -353,6 +353,7 @@ const it: Messages = {
     voiceError: (detail: string) => `Errore: ${detail}`,
     audioBlocked: 'Audio bloccato – fai clic una volta sulla pagina',
     start: 'Inizia allenamento',
+    startSim: 'Avvia simulazione',
     fitnessHistory: 'I tuoi progressi',
   },
   start: {
@@ -471,6 +472,7 @@ const it: Messages = {
   result: {
     done: 'Fatto!',
     ended: 'Allenamento terminato',
+    simNote: 'Simulazione – non compare nella tua cronologia.',
     testTitle: (w: number) => `Test di forma: ${w} W`,
     testAborted: 'Test interrotto (troppo presto – valutabile solo dal gradino 2)',
     yourResult: 'Il tuo risultato',

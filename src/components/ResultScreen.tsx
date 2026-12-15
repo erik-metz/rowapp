@@ -29,6 +29,7 @@ export default function ResultScreen({ result, onAgain }: { result: RunResult; o
   return (
     <section id="result">
       <h1 id="result-title">{result.title}</h1>
+      {result.sim && <p className="muted" id="result-sim">{R.simNote}</p>}
       {tr && (
         <div className="card" id="result-test" style={{ marginBottom: 18 }}>
           <h2>{R.yourResult}</h2>

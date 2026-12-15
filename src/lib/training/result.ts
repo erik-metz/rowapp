@@ -5,7 +5,7 @@ import { topIssue } from '../analysis/curve';
 import type { Messages } from '../i18n/locales/en';
 import type { GameState } from './game';
 import type { TestResult } from './fitnessTest';
-import { saveRun, saveTest, tests, type HistoryRun } from './history';
+import { saveRun, saveSimRun, saveTest, tests, type HistoryRun } from './history';
 import { planLabel, segLabel } from './labels';
 import { hrSummary } from './heartRate';
 import type { DrillDone } from '../technique/engine';
@@ -52,13 +52,15 @@ export interface RunResult {
   tip: string;
   /** suggested steady power (button) or null */
   refSuggestion: { value: number; label: string; saved: string } | null;
+  /** simulated: kept out of the history and the account */
+  sim: boolean;
   /** technique drills done (Plan 10.5); empty without technique */
   drills: DrillRow[];
 }
 
 /** `meta` is stored with the run (client id and start time for the account sync). */
 export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], aborted: boolean, currentRef: number, m: Messages, fmt: Fmt,
-  meta: Pick<HistoryRun, 'id' | 'startedAt'> = {}): RunResult {
+  meta: Pick<HistoryRun, 'id' | 'startedAt'> = {}, sim = false): RunResult {
   const strokes = g.strokeLog;
   const avgP = strokes.length ? strokes.reduce((s, x) => s + x.p, 0) / strokes.length : 0;
   const avgSpm = strokes.length ? strokes.reduce((s, x) => s + x.spm, 0) / strokes.length : 0;
@@ -111,18 +113,20 @@ export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], abor
   const drills = g.tech ? drillRecords(g.tech.done) : [];
 
   // save (test first – the change above refers to the previous test)
-  if (tr) saveTest(tr);
+  if (tr && !sim) saveTest(tr);
   if (secs > 30) {
-    saveRun({
+    (sim ? saveSimRun : saveRun)({
       ...meta,
       date: new Date().toISOString(), key: g.key, label: planLabel(g.mode, g.amount, g.intensity, m, fmt), complete: !aborted,
       secs: Math.round(secs), dist: Math.round(dist), avgP: Math.round(avgP), score: g.score, quality: avgQ != null ? Math.round(avgQ) : null,
       inZone: Math.round(inZone), strokes: strokes.length, kcal: Math.round(g.kcal), track: g.track,
       ...(hr ? { avgHr: hr.avg, maxHr: hr.max } : {}),
       ...(g.tech ? { drills } : {}),
+      ...(sim && tr ? { test: tr } : {}),
       // each row: [time s, watts, stroke rate, technique, drive s, recovery s, segment kind, force curve N (24 points), issues, heart rate]
       strokeData: strokes.map((x) => [Math.round(x.t * 10) / 10, Math.round(x.p), Math.round(x.spm * 10) / 10, x.q, Math.round((x.dr || 0) * 100) / 100, Math.round((x.rc || 0) * 100) / 100, x.seg, x.c, x.is, x.hr ?? null]),
     });
   }
-  return { aborted, title, test, cards, rows, bestCurve: g.bestCurve, tip, refSuggestion, drills: drillRows(drills, m, fmt) };
+  // a simulated workout never changes the steady power
+  return { aborted, title, test, cards, rows, bestCurve: g.bestCurve, tip, refSuggestion: sim ? null : refSuggestion, drills: drillRows(drills, m, fmt), sim };
 }

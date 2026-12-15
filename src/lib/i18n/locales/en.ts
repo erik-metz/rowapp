@@ -354,6 +354,7 @@ const en = {
     voiceError: (detail: string) => `Error: ${detail}`,
     audioBlocked: 'Sound is blocked – click once anywhere on the page',
     start: 'Start workout',
+    startSim: 'Start simulation',
     fitnessHistory: 'Your fitness history',
   },
   /** start page: steps, workout cards, plan tiles, option groups and the start bar */
@@ -473,6 +474,7 @@ const en = {
   result: {
     done: 'Done!',
     ended: 'Workout ended',
+    simNote: 'Simulation – not saved to your history.',
     testTitle: (w: number) => `Fitness test: ${w} W`,
     testAborted: 'Fitness test stopped (too early – it can be evaluated from step 2 on)',
     yourResult: 'Your result',
