@@ -45,6 +45,7 @@ export function memoryStore() {
     },
     async existingTestIds(u, ids) { return new Set(ids.filter((id) => tests.has(k(u, id)))); },
     async createTest(u, t) { if (!tests.has(k(u, t.clientId))) tests.set(k(u, t.clientId), t); },
+    async deleteTest(u, id) { return tests.delete(k(u, id)); },
     async listTests(u) { return [...tests.entries()].filter(([key]) => key.startsWith(u + "|")).map(([, t]) => t).sort((a, b) => b.date.getTime() - a.date.getTime()); },
     async deleteUserData(u) {
       for (const m of [workouts, tests, bests, profiles] as Map<string, unknown>[]) for (const key of [...m.keys()]) if (key === u || key.startsWith(u + "|")) m.delete(key);

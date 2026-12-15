@@ -1,17 +1,16 @@
 "use client";
-/** Options › Display and rhythm: training view (New / Classic, Plan 5), its reading distance, and the metronome. */
+/** Options › Display and rhythm: reading distance of the training view (Plan 5) and the metronome. */
 import { METRO_MODES, type MetroMode } from "@/lib/audio/metronome";
 import { useI18n } from "@/lib/i18n/useI18n";
 import { settings, type Settings } from "@/lib/training/settings";
 import { metro } from "@/lib/session";
-import { TRAINING_VIEWS, trainingViewOf, VIEW_DISTANCES } from "@/lib/ui/viewStyle";
+import { VIEW_DISTANCES } from "@/lib/ui/viewStyle";
 import { IconScreen } from "./icons";
 import { Field, OptionGroup, Segmented } from "./ui";
 
 export default function DisplayOptions({ update }: { update: (patch: Partial<Settings>) => void }) {
   const { m } = useI18n();
   const V = m.view, S = m.start;
-  const view = trainingViewOf(settings);
 
   const onMetro = async (mode: MetroMode) => {
     update({ metro: mode });
@@ -23,22 +22,16 @@ export default function DisplayOptions({ update }: { update: (patch: Partial<Set
     }
   };
 
-  const summary = [V.views[view], view === "new" ? V.distances[settings.viewDistance ?? "normal"] : "", `${S.labels.metronome}: ${m.metro.modes[settings.metro]}`]
+  const summary = [V.distances[settings.viewDistance ?? "normal"], `${S.labels.metronome}: ${m.metro.modes[settings.metro]}`]
     .filter(Boolean).join(" · ");
 
   return (
     <OptionGroup id="opt-display" icon={<IconScreen />} title={S.groups.display} summary={summary}>
       <div className="st-grid2">
-        <Field label={V.label} hint={view === "new" ? V.note : undefined}>
-          <Segmented id="view-sel" label={V.label} value={view}
-            options={TRAINING_VIEWS.map((v) => ({ value: v, label: V.views[v] }))} onChange={(v) => update({ trainingView: v })} />
+        <Field label={V.distance}>
+          <Segmented id="view-distance" label={V.distance} value={settings.viewDistance ?? "normal"}
+            options={VIEW_DISTANCES.map((d) => ({ value: d, label: V.distances[d] }))} onChange={(d) => update({ viewDistance: d })} />
         </Field>
-        {view === "new" && (
-          <Field label={V.distance}>
-            <Segmented id="view-distance" label={V.distance} value={settings.viewDistance ?? "normal"}
-              options={VIEW_DISTANCES.map((d) => ({ value: d, label: V.distances[d] }))} onChange={(d) => update({ viewDistance: d })} />
-          </Field>
-        )}
       </div>
       <Field label={S.labels.metronome} hint={m.setup.metronomeTitle}>
         <Segmented id="metro-sel" label={S.labels.metronome} value={settings.metro} wrap

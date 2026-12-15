@@ -24,7 +24,7 @@ button:disabled { opacity: .45; cursor: default; }
 .chip.on { background: var(--accent); color: #04121f; border-color: var(--accent); }
 .num { width: 90px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
 #plan-preview { display: flex; height: 34px; border-radius: 8px; overflow: hidden; margin: 6px 0 10px; }
-#plan-preview div, #timeline div { height: 100%; }
+#plan-preview div { height: 100%; }
 .tl-seg { border-right: 1px solid #0006; }
 /* technique drill slots (Plan 10): a striped band over the bottom of the timeline */
 .tl-tech { position: absolute; bottom: 0; height: 40% !important; min-width: 3px; pointer-events: auto;
@@ -210,54 +210,10 @@ button:disabled { opacity: .45; cursor: default; }
   #setup #start-btn { flex: 1; padding: 12px 20px; }
 }
 
-/* ---------- Training ---------- */
-#game { display: grid; height: 100vh; gap: 10px; padding: 10px;
-  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
-#pacer-wrap { grid-column: 1 / -1; background: var(--panel); border-radius: 16px; height: clamp(140px, 24vh, 300px); overflow: hidden; position: relative; }
-#pacer { width: 100%; height: 100%; display: block; }
-#topbar { grid-column: 1 / -1; background: var(--panel); border-radius: 16px; padding: 12px 18px;
-  display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; align-items: center; }
-#phase-name { font-size: 26px; font-weight: 800; }
-#phase-next { color: var(--muted); font-size: 15px; }
-#target { text-align: right; font-size: 20px; font-weight: 700; }
-#target .zone { display: inline-block; margin-left: 10px; padding: 4px 12px; border-radius: 999px; font-size: 16px; background: var(--panel2); }
-#target .zone.ok { background: var(--ok); color: #03140a; }
-#target .zone.low { background: var(--warn); color: #1b1200; }
-#target .zone.high { background: var(--accent); color: #04121f; }
-#timeline-wrap { grid-column: 1 / -1; position: relative; height: 12px; }
-#timeline { display: flex; height: 12px; border-radius: 6px; overflow: hidden; opacity: .9; }
-#timeline-marker { position: absolute; top: -4px; width: 4px; height: 20px; background: #fff; border-radius: 2px; box-shadow: 0 0 6px #000; }
-#scene-wrap, #force-wrap { background: var(--panel); border-radius: 16px; position: relative; overflow: hidden; min-height: 0; }
-#scene { width: 100%; height: 100%; display: block; }
-#banner { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); padding: 10px 22px; border-radius: 14px;
-  background: #000a; font-size: 24px; font-weight: 800; pointer-events: none; transition: opacity .4s; text-align: center; }
-#score { position: absolute; right: 16px; top: 14px; text-align: right; font-weight: 800; font-size: 26px; text-shadow: 0 2px 6px #000; }
-#score small { display: block; font-size: 14px; color: var(--muted); font-weight: 600; }
-#paused { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: #000a;
-  font-size: 34px; font-weight: 800; text-align: center; }
-#force-wrap { display: flex; flex-direction: column; padding: 14px 16px; }
-#force-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-#force-head h3 { margin: 0; font-size: 18px; }
-#quality { font-size: 30px; font-weight: 800; }
-#quality small { font-size: 14px; color: var(--muted); font-weight: 600; }
-#force { flex: 1 1 auto; min-height: 160px; width: 100%; display: block; margin: 6px 0; cursor: crosshair; }
-#force-tools { display: flex; flex-wrap: wrap; gap: 8px; }
-#force-tools button { padding: 6px 12px; font-size: 13px; border-radius: 999px; }
-#force-tools button.on { background: var(--accent); color: #04121f; }
-#force-tools i { display: inline-block; width: 18px; height: 3px; margin-right: 6px; vertical-align: middle; border-radius: 2px; }
-#force-tools i.dash { background: repeating-linear-gradient(90deg, #7fd4ff 0 5px, transparent 5px 9px); }
-#force-tools button.on i.dash { background: repeating-linear-gradient(90deg, #04121f 0 5px, transparent 5px 9px); }
-#force-tools .lg { font-size: 13px; font-weight: 600; padding: 6px 4px; }
-#tip { margin-top: 10px; padding: 12px 14px; border-radius: 12px; background: var(--panel2); font-size: 17px; line-height: 1.4; min-height: 3.2em; }
-#tip b { color: var(--warn); }
-#focus { margin-top: 6px; font-size: 14px; color: var(--muted); }
-#metrics { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+/* ---------- Metric tiles and heart-rate zone badges (result, history, start page) ---------- */
 .m { background: var(--panel); border-radius: 14px; padding: 10px 14px; }
 .m label { display: block; color: var(--muted); font-size: 14px; font-weight: 600; }
 .m div { font-size: clamp(22px, 3.1vw, 46px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
-/* heart rate: 8th tile while a strap is connected, zone badge colored from easy (blue) to maximum (red) */
-#metrics.with-hr { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .hr-zone { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 14px; font-weight: 700; vertical-align: middle; background: var(--panel2); }
 .hr-zone.hz1 { background: var(--rest); color: #fff; }
 .hr-zone.hz2 { background: var(--warm); color: #fff; }
@@ -265,10 +221,6 @@ button:disabled { opacity: .45; cursor: default; }
 .hr-zone.hz4 { background: var(--warn); color: #1b1200; }
 .hr-zone.hz5 { background: var(--bad); color: #fff; }
 #hr-status.ok { color: var(--ok); }
-#controls { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); display: none; gap: 8px; }
-#game:hover #controls { display: flex; }
-#sim-box { position: absolute; left: 14px; bottom: 12px; background: #000a; padding: 8px 12px; border-radius: 12px; font-size: 13px; }
-#sim-box button { padding: 4px 10px; font-size: 13px; }
 
 /* ---------- Result ---------- */
 #result { max-width: 980px; margin: 0 auto; padding: 28px 16px 60px; }
@@ -280,10 +232,6 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 td, th { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; }
 th { color: var(--muted); font-weight: 600; }
 
-@media (max-width: 900px) {
-  #game { grid-template-columns: 1fr; grid-template-rows: auto auto 46vh 46vh auto auto; height: auto; }
-  #metrics, #metrics.with-hr { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 
 /* account menu, auth forms, history (plans 2 + 4) */
 a { color: var(--accent); }
@@ -318,6 +266,15 @@ tr.click:hover td { background: var(--panel2); }
 .drill-lib .drill-meta { font-size: 13px; margin-top: 4px; }
 .drill-ok { color: var(--ok); }
 .drill-retry { color: var(--warn); }
+/* history: select workouts to delete several at once */
+.hist-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.hist-head h2 { margin: 0; }
+.hist-head button { min-height: 44px; }
+.hist-check { width: 44px; }
+.hist-check input { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; }
+tr.picked td { background: #4fb3ff14; }
+.hist-del { padding: 6px 12px; font-size: 14px; }
+
 /* ---------- Training view, new (Plan 5, the default view) ----------
    Font sizes come from lib/ui/viewStyle.ts as --fs-<role> (set by NewTrainingScreen), --vs is the scale.
    Colors: green = on target, orange = off target, blue = recovery, purple = coach/ghost, the rest neutral. */
@@ -418,3 +375,4 @@ tr.click:hover td { background: var(--panel2); }
   #game-new.with-hr .nv-bottom > .nv-pacer { grid-column: span 2; }
   #game-new .nv-bottom > .nv-hr { order: 4; }
 }
+

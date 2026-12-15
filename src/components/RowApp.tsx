@@ -6,13 +6,11 @@ import { METRO_MODES } from "@/lib/audio/metronome";
 import { detectLocale, i18n } from "@/lib/i18n";
 import { ensureSettings, saveSettings, settings } from "@/lib/training/settings";
 import { appState, awake, dev, game, metro, sim, voice, wire } from "@/lib/session";
-import { frameHooks, uiPrefs } from "@/lib/uiPrefs";
+import { frameHooks } from "@/lib/uiPrefs";
 import { recoverInterrupted } from "@/lib/account/sync";
 import { useAccount, useAccountSession } from "./account/useAccount";
 import SetupScreen from "./setup/SetupScreen";
-import TrainingScreen from "./TrainingScreen";
 import NewTrainingScreen from "./training/NewTrainingScreen";
-import { trainingViewOf } from "@/lib/ui/viewStyle";
 import ResultScreen from "./ResultScreen";
 
 const subscribeNoop = () => () => {};
@@ -51,7 +49,6 @@ function ClientApp() {
         return;
       }
       if (dev.source !== "sim") return;
-      if ((e.key === "t" || e.key === "T") && game.s.active) uiPrefs.togglePacer();
       if (e.key === "ArrowUp") sim.up();
       if (e.key === "ArrowDown") sim.down();
     };
@@ -75,10 +72,7 @@ function ClientApp() {
   }, []);
 
   if (!ready) return null;
-  if (app.view === "game" && game.s.plan) {
-    // Plan 5: the new view is the default; "Classic" stays selectable
-    return trainingViewOf(settings) === "new" ? <NewTrainingScreen key={app.run} /> : <TrainingScreen key={app.run} />;
-  }
+  if (app.view === "game" && game.s.plan) return <NewTrainingScreen key={app.run} />;
   if (app.view === "result" && app.result) return <ResultScreen result={app.result} onAgain={() => appState.set({ view: "setup" })} />;
   return <SetupScreen key={settingsRev} />;
 }

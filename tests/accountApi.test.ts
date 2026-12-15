@@ -14,6 +14,7 @@ const workouts = await import("@/app/api/workouts/route");
 const workout = await import("@/app/api/workouts/[id]/route");
 const finish = await import("@/app/api/workouts/[id]/finish/route");
 const testsRoute = await import("@/app/api/tests/route");
+const testRoute = await import("@/app/api/tests/[id]/route");
 const importRoute = await import("@/app/api/import/route");
 const bests = await import("@/app/api/bests/route");
 const exportRoute = await import("@/app/api/export/route");
@@ -119,6 +120,14 @@ describe("local import", () => {
     // the same test posted later (upload queue) is not duplicated either
     expect((await testsRoute.POST(req("POST", body.tests[0]))).status).toBe(200);
     expect((await (await testsRoute.GET()).json()).tests).toHaveLength(1);
+    // a test is deleted only for its owner
+    const id = (await (await testsRoute.GET()).json()).tests[0].id as string;
+    as("bob");
+    expect((await testRoute.DELETE(req("DELETE"), ctx(id))).status).toBe(404);
+    as("alice");
+    expect((await testRoute.DELETE(req("DELETE"), ctx(id))).status).toBe(204);
+    expect((await (await testsRoute.GET()).json()).tests).toHaveLength(0);
+    expect((await testRoute.DELETE(req("DELETE"), ctx(id))).status).toBe(404);
   });
 });
 

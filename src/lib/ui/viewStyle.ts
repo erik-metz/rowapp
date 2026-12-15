@@ -62,11 +62,6 @@ export const LABEL_PAIRS: [TypeRole, TypeRole][] = [
 export type ViewDistance = 'normal' | 'tv';
 export const VIEW_DISTANCES: ViewDistance[] = ['normal', 'tv'];
 export const DISTANCE_SCALE: Record<ViewDistance, number> = { normal: 1, tv: 1.35 };
-export type TrainingView = 'classic' | 'new';
-export const TRAINING_VIEWS: TrainingView[] = ['classic', 'new'];
-/** The new view (Plan 5) is the default since it was approved; an explicit "classic" choice is kept. */
-export const DEFAULT_TRAINING_VIEW: TrainingView = 'new';
-export const trainingViewOf = (s: { trainingView?: TrainingView }): TrainingView => s.trainingView ?? DEFAULT_TRAINING_VIEW;
 
 /** Scale factor for a viewport: grows with the screen (a TV at 1920 × 1080 gets 1.5), never shrinks below 1,
  *  so nothing falls under MIN_PX; the distance mode multiplies on top. */

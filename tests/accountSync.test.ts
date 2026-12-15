@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { uploadLocal } from "@/lib/account/sync";
 import { importPayload } from "@/lib/account/schemas";
 import { importLocal } from "@/lib/server/workouts";
@@ -75,5 +75,29 @@ describe("history statistics", () => {
 
   it("local runs get the same summary shape as the API", () => {
     expect(localSummary(run())).toMatchObject({ id: "local-2026-12-10T18:30:00.000Z-time|30|mod", status: "finished", distanceM: 5200, maxWatts: 42 });
+  });
+});
+
+describe("deleting workouts and tests", () => {
+  it("removes them from this browser and from the upload queue (signed out)", async () => {
+    const { deleteItems } = await import("@/lib/account/sync");
+    const { history, localRunId, setHistory, setTests, tests } = await import("@/lib/training/history");
+    const mem = new Map<string, string>();
+    const ls = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
+    vi.stubGlobal("localStorage", ls);
+    try {
+      const runs = localRuns(3);
+      setHistory(runs);
+      setTests(localTests);
+      ls.setItem("ruderspiel.pending", JSON.stringify({ runs: runs.map(localRunId), tests: [] }));
+      const calls: string[] = [];
+      const failed = await deleteItems("runs", [localRunId(runs[0]), localRunId(runs[2])], async (id) => { calls.push(id); return { ok: true, status: 204 }; });
+      expect(failed).toEqual([]);
+      expect(calls).toEqual([]); // signed out: nothing is sent to the server
+      expect(history().map(localRunId)).toEqual([localRunId(runs[1])]);
+      expect(JSON.parse(ls.getItem("ruderspiel.pending")!).runs).toEqual([localRunId(runs[1])]);
+      await deleteItems("tests", ["test-2026-11-01T09:00:00.000Z"]);
+      expect(tests()).toEqual([]);
+    } finally { vi.unstubAllGlobals(); }
   });
 });
