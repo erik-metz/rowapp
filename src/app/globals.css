@@ -299,8 +299,7 @@ tr.picked td { background: #4fb3ff14; }
 .nv-seg-name { font-size: var(--fs-segment); font-weight: 800; white-space: nowrap; }
 .nv-seg-bar { flex: 1 1 120px; height: calc(16px * var(--vs)); background: var(--line); border-radius: 999px; overflow: hidden; }
 .nv-seg-bar i { display: block; height: 100%; width: 0; background: var(--fg); }
-.nv-seg-left, .nv-seg-next { font-size: var(--fs-segmentText); font-weight: 700; white-space: nowrap; }
-.nv-seg-next { color: var(--nv-label); }
+.nv-seg-next { font-size: var(--fs-segmentText); font-weight: 700; white-space: nowrap; }
 .nv-seg-goal { flex-basis: 100%; font-size: var(--fs-segmentText); font-weight: 800; color: var(--accent); }
 
 /* drill card */

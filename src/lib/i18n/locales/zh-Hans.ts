@@ -428,8 +428,6 @@ const zh: Messages = {
   },
   tests: { test: '测试', map: '最大功率', ftp: '阈值（估算）', change: '变化' },
   training: {
-    distLeft: (m: number) => `还剩 ${m} m`,
-    timeLeft: (t: string) => `还剩 ${t}`,
     next: (label: string, w: number) => ` · 下一段：${label}（${w} W）`,
     nextFinish: ' · 下一段：终点！',
     zone: { ok: '达标', warm: '轻松热身', cool: '轻松放松', ready: '准备', pLow: '加力', sLow: '提桨频', sHigh: '放稳，多滑行', pHigh: '稍微放松' },

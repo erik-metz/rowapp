@@ -428,8 +428,6 @@ const nl: Messages = {
   },
   tests: { test: 'Test', map: 'Maximaal vermogen', ftp: 'Drempel (geschat)', change: 'Verschil' },
   training: {
-    distLeft: (m: number) => `nog ${m} m`,
-    timeLeft: (t: string) => `nog ${t}`,
     next: (label: string, w: number) => ` · daarna: ${label} (${w} W)`,
     nextFinish: ' · daarna: finish!',
     zone: { ok: 'op doel', warm: 'rustig inroeien', cool: 'rustig uitroeien', ready: 'klaar', pLow: 'meer druk', sLow: 'tempo omhoog', sHigh: 'rustiger, langer glijden', pHigh: 'iets rustiger' },

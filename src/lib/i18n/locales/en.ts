@@ -430,8 +430,6 @@ const en = {
   },
   tests: { test: 'Test', map: 'Maximum power', ftp: 'Threshold (estimated)', change: 'Change' },
   training: {
-    distLeft: (m: number) => `${m} m to go`,
-    timeLeft: (t: string) => `${t} left`,
     next: (label: string, w: number) => ` · next: ${label} (${w} W)`,
     nextFinish: ' · next: finish!',
     zone: { ok: 'on target', warm: 'easy warm-up', cool: 'easy cool-down', ready: 'ready', pLow: 'more pressure', sLow: 'rate up', sHigh: 'calmer, longer glide', pHigh: 'ease off a bit' },
