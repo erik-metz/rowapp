@@ -461,7 +461,7 @@ const pl: Messages = {
   game: {
     sprintSoon: 'Sprint za 5 sekund!',
     hold: (w: number) => `Trzymaj! ${w} W`,
-    sprintDone: 'Sprint zaliczony! +50',
+    sprintDone: 'Sprint zaliczony!',
     sprintMissed: 'Koniec sprintu – następnym razem więcej nacisku!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} ruchów/min`,
     connectionLost: 'Utracono połączenie z ergometrem – ponowne łączenie…',

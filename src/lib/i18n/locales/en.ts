@@ -457,7 +457,7 @@ const en = {
   game: {
     sprintSoon: 'Sprint in 5 seconds!',
     hold: (w: number) => `Hold it! ${w} W`,
-    sprintDone: 'Sprint done! +50',
+    sprintDone: 'Sprint done!',
     sprintMissed: 'Sprint over – more pressure next time!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} strokes/min`,
     connectionLost: 'Connection to the rowing machine lost – reconnecting …',

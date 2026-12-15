@@ -455,7 +455,7 @@ const it: Messages = {
   game: {
     sprintSoon: 'Sprint tra 5 secondi!',
     hold: (w: number) => `Tieni duro! ${w} W`,
-    sprintDone: 'Sprint riuscito! +50',
+    sprintDone: 'Sprint riuscito!',
     sprintMissed: 'Sprint finito – la prossima volta più pressione!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} colpi/min`,
     connectionLost: 'Connessione al vogatore persa – riconnessione…',

@@ -455,7 +455,7 @@ const ja: Messages = {
   game: {
     sprintSoon: '5 秒後にスプリント！',
     hold: (w: number) => `粘って！${w} W`,
-    sprintDone: 'スプリント達成！+50',
+    sprintDone: 'スプリント達成！',
     sprintMissed: 'スプリント終了――次はもっと力を！',
     segment: (label: string, w: number, spm: number) => `${label}：${w} W · ${spm} 回/分`,
     connectionLost: 'ローイングマシンとの接続が切れました。再接続中…',

@@ -35,9 +35,6 @@ export const TYPE = {
   boat: 26,
   /** banner over the race (sprint, drill done, overtaken …) */
   banner: 44,
-  /** score in the race corner */
-  score: 40,
-  scoreLabel: 24,
   /** paused / waiting overlay */
   overlay: 56,
   overlayText: 28,
@@ -54,7 +51,6 @@ export const LABEL_PAIRS: [TypeRole, TypeRole][] = [
   ['segment', 'segmentText'],
   ['drill', 'drillText'],
   ['force', 'forceLabel'],
-  ['score', 'scoreLabel'],
   ['overlay', 'overlayText'],
 ];
 

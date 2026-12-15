@@ -455,7 +455,7 @@ const zh: Messages = {
   game: {
     sprintSoon: '5 秒后冲刺！',
     hold: (w: number) => `坚持住！${w} W`,
-    sprintDone: '冲刺完成！+50',
+    sprintDone: '冲刺完成！',
     sprintMissed: '冲刺结束——下次多加点力！',
     segment: (label: string, w: number, spm: number) => `${label}：${w} W · ${spm} 桨/分钟`,
     connectionLost: '与划船机的连接已断开——正在重新连接…',

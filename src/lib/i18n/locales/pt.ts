@@ -455,7 +455,7 @@ const pt: Messages = {
   game: {
     sprintSoon: 'Sprint em 5 segundos!',
     hold: (w: number) => `Segura! ${w} W`,
-    sprintDone: 'Sprint concluído! +50',
+    sprintDone: 'Sprint concluído!',
     sprintMissed: 'Sprint encerrado – da próxima vez, mais pressão!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} remadas/min`,
     connectionLost: 'Conexão com o remo ergômetro perdida – reconectando…',
