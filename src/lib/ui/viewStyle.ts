@@ -93,5 +93,8 @@ export const COLORS = {
   muted: '#8ea2b8',
   dim: '#3a4d63',
 } as const;
+/** Heart-rate zones 1–5 (grey, blue, green, orange, red – as on heart-rate watches and the zone badge on the
+ *  start page). Only used for the heart rate, so they do not mix with the target colours above. */
+export const HR_ZONE_COLORS = ['#5c6f86', '#4a8cff', '#35d07f', '#ffb020', '#ff5d5d'] as const;
 export type Tone = 'ok' | 'off' | 'neutral';
 export const toneColor = (t: Tone) => (t === 'ok' ? COLORS.ok : t === 'off' ? COLORS.off : COLORS.fg);

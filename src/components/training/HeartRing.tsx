@@ -7,6 +7,7 @@ import { hrZone, maxHrFrom } from "@/lib/training/heartRate";
 import { settings } from "@/lib/training/settings";
 import { drawHeartRing } from "@/lib/ui/heartRing";
 import { StrokeLatch } from "@/lib/ui/viewModel";
+import { HR_ZONE_COLORS } from "@/lib/ui/viewStyle";
 import { useI18n } from "@/lib/i18n/useI18n";
 import { setText, useCanvas, type Register } from "./frame";
 
@@ -29,6 +30,9 @@ export default function HeartRing({ register, onShow }: { register: Register; on
     const z = bpm != null && max ? hrZone(bpm, max) : 0;
     setText(bpmEl.current, bpm == null ? "–" : String(bpm));
     setText(zoneEl.current, z ? `${f.m.heartRate.zone(z)} · ${f.m.heartRate.zones[z - 1]}` : f.m.heartRate.bpm);
+    // the zone name in its colour (as the ring section)
+    const el = zoneEl.current;
+    if (el && el.dataset.zone !== String(z)) { el.dataset.zone = String(z); el.style.color = z ? HR_ZONE_COLORS[z - 1] : ""; }
     const key = `${bpm}|${max}`;
     if (!view.dirty && key === s.drawn) return;
     s.drawn = key; view.dirty = false;
