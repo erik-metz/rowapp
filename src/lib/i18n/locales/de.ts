@@ -455,7 +455,7 @@ const de: Messages = {
   game: {
     sprintSoon: 'Sprint in 5 Sekunden!',
     hold: (w: number) => `Halten! ${w} W`,
-    sprintDone: 'Sprint geschafft! +50',
+    sprintDone: 'Sprint geschafft!',
     sprintMissed: 'Sprint vorbei – nächstes Mal mehr Druck!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} Züge/min`,
     connectionLost: 'Verbindung zum Rudergerät verloren – verbinde neu …',

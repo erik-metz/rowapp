@@ -1,6 +1,7 @@
 "use client";
 /** Race in side view with large boats (Plan 5). The gap to the coach boat is the large number top left
- *  ("+12 m" green / "−8 m" orange) and changes once per stroke. Banner, score and the pause overlay sit on top. */
+ *  ("+12 m" green / "−8 m" orange) and changes once per stroke. Banner and the pause overlay sit on top.
+ *  The points are not shown here (without a reference they meant nothing while rowing); the result shows them. */
 import { useRef, useEffect } from "react";
 import { now } from "@/lib/format";
 import { ghostDistAt } from "@/lib/training/history";
@@ -14,12 +15,11 @@ export default function RaceView({ register }: { register: Register }) {
   const T = m.training;
   const { ref, view: canvas } = useCanvas<RaceCamera>();
   const gap = useRef<HTMLDivElement>(null);
-  const score = useRef<HTMLDivElement>(null);
   const banner = useRef<HTMLDivElement>(null);
   const paused = useRef<HTMLDivElement>(null);
   const pausedTitle = useRef<HTMLDivElement>(null);
   const pausedHint = useRef<HTMLDivElement>(null);
-  const latch = useRef(new StrokeLatch({ gap: 0, score: 0 }));
+  const latch = useRef(new StrokeLatch({ gap: 0 }));
 
   useEffect(() => register((f) => {
     const view = canvas.current;
@@ -31,12 +31,11 @@ export default function RaceView({ register }: { register: Register }) {
     boats.push({ d: s.dispDist, phi: s.phi, name: m.scene.you, kind: "you" });
     drawRace(view, { boats, me: s.dispDist, finish: s.mode === "dist" ? s.amount : null, reset: s.elapsed < 0.5 || view.dirty && view.span == null, t: f.t }, f.scale);
     view.dirty = false;
-    // gap and score: once per stroke
-    latch.current.update(f.stroke, f.t, () => ({ gap: s.dispDist - s.opponent.d, score: s.score }));
+    // gap: once per stroke
+    latch.current.update(f.stroke, f.t, () => ({ gap: s.dispDist - s.opponent.d }));
     const g = gapInfo(latch.current.value.gap);
     setText(gap.current, g.text);
     if (gap.current && gap.current.dataset.tone !== g.tone) gap.current.dataset.tone = g.tone;
-    setText(score.current, String(latch.current.value.score));
     // banner
     const b = banner.current;
     if (b) {
@@ -60,10 +59,6 @@ export default function RaceView({ register }: { register: Register }) {
       <div className="nv-gap-box">
         <div className="nv-gap" ref={gap} data-tone="ok">0 m</div>
         <div className="nv-label">{m.view.gap}</div>
-      </div>
-      <div className="nv-score">
-        <div ref={score}>0</div>
-        <div className="nv-label">{T.points}</div>
       </div>
       <div className="nv-banner" ref={banner} style={{ opacity: 0 }} />
       <div className="nv-paused" ref={paused}>

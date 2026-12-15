@@ -455,7 +455,7 @@ const nl: Messages = {
   game: {
     sprintSoon: 'Sprint over 5 seconden!',
     hold: (w: number) => `Volhouden! ${w} W`,
-    sprintDone: 'Sprint gehaald! +50',
+    sprintDone: 'Sprint gehaald!',
     sprintMissed: 'Sprint voorbij – volgende keer meer druk!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} halen/min`,
     connectionLost: 'Verbinding met de roeitrainer verbroken – opnieuw verbinden…',

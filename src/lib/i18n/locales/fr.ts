@@ -455,7 +455,7 @@ const fr: Messages = {
   game: {
     sprintSoon: 'Sprint dans 5 secondes !',
     hold: (w: number) => `Tiens bon ! ${w} W`,
-    sprintDone: 'Sprint réussi ! +50',
+    sprintDone: 'Sprint réussi !',
     sprintMissed: 'Sprint terminé – plus de pression la prochaine fois !',
     segment: (label: string, w: number, spm: number) => `${label} : ${w} W · ${spm} coups/min`,
     connectionLost: 'Connexion au rameur perdue – reconnexion…',
