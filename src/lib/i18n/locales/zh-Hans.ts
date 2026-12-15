@@ -443,8 +443,6 @@ const zh: Messages = {
     waitTitle: '开始吧——',
     waitHint: '第一桨开始训练',
     simulation: '模拟：',
-    easier: '− 更轻',
-    harder: '+ 更强',
     simLevel: (pct: number) => `目标的 ${pct} %`,
     forceTitle: '力量曲线——上一桨',
     technique: ' / 100 技术',

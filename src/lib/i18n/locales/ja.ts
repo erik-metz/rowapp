@@ -443,8 +443,6 @@ const ja: Messages = {
     waitTitle: 'さあ、どうぞ――',
     waitHint: '最初のひと漕ぎでトレーニングが始まります',
     simulation: 'シミュレーション：',
-    easier: '− 弱く',
-    harder: '+ 強く',
     simLevel: (pct: number) => `目標の ${pct} %`,
     forceTitle: 'フォースカーブ（直前のストローク）',
     technique: ' / 100 テクニック',

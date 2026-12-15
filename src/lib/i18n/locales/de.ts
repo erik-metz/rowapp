@@ -443,8 +443,6 @@ const de: Messages = {
     waitTitle: 'Leg los –',
     waitHint: 'der erste Zug startet das Training',
     simulation: 'Simulation:',
-    easier: '− leichter',
-    harder: '+ stärker',
     simLevel: (pct: number) => `${pct} % vom Ziel`,
     forceTitle: 'Kraftkurve letzter Zug',
     technique: ' / 100 Technik',

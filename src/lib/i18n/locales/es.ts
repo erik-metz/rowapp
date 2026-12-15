@@ -443,8 +443,6 @@ const es: Messages = {
     waitTitle: '¡Adelante!',
     waitHint: 'la primera palada inicia el entrenamiento',
     simulation: 'Simulación:',
-    easier: '− más suave',
-    harder: '+ más fuerte',
     simLevel: (pct: number) => `${pct} % del objetivo`,
     forceTitle: 'Curva de fuerza – última palada',
     technique: ' / 100 técnica',

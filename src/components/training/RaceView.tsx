@@ -1,13 +1,12 @@
 "use client";
 /** Race in side view with large boats (Plan 5). The gap to the coach boat is the large number top left
  *  ("+12 m" green / "−8 m" orange) and changes once per stroke. Banner, score and the pause overlay sit on top. */
-import { useRef, useState, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { now } from "@/lib/format";
 import { ghostDistAt } from "@/lib/training/history";
 import { drawRace, type RaceBoat, type RaceCamera } from "@/lib/ui/race";
 import { gapInfo, StrokeLatch } from "@/lib/ui/viewModel";
 import { useI18n } from "@/lib/i18n/useI18n";
-import { dev, sim, uiHooks } from "@/lib/session";
 import { setText, useCanvas, type Register } from "./frame";
 
 export default function RaceView({ register }: { register: Register }) {
@@ -21,12 +20,6 @@ export default function RaceView({ register }: { register: Register }) {
   const pausedTitle = useRef<HTMLDivElement>(null);
   const pausedHint = useRef<HTMLDivElement>(null);
   const latch = useRef(new StrokeLatch({ gap: 0, score: 0 }));
-  const [simLevel, setSimLevel] = useState(sim.levelPct());
-
-  useEffect(() => {
-    uiHooks.simLevel = () => setSimLevel(sim.levelPct());
-    return () => { uiHooks.simLevel = () => {}; };
-  }, []);
 
   useEffect(() => register((f) => {
     const view = canvas.current;
@@ -77,14 +70,6 @@ export default function RaceView({ register }: { register: Register }) {
         <div ref={pausedTitle}>{T.waitTitle}</div>
         <div className="nv-paused-hint" ref={pausedHint}>{T.waitHint}</div>
       </div>
-      {dev.source === "sim" && (
-        // compact and top centre, so it never covers the distance marks along the bottom
-        <div className="nv-sim" role="group" aria-label={`${T.simulation} ${T.simLevel(simLevel)}`} title={`${T.simulation} ${T.simLevel(simLevel)}`}>
-          <button onClick={() => sim.down()} aria-label={T.easier} title={T.easier}>−</button>
-          <span>{simLevel} %</span>
-          <button onClick={() => sim.up()} aria-label={T.harder} title={T.harder}>+</button>
-        </div>
-      )}
     </div>
   );
 }
