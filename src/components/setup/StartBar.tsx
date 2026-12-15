@@ -30,7 +30,7 @@ export default function StartBar() {
         </div>
         {!ready && <button type="button" className="st-quick-sim" onClick={() => { sim.start(); hrSim.start(); }}>{S.simulate}</button>}
         <button id="start-btn" className="primary" disabled={!ready} aria-describedby={ready ? undefined : "start-why"}
-          onClick={() => game.start({ ...settings, opponent: opponentLevel(settings) })}>{m.setup.start}</button>
+          onClick={() => game.start({ ...settings, opponent: opponentLevel(settings) })}>{dev.source === "sim" ? m.setup.startSim : m.setup.start}</button>
       </div>
     </div>
   );

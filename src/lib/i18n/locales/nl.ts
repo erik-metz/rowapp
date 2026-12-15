@@ -353,6 +353,7 @@ const nl: Messages = {
     voiceError: (detail: string) => `Fout: ${detail}`,
     audioBlocked: 'Geluid geblokkeerd – klik één keer op de pagina',
     start: 'Training starten',
+    startSim: 'Simulatie starten',
     fitnessHistory: 'Je conditieverloop',
   },
   start: {
@@ -471,6 +472,7 @@ const nl: Messages = {
   result: {
     done: 'Gelukt!',
     ended: 'Training gestopt',
+    simNote: 'Simulatie – verschijnt niet in je geschiedenis.',
     testTitle: (w: number) => `Conditietest: ${w} W`,
     testAborted: 'Conditietest afgebroken (te vroeg – pas vanaf trede 2 te beoordelen)',
     yourResult: 'Je resultaat',

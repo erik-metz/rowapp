@@ -353,6 +353,7 @@ const zh: Messages = {
     voiceError: (detail: string) => `错误：${detail}`,
     audioBlocked: '声音被阻止——请在页面上点击一次',
     start: '开始训练',
+    startSim: '开始模拟',
     fitnessHistory: '你的体能变化',
   },
   start: {
@@ -471,6 +472,7 @@ const zh: Messages = {
   result: {
     done: '完成了！',
     ended: '训练结束',
+    simNote: '模拟——不会出现在你的历史记录中。',
     testTitle: (w: number) => `体能测试：${w} W`,
     testAborted: '体能测试已中止（太早——从第 2 阶段起才能评估）',
     yourResult: '你的结果',
