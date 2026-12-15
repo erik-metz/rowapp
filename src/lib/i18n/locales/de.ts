@@ -697,14 +697,14 @@ const de: Messages = {
     maxHr: 'Maximale Herzfrequenz',
     birthYear: 'Geburtsjahr',
     maxEstimated: (n: number) => `Geschätztes Maximum: ${n} bpm (208 − 0,7 × Alter)`,
-    maxSet: (n: number) => `Bereiche auf Basis von ${n} bpm`,
-    noMax: 'Geburtsjahr oder maximale Herzfrequenz eintragen, um die Herzfrequenzbereiche zu sehen.',
+    maxSet: (n: number) => `Pulszonen auf Basis von ${n} bpm`,
+    noMax: 'Geburtsjahr oder maximale Herzfrequenz eintragen, um die Pulszonen zu sehen.',
     bpm: 'bpm',
     avg: 'Ø Herzfrequenz',
     max: 'Höchste Herzfrequenz',
     history: 'Puls Ø / max',
     /** short zone label in the workout display */
-    zone: (n: number) => `B${n}`,
+    zone: (n: number) => `Zone ${n}`,
     /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
     zones: ['Sehr locker', 'Locker', 'Mittel', 'Hart', 'Maximal'],
     lost: 'Brustgurt getrennt – verbinde neu …',
