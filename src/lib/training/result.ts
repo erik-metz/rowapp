@@ -7,7 +7,7 @@ import type { GameState } from './game';
 import type { TestResult } from './fitnessTest';
 import { saveRun, saveSimRun, saveTest, tests, type HistoryRun } from './history';
 import { planLabel, segLabel } from './labels';
-import { hrSummary } from './heartRate';
+import { hrSummary, hrZone, HR_ZONES } from './heartRate';
 import type { DrillDone } from '../technique/engine';
 import type { CheckKind, DrillId } from '../technique/catalog';
 
@@ -40,7 +40,14 @@ export function drillRows(records: DrillRecord[], m: Messages, fmt: Fmt): DrillR
   }));
 }
 
-export interface SegmentRow { label: string; target: string; actual: string; inZone: string }
+export interface SegmentRow {
+  label: string; target: string; actual: string; inZone: string;
+  /** numbers for the bars on the result screen */
+  kind: string; targetW: number; actualW: number; inZonePct: number;
+}
+/** Comparison with the best run of the same plan (the ghost boat): `time` = seconds faster (+) / slower (−) over
+ *  the distance, `dist` = metres further (+) / shorter (−) in the time. */
+export interface Compare { kind: 'time' | 'dist'; delta: number }
 export interface RunResult {
   aborted: boolean;
   title: string;
@@ -56,11 +63,19 @@ export interface RunResult {
   sim: boolean;
   /** technique drills done (Plan 10.5); empty without technique */
   drills: DrillRow[];
+  /** plan label, e.g. "30 min · Moderate" */
+  label: string;
+  /** the four key numbers at the top */
+  hero: { secs: number; dist: number; avgP: number; inZone: number };
+  /** vs. the best run of the same plan; null for the first run, tests and unfinished runs */
+  compare: Compare | null;
+  /** heart rate: average, maximum and the share of strokes in zones 1–5 (null without a strap; zones null without a maximum) */
+  hr: { avg: number; max: number; zones: number[] | null } | null;
 }
 
 /** `meta` is stored with the run (client id and start time for the account sync). */
 export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], aborted: boolean, currentRef: number, m: Messages, fmt: Fmt,
-  meta: Pick<HistoryRun, 'id' | 'startedAt'> = {}, sim = false): RunResult {
+  meta: Pick<HistoryRun, 'id' | 'startedAt'> = {}, sim = false, maxHr: number | null = null): RunResult {
   const strokes = g.strokeLog;
   const avgP = strokes.length ? strokes.reduce((s, x) => s + x.p, 0) / strokes.length : 0;
   const avgSpm = strokes.length ? strokes.reduce((s, x) => s + x.spm, 0) / strokes.length : 0;
@@ -92,7 +107,9 @@ export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], abor
   plan.segs.forEach((s, i) => {
     const st = g.segStats[i];
     if (!st.strokes) return;
-    rows.push({ label: segLabel(s, m), target: `${s.watt} W · ${s.spm}`, actual: `${Math.round(st.pSum / st.strokes)} W · ${fmt.num(st.spmSum / st.strokes, 1)}`, inZone: `${Math.round((100 * st.inZone) / st.strokes)} %` });
+    const actualW = Math.round(st.pSum / st.strokes), inZonePct = Math.round((100 * st.inZone) / st.strokes);
+    rows.push({ label: segLabel(s, m), target: `${s.watt} W · ${s.spm}`, actual: `${actualW} W · ${fmt.num(st.spmSum / st.strokes, 1)}`, inZone: `${inZonePct} %`,
+      kind: s.kind, targetW: s.watt, actualW, inZonePct });
   });
   const top = topIssue(analyses);
   const tip = g.bestCurve ? m.result.tipBest(g.bestCurve.score) + (top ? m.result.tipTop(m.coach.issues[top[0]].text) : m.result.tipNone) : m.result.tipNoCurves;
@@ -128,5 +145,23 @@ export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], abor
     });
   }
   // a simulated workout never changes the steady power
-  return { aborted, title, test, cards, rows, bestCurve: g.bestCurve, tip, refSuggestion: sim ? null : refSuggestion, drills: drillRows(drills, m, fmt), sim };
+  // comparison with the best run of the same plan (only finished runs of a fixed plan)
+  let compare: Compare | null = null;
+  const best = g.bestGhost;
+  if (best && best.complete && !aborted && !g.test) {
+    compare = g.mode === 'dist' ? { kind: 'time', delta: Math.round(best.secs - secs) } : { kind: 'dist', delta: Math.round(dist - best.dist) };
+  }
+  // time in heart-rate zones (by strokes)
+  let hrOut: RunResult['hr'] = null;
+  if (hr) {
+    let zones: number[] | null = null;
+    if (maxHr) {
+      const z = HR_ZONES.map(() => 0); let n = 0;
+      strokes.forEach((x) => { if (typeof x.hr === 'number' && x.hr > 0) { n++; const k = hrZone(x.hr, maxHr); if (k) z[k - 1]++; } });
+      zones = n ? z.map((v) => v / n) : null;
+    }
+    hrOut = { avg: hr.avg, max: hr.max, zones };
+  }
+  return { aborted, title, test, cards, rows, bestCurve: g.bestCurve, tip, refSuggestion: sim ? null : refSuggestion, drills: drillRows(drills, m, fmt), sim,
+    label: planLabel(g.mode, g.amount, g.intensity, m, fmt), hero: { secs, dist, avgP, inZone }, compare, hr: hrOut };
 }
