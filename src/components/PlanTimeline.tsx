@@ -6,10 +6,10 @@ import type { TechSlot } from "@/lib/technique/slots";
 
 /** Colour bar of the segments (preview on the start page and timeline during the workout),
  *  with small markers for the technique drill slots. */
-export default function PlanTimeline({ plan, id, slots }: { plan: Plan; id: string; slots?: TechSlot[] }) {
+export default function PlanTimeline({ plan, id, slots, className }: { plan: Pick<Plan, "segs" | "total">; id?: string; slots?: TechSlot[]; className?: string }) {
   const { m } = useI18n();
   return (
-    <div id={id} style={slots?.length ? { position: "relative" } : undefined}>
+    <div id={id} className={className} style={slots?.length ? { position: "relative" } : undefined}>
       {plan.segs.map((s, i) => (
         <div
           key={i}

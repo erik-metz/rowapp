@@ -16,6 +16,7 @@ import { createOpponent, OVERTAKE_BONUS, stepOpponent, TAUNT_GAP_MS, updateLead,
 import { computeZone, type PowerZone, type RateZone } from './zones';
 import { createTechState, drillTargets, dueSlot, techStroke, techTick, type TechEvent, type TechState } from '../technique/engine';
 import { planSlots } from '../technique/slots';
+import { followPhase, strokePhase, strokeTiming } from '../ui/strokeSync';
 import { issueRates, loadDrillLog, mergeRates, pickDrill, recordDrill, type DrillLog, type IssueRates, type SelectContext } from '../technique/select';
 import { deviceCaps, descriptionFirst, techKey, type DeviceProfile, type Experience, type TechniqueSettings } from '../technique/settings';
 import { eventSpeech, feedbackSpeech, techPrefetch } from '../technique/texts';
@@ -45,7 +46,9 @@ export interface GameState {
   elapsed: number; lastTick: number; startDist: number; startStrokes: number | null; dispDist: number;
   score: number; streak: number; kcal: number; segIdx: number;
   strokeLog: StrokeLogEntry[]; track: [number, number][]; bestGhost: HistoryRun | null;
-  pSmooth: number; sprintAnnounced: number; phi: number; bestCurve: CurveAnalysis | null; lastTrackT: number;
+  pSmooth: number; sprintAnnounced: number; phi: number;
+  /** share of the drive in your stroke cycle (for the animation) */
+  driveFrac: number; bestCurve: CurveAnalysis | null; lastTrackT: number;
   strokeLen: number; cue: CueState; recent: RecentStroke[];
   test: TestState | null; segStats: SegStat[];
   /** banner above the scene: visible until `until` (ms, performance.now) */
@@ -106,7 +109,7 @@ export function createGameState(initialTip = ''): GameState {
     plan: null, mode: 'time', amount: 30, intensity: 'mod', ref: 60, key: '',
     elapsed: 0, lastTick: 0, startDist: 0, startStrokes: 0, dispDist: 0,
     score: 0, streak: 0, kcal: 0, segIdx: -1, strokeLog: [], track: [], bestGhost: null,
-    pSmooth: 0, sprintAnnounced: -1, phi: 0, bestCurve: null, lastTrackT: -99, strokeLen: 0,
+    pSmooth: 0, sprintAnnounced: -1, phi: 0, driveFrac: 1 / 3, bestCurve: null, lastTrackT: -99, strokeLen: 0,
     cue: { at: 0, key: null, n: {}, goodAt: 0 }, recent: [], test: null, segStats: [],
     banner: { text: '', until: 0 },
     curve: { score: null, tip: initialTip, focus: '' },
@@ -137,7 +140,7 @@ export class Game {
     s.bestGhost = cfg.best ? d.bestRun(s.key) : null;
     const t = this.now();
     Object.assign(s, { active: true, finished: false, started: false, paused: true, elapsed: 0, score: 0, streak: 0, kcal: 0,
-      segIdx: -1, strokeLog: [], track: [[0, 0]], pSmooth: 0, sprintAnnounced: -1, phi: 0, bestCurve: null, lastTrackT: -99, dispDist: 0, strokeLen: 0,
+      segIdx: -1, strokeLog: [], track: [[0, 0]], pSmooth: 0, sprintAnnounced: -1, phi: 0, driveFrac: 1 / 3, bestCurve: null, lastTrackT: -99, dispDist: 0, strokeLen: 0,
       cue: { at: t, key: null, n: {}, goodAt: t }, recent: [],
       banner: { text: '', until: 0 }, curve: { score: null, tip: this.m().game.tipInitial, focus: '' }, tech: this.planTechnique(cfg),
       opponent: createOpponent(cfg.opponent ?? 0) });
@@ -271,7 +274,12 @@ export class Game {
     if (est > s.dispDist) s.dispDist += (est - s.dispDist) * Math.min(1, dt * 3);
     if (s.started && s.elapsed - s.lastTrackT >= 2) { s.track.push([+s.elapsed.toFixed(1), +s.dispDist.toFixed(1)]); s.lastTrackT = s.elapsed; }
     // rowing motion for the animation
-    if (activeRowing && dev.spm > 0) s.phi = (s.phi + (dt * dev.spm) / 60) % 1;
+    // in step with the person on the machine: anchored to the last stroke report (ui/strokeSync.ts)
+    if (activeRowing && dev.lastStrokeAt > 0) {
+      const { drive, cycle } = strokeTiming(dev.drive, dev.recovery, dev.spm);
+      s.driveFrac = drive / cycle;
+      s.phi = followPhase(s.phi, strokePhase((t - dev.lastStrokeAt) / 1000, drive, cycle), dt, cycle);
+    }
 
     // technique drills: start/end before the segment change, so the drill intro replaces the segment announcement
     const pt = this.planTime(), si = segAt(plan, pt);

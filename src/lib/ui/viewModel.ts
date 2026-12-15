@@ -75,6 +75,20 @@ export function testGoalText(test: TestState | null, seg: Segment, V: Messages['
   return n === g.step ? V.testAtGoal : V.testBeyond;
 }
 
+/** The whole workout as a timeline: the segments to show, their total and where we are (0–1). The open-ended step
+ *  test shows its steps only up to two past the goal step (further while you keep going), so the bar is not
+ *  mostly steps nobody reaches; after the test the plan already ends with the cool-down. */
+export function timelineView(plan: Plan, test: TestState | null, pt: number): { segs: Segment[]; total: number; frac: number } {
+  let segs = plan.segs;
+  if (test?.goal && !test.result) {
+    const cur = plan.segs[segAt(plan, pt)];
+    const last = Math.max(test.goal.step + 2, (cur.kind === 'step' ? cur.n ?? 0 : 0) + 1);
+    segs = plan.segs.filter((s) => s.kind !== 'step' || (s.n ?? 0) <= last);
+  }
+  const total = segs.reduce((a, s) => a + s.dur, 0);
+  return { segs, total, frac: total > 0 ? clamp(pt / total, 0, 1) : 0 };
+}
+
 /** Distance mode: rough seconds until the next segment at the current speed (for "Sprint in 0:48"). */
 export const secondsFor = (metres: number, power: number) => metres / Math.max(1, speedFromPower(power));
 

@@ -300,6 +300,11 @@ tr.picked td { background: #4fb3ff14; }
 .nv-seg-bar { flex: 1 1 120px; height: calc(16px * var(--vs)); background: var(--line); border-radius: 999px; overflow: hidden; }
 .nv-seg-bar i { display: block; height: 100%; width: 0; background: var(--fg); }
 .nv-seg-next { font-size: var(--fs-segmentText); font-weight: 700; white-space: nowrap; }
+.nv-timeline { flex-basis: 100%; position: relative; height: calc(12px * var(--vs)); margin: calc(2px * var(--vs)) 0; }
+.nv-timeline-bar { display: flex; height: 100%; border-radius: 6px; overflow: hidden; opacity: .9; }
+.nv-timeline-bar > div { height: 100%; }
+.nv-timeline-marker { position: absolute; top: calc(-4px * var(--vs)); width: 4px; height: calc(20px * var(--vs)); margin-left: -2px;
+  background: #fff; border-radius: 2px; box-shadow: 0 0 6px #000; }
 .nv-seg-goal { flex-basis: 100%; font-size: var(--fs-segmentText); font-weight: 800; color: var(--accent); }
 
 /* drill card */
