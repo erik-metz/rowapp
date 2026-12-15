@@ -62,6 +62,23 @@ export default function ResultScreen({ result, onAgain }: { result: RunResult; o
           </tbody>
         </table>
       </div>
+      {result.drills.length > 0 && (
+        <div className="card" id="result-drills">
+          <h2>{m.technique.ui.resultTitle}</h2>
+          <table>
+            <tbody>
+              <tr><th>{m.technique.ui.cols.drill}</th><th>{m.technique.ui.cols.result}</th><th>{m.technique.ui.cols.measured}</th><th>{m.technique.ui.cols.points}</th></tr>
+              {result.drills.map((d, i) => (
+                <tr key={i}>
+                  <td>{d.name}</td>
+                  <td className={d.ok == null ? "" : d.ok ? "drill-ok" : "drill-retry"}>{d.result}</td>
+                  <td>{d.measured}</td><td>+{d.points}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       <div className="row" style={{ justifyContent: "flex-end" }}>
         {result.refSuggestion && (
           <button id="ref-update" disabled={saved} onClick={applyRef}>{saved ? result.refSuggestion.saved : result.refSuggestion.label}</button>

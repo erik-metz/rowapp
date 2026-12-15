@@ -1,6 +1,6 @@
 /** Technique texts: types for the `technique` section of the locale files and the spoken sentences built from them. */
 import type { CoachStyle } from '../coach/phrases';
-import { drillById, type DrillId } from './catalog';
+import { drillById, type CheckKind, type DrillId } from './catalog';
 import type { TechEvent, TechState } from './engine';
 
 /** One-sentence explanation and one reminder sentence of a drill. */
@@ -17,6 +17,8 @@ export interface TechniqueVoice {
   stage: (n: number, name: string, strokes: number) => string;
   /** back to normal rowing */
   end: () => string;
+  /** one feedback sentence after a measured drill: [criterion met, practise again] */
+  feedback: Record<CheckKind, [string, string]>;
 }
 export interface TechniqueTexts {
   names: Record<DrillId, string>;
@@ -37,6 +39,10 @@ export function eventSpeech(t: TechniqueTexts, style: CoachStyle | undefined, ev
   }
 }
 
+/** Feedback sentence after a measured drill. */
+export const feedbackSpeech = (t: TechniqueTexts, style: CoachStyle | undefined, kind: CheckKind, ok: boolean) =>
+  voiceFor(t, style).feedback[kind][ok ? 0 : 1];
+
 /** All drill sentences this workout can say (prefetched like the other announcements). */
 export function techPrefetch(t: TechniqueTexts, style: CoachStyle | undefined, st: TechState): string[] {
   const out = new Set<string>();
@@ -50,6 +56,8 @@ export function techPrefetch(t: TechniqueTexts, style: CoachStyle | undefined, s
     if (steps) steps.forEach((s, k) => say({ type: 'stage', n: k + 1, drill: s.drill, strokes: s.strokes }));
     else say({ type: 'remind', drill: id });
     say({ type: 'end', drill: id });
+    const check = drillById(id).check;
+    if (check) for (const ok of [true, false]) out.add(feedbackSpeech(t, style, check.kind, ok));
   });
   return [...out];
 }

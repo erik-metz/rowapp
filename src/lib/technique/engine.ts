@@ -3,6 +3,8 @@
 import type { Segment } from '../training/plan';
 import { drillById, type DrillId, type DrillStep, type DrillTargets } from './catalog';
 import type { TechSlot } from './slots';
+import type { CheckKind } from './catalog';
+import type { DrillSample } from './check';
 
 export interface ActiveDrill {
   slot: number;
@@ -19,7 +21,13 @@ export interface ActiveDrill {
   end: number;
   reminded: boolean;
 }
-export interface DrillDone { id: DrillId; start: number; dur: number; strokes: number }
+export interface DrillDone {
+  id: DrillId; start: number; dur: number; strokes: number;
+  /** measured result (Plan 10.5); missing for feel drills and drills that could not be measured */
+  check?: CheckKind; value?: number; ok?: boolean;
+  /** points the drill earned (completion + check bonus) */
+  points?: number;
+}
 export interface TechState {
   slots: TechSlot[];
   /** drill chosen for each slot (null = none fits) */
@@ -29,6 +37,9 @@ export interface TechState {
   done: DrillDone[];
   /** "new to rowing": description first, name after it */
   descFirst: boolean;
+  /** strokes of the running drill (for its check) and the average recovery before it */
+  samples: DrillSample[];
+  baseRc: number | null;
 }
 export type TechEvent =
   | { type: 'start'; drill: DrillId }
@@ -37,7 +48,7 @@ export type TechEvent =
   | { type: 'end'; drill: DrillId };
 
 export function createTechState(slots: TechSlot[], picks: (DrillId | null)[], descFirst = false): TechState {
-  return { slots, picks, next: 0, active: null, done: [], descFirst };
+  return { slots, picks, next: 0, active: null, done: [], descFirst, samples: [], baseRc: null };
 }
 
 /** Drill whose motion and targets apply right now (the stage of a sequence, else the drill itself). */
@@ -56,6 +67,7 @@ function begin(st: TechState, i: number, pt: number): TechEvent[] {
   const total = steps ? (steps.every((s) => s.strokes > 0) ? steps.reduce((n, s) => n + s.strokes, 0) : null) : 'strokes' in f ? f.strokes : null;
   const end = slot.start + (timed ? Math.min((f as { seconds: number }).seconds, slot.dur) : slot.dur);
   st.active = { slot: i, id, steps, step: 0, strokes: 0, stepStrokes: 0, total, start: Math.max(pt, slot.start), end, reminded: false };
+  st.samples = [];
   const ev: TechEvent[] = [{ type: 'start', drill: id }];
   if (steps) ev.push({ type: 'stage', n: 1, drill: steps[0].drill, strokes: steps[0].strokes });
   return ev;
@@ -66,6 +78,14 @@ function finish(st: TechState, pt: number): TechEvent[] {
   st.done.push({ id: a.id, start: a.start, dur: Math.max(0, pt - a.start), strokes: a.strokes });
   st.active = null;
   return [{ type: 'end', drill: a.id }];
+}
+
+/** Index of the slot that starts at `pt` if nothing is running (so its drill can still be re-picked), else -1. */
+export function dueSlot(st: TechState, pt: number): number {
+  if (st.active) return -1;
+  let i = st.next;
+  while (i < st.slots.length && st.slots[i].start + st.slots[i].dur <= pt) i++;
+  return i < st.slots.length && pt >= st.slots[i].start ? i : -1;
 }
 
 /** Every frame: start a slot that has begun, end a drill whose time is up, remind halfway through timed drills. */
@@ -106,14 +126,20 @@ export function techStroke(st: TechState, pt: number): TechEvent[] {
   return [];
 }
 
-/** Targets during a drill: `power: false` = no power target (warm-up build-up, legs only, pauses …). */
-export function drillTargets(seg: Pick<Segment, 'watt' | 'spm'>, a: ActiveDrill | null): { watt: number; spm: number; power: boolean } {
+/** Targets during a drill: `power: false` = no power target (warm-up build-up, legs only, pauses …).
+ *  `pt` (plan time) selects the current step of a rate ladder. */
+export function drillTargets(seg: Pick<Segment, 'watt' | 'spm'>, a: ActiveDrill | null, pt?: number): { watt: number; spm: number; power: boolean } {
   if (!a) return { watt: seg.watt, spm: seg.spm, power: true };
   const cur = drillById(currentDrill(a)!);
   const t: DrillTargets = { ...drillById(a.id).targets, ...cur.targets };
   let spm = seg.spm;
   if (t.spm != null) spm = Math.min(spm, t.spm);
   if (t.spmDelta != null) spm += t.spmDelta;
+  if (t.spmLadder?.length) {
+    const n = t.spmLadder.length, part = Math.max(1, (a.end - a.start) / n);
+    const k = pt == null ? 0 : Math.min(n - 1, Math.max(0, Math.floor((pt - a.start) / part)));
+    spm += t.spmLadder[k];
+  }
   const power = t.powerFactor !== null;
   const watt = t.powerFactor != null ? Math.round(seg.watt * t.powerFactor) : seg.watt;
   return { watt, spm, power };

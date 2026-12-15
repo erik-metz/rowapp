@@ -8,6 +8,37 @@ import type { TestResult } from './fitnessTest';
 import { saveRun, saveTest, tests, type HistoryRun } from './history';
 import { planLabel, segLabel } from './labels';
 import { hrSummary } from './heartRate';
+import type { DrillDone } from '../technique/engine';
+import type { CheckKind, DrillId } from '../technique/catalog';
+
+/** A drill done in a workout, as stored with the run (`HistoryRun.drills`, synced to `Workout.drills`). */
+export interface DrillRecord {
+  id: DrillId;
+  /** plan time (s) when it started, how long it ran (s), strokes rowed */
+  start: number; duration: number; strokes: number;
+  /** how it was measured and the measured value (see technique/check.ts), null for feel drills */
+  check: CheckKind | null; value: number | null;
+  result: 'good' | 'retry' | null;
+  points: number;
+}
+export const drillRecords = (done: DrillDone[]): DrillRecord[] => done.map((d) => ({
+  id: d.id, start: Math.round(d.start), duration: Math.round(d.dur), strokes: d.strokes,
+  check: d.check ?? null, value: d.value ?? null, result: d.ok == null ? null : d.ok ? 'good' : 'retry', points: d.points ?? 0,
+}));
+
+/** One line of the "Technique drills" section on the result screen. */
+export interface DrillRow { name: string; result: string; ok: boolean | null; measured: string; points: number }
+
+export function drillRows(records: DrillRecord[], m: Messages, fmt: Fmt): DrillRow[] {
+  const T = m.technique.ui;
+  return records.map((r) => ({
+    name: m.technique.names[r.id],
+    ok: r.result == null ? null : r.result === 'good',
+    result: r.result == null ? T.outcomes.done : T.outcomes[r.result],
+    measured: r.check && r.value != null ? T.measured[r.check](fmt.num(r.value, r.check === 'pause' || r.check === 'ratio' || r.check === 'rate' ? 1 : 0)) : T.feelOnly,
+    points: r.points,
+  }));
+}
 
 export interface SegmentRow { label: string; target: string; actual: string; inZone: string }
 export interface RunResult {
@@ -21,6 +52,8 @@ export interface RunResult {
   tip: string;
   /** suggested steady power (button) or null */
   refSuggestion: { value: number; label: string; saved: string } | null;
+  /** technique drills done (Plan 10.5); empty without technique */
+  drills: DrillRow[];
 }
 
 /** `meta` is stored with the run (client id and start time for the account sync). */
@@ -75,6 +108,8 @@ export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], abor
     }
   }
 
+  const drills = g.tech ? drillRecords(g.tech.done) : [];
+
   // save (test first – the change above refers to the previous test)
   if (tr) saveTest(tr);
   if (secs > 30) {
@@ -84,9 +119,10 @@ export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], abor
       secs: Math.round(secs), dist: Math.round(dist), avgP: Math.round(avgP), score: g.score, quality: avgQ != null ? Math.round(avgQ) : null,
       inZone: Math.round(inZone), strokes: strokes.length, kcal: Math.round(g.kcal), track: g.track,
       ...(hr ? { avgHr: hr.avg, maxHr: hr.max } : {}),
+      ...(g.tech ? { drills } : {}),
       // each row: [time s, watts, stroke rate, technique, drive s, recovery s, segment kind, force curve N (24 points), issues, heart rate]
       strokeData: strokes.map((x) => [Math.round(x.t * 10) / 10, Math.round(x.p), Math.round(x.spm * 10) / 10, x.q, Math.round((x.dr || 0) * 100) / 100, Math.round((x.rc || 0) * 100) / 100, x.seg, x.c, x.is, x.hr ?? null]),
     });
   }
-  return { aborted, title, test, cards, rows, bestCurve: g.bestCurve, tip, refSuggestion };
+  return { aborted, title, test, cards, rows, bestCurve: g.bestCurve, tip, refSuggestion, drills: drillRows(drills, m, fmt) };
 }
