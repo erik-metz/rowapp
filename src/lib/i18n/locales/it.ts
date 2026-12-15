@@ -428,8 +428,6 @@ const it: Messages = {
   },
   tests: { test: 'Test', map: 'Potenza massima', ftp: 'Soglia (stimata)', change: 'Variazione' },
   training: {
-    distLeft: (m: number) => `ancora ${m} m`,
-    timeLeft: (t: string) => `ancora ${t}`,
     next: (label: string, w: number) => ` · poi: ${label} (${w} W)`,
     nextFinish: ' · poi: arrivo!',
     zone: { ok: 'in obiettivo', warm: 'riscaldamento leggero', cool: 'defaticamento leggero', ready: 'pronto', pLow: 'più pressione', sLow: 'alza la cadenza', sHigh: 'più calma, scorri di più', pHigh: 'un po’ più leggero' },

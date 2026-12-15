@@ -428,8 +428,6 @@ const ja: Messages = {
   },
   tests: { test: 'テスト', map: '最大パワー', ftp: '閾値（推定）', change: '変化' },
   training: {
-    distLeft: (m: number) => `残り ${m} m`,
-    timeLeft: (t: string) => `残り ${t}`,
     next: (label: string, w: number) => ` · 次：${label}（${w} W）`,
     nextFinish: ' · 次：ゴール！',
     zone: { ok: '目標どおり', warm: '軽くウォームアップ', cool: '軽くクールダウン', ready: '準備OK', pLow: 'もっと力を', sLow: 'レートを上げて', sHigh: '落ち着いて長く滑らせて', pHigh: '少しゆるめて' },

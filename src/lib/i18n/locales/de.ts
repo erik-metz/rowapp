@@ -428,8 +428,6 @@ const de: Messages = {
   },
   tests: { test: 'Test', map: 'Maximalleistung', ftp: 'Schwelle (geschätzt)', change: 'Veränderung' },
   training: {
-    distLeft: (m: number) => `noch ${m} m`,
-    timeLeft: (t: string) => `noch ${t}`,
     next: (label: string, w: number) => ` · danach: ${label} (${w} W)`,
     nextFinish: ' · danach: Ziel!',
     zone: { ok: 'im Ziel', warm: 'locker einrudern', cool: 'locker ausrudern', ready: 'bereit', pLow: 'mehr Druck', sLow: 'Schlagzahl rauf', sHigh: 'ruhiger, länger gleiten', pHigh: 'etwas lockerer' },

@@ -434,8 +434,6 @@ const pl: Messages = {
   },
   tests: { test: 'Test', map: 'Moc maksymalna', ftp: 'Próg (szacunkowo)', change: 'Zmiana' },
   training: {
-    distLeft: (m: number) => `jeszcze ${m} m`,
-    timeLeft: (t: string) => `jeszcze ${t}`,
     next: (label: string, w: number) => ` · potem: ${label} (${w} W)`,
     nextFinish: ' · potem: meta!',
     zone: { ok: 'w celu', warm: 'spokojna rozgrzewka', cool: 'spokojne schłodzenie', ready: 'gotowe', pLow: 'więcej nacisku', sLow: 'podnieś tempo', sHigh: 'spokojniej, dłuższy poślizg', pHigh: 'trochę luźniej' },
