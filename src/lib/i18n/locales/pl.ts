@@ -669,7 +669,7 @@ const pl: Messages = {
   /** new training view (Plan 5) */
   view: {
     label: 'Widok treningu',
-    views: { classic: 'Klasyczny', new: 'Nowy (beta)' },
+    views: { classic: 'Klasyczny', new: 'Nowy' },
     distance: 'Odległość czytania',
     distances: { normal: 'Normalna', tv: 'TV (z daleka)' },
     note: 'Nowy widok jest czytelny z 3 m – wypróbuj go w symulacji.',

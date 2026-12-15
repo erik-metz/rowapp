@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { computeZone } from "@/lib/training/zones";
 import { makePlan, type SegKind } from "@/lib/training/plan";
 import { migrateSettings } from "@/lib/training/settings";
-import { cssVars, DISTANCE_SCALE, LABEL_PAIRS, LABEL_RATIO, MIN_PX, px, TYPE, viewScale, VIEW_DISTANCES, type TypeRole } from "@/lib/ui/viewStyle";
+import { cssVars, trainingViewOf, DISTANCE_SCALE, LABEL_PAIRS, LABEL_RATIO, MIN_PX, px, TYPE, viewScale, VIEW_DISTANCES, type TypeRole } from "@/lib/ui/viewStyle";
 import { forceFields, gapInfo, gaugeRange, inBand, segmentInfo, StrokeLatch, targetBands } from "@/lib/ui/viewModel";
 import { gaugeAngle, GAUGE_START, GAUGE_SWEEP } from "@/lib/ui/gauge";
 import { raceFrame, BOAT_M, MIN_SPAN } from "@/lib/ui/race";
@@ -138,6 +138,8 @@ describe("Training view – calm: values change at most once per stroke", () => 
 describe("Training view – settings", () => {
   it("classic stays the default; invalid values are dropped", () => {
     expect(migrateSettings({}).trainingView).toBeUndefined();
+    expect(trainingViewOf(migrateSettings({}))).toBe("new");
+    expect(trainingViewOf(migrateSettings({ trainingView: "classic" }))).toBe("classic");
     expect(migrateSettings({ trainingView: "new", viewDistance: "tv" })).toMatchObject({ trainingView: "new", viewDistance: "tv" });
     const s = migrateSettings({ trainingView: "fancy", viewDistance: "far" } as never);
     expect(s.trainingView).toBeUndefined();

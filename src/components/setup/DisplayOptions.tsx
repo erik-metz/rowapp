@@ -1,17 +1,17 @@
 "use client";
-/** Options › Display and rhythm: training view (Classic / New beta, Plan 5), its reading distance, and the metronome. */
+/** Options › Display and rhythm: training view (New / Classic, Plan 5), its reading distance, and the metronome. */
 import { METRO_MODES, type MetroMode } from "@/lib/audio/metronome";
 import { useI18n } from "@/lib/i18n/useI18n";
 import { settings, type Settings } from "@/lib/training/settings";
 import { metro } from "@/lib/session";
-import { TRAINING_VIEWS, VIEW_DISTANCES } from "@/lib/ui/viewStyle";
+import { TRAINING_VIEWS, trainingViewOf, VIEW_DISTANCES } from "@/lib/ui/viewStyle";
 import { IconScreen } from "./icons";
 import { Field, OptionGroup, Segmented } from "./ui";
 
 export default function DisplayOptions({ update }: { update: (patch: Partial<Settings>) => void }) {
   const { m } = useI18n();
   const V = m.view, S = m.start;
-  const view = settings.trainingView ?? "classic";
+  const view = trainingViewOf(settings);
 
   const onMetro = async (mode: MetroMode) => {
     update({ metro: mode });

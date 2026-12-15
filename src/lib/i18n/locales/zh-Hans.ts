@@ -663,7 +663,7 @@ const zh: Messages = {
   /** new training view (Plan 5) */
   view: {
     label: '训练界面',
-    views: { classic: '经典', new: '新版（测试版）' },
+    views: { classic: '经典', new: '新版' },
     distance: '观看距离',
     distances: { normal: '正常', tv: '电视（远距离）' },
     note: '新界面在 3 米外也能看清——可以先用模拟试一试。',

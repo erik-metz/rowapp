@@ -663,7 +663,7 @@ const nl: Messages = {
   /** new training view (Plan 5) */
   view: {
     label: 'Trainingsweergave',
-    views: { classic: 'Klassiek', new: 'Nieuw (bèta)' },
+    views: { classic: 'Klassiek', new: 'Nieuw' },
     distance: 'Leesafstand',
     distances: { normal: 'Normaal', tv: 'Tv (veraf)' },
     note: 'De nieuwe weergave is op 3 m afstand leesbaar – probeer hem met de simulatie.',

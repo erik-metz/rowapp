@@ -663,7 +663,7 @@ const es: Messages = {
   /** new training view (Plan 5) */
   view: {
     label: 'Vista de entrenamiento',
-    views: { classic: 'Clásica', new: 'Nueva (beta)' },
+    views: { classic: 'Clásica', new: 'Nueva' },
     distance: 'Distancia de lectura',
     distances: { normal: 'Normal', tv: 'TV (lejos)' },
     note: 'La nueva vista se lee a 3 m de distancia; pruébala con la simulación.',

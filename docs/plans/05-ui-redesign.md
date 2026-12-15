@@ -1,6 +1,6 @@
 # Plan 5 – Redesign the training view ("readable from 3 m away")
 
-**Status:** Steps 1–3 done as an **opt-in beta** (start page: "Training view: Classic / New (beta)", default Classic).
+**Status:** Steps 1–3 done. Approved 2026-12-15: the new view is the **default**; "Classic" stays selectable under Options › Display (an explicit choice is kept). TV second screen later.
 Open: approval of the new view with the simulation, then a small PR that makes it the default. The TV second screen is later.
 
 Feedback from the first workout:
