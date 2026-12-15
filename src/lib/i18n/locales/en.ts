@@ -2,6 +2,7 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
+import type { OpponentLines } from '../../training/opponent';
 
 const segName: Record<SegName, string> = {
   warm: 'Warm-up', base: 'Steady', build: 'Build-up', sprint: 'Sprint', work: 'Work', rest: 'Recovery', cool: 'Cool-down', step: 'Step',
@@ -295,6 +296,17 @@ const en = {
     female: 'female',
     traits: { natural: 'very natural', clear: 'clear', young: 'young', deep: 'deep & loud', brisk: 'snappy', calm: 'calm' },
     drill: 'Drill instructor',
+  },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'Coach boat:',
+    title: 'How hard the coach boat races you. Pacemaker rows exactly to the plan, like before.',
+    /** aggressiveness 0–3 */
+    levels: ['Pacemaker', 'Easygoing', 'Competitive', 'Hard (with attacks)'],
+    overtaken: (n: number) => `Overtaken! +${n} points`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['Overtaken! Great, now keep me behind you.', 'You\'re past me! Hold that lead!'], attack: ['I\'m picking up the pace – come with me if you can!', 'Heads up, I\'m attacking. Stay with me!'], passed: ['I\'m past you. Come and get me back!', 'I\'m in front – fight back!'] } satisfies OpponentLines,
+    drill: { overtake: ['Overtaken! Now don\'t you dare let me back past!', 'You got past me! Don\'t let up!'], attack: ['I\'m coming for you!', 'Attack! Hold on!'], passed: ['Too slow! I\'m past you!', 'See my stern? Come and get it!'] } satisfies OpponentLines,
   },
   coachStyles: { friendly: 'Friendly coach', drill: 'Drill instructor' },
   coach,

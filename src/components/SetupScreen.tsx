@@ -14,7 +14,8 @@ import { useI18n } from "@/lib/i18n/useI18n";
 import { AMOUNTS, makePlan, planKey, type Intensity, type Mode } from "@/lib/training/plan";
 import { planLabel } from "@/lib/training/labels";
 import { bestRun, history, tests } from "@/lib/training/history";
-import { saveSettings, settings, type Settings } from "@/lib/training/settings";
+import { opponentLevel, saveSettings, settings, type Settings } from "@/lib/training/settings";
+import { AGGRESSIVENESS, type Aggressiveness } from "@/lib/training/opponent";
 import { dev, game, metro, sim, voice } from "@/lib/session";
 import PlanTimeline from "./PlanTimeline";
 import HistoryTable from "./HistoryTable";
@@ -210,6 +211,11 @@ export default function SetupScreen() {
           <select id="coach-style" className="num" style={{ width: "auto" }} value={settings.coachStyle} onChange={(e) => onCoach(e.target.value as CoachStyle)}>
             {COACH_STYLES.map((c) => <option key={c} value={c}>{m.coachStyles[c]}</option>)}
           </select>
+          <label htmlFor="opponent-sel">{m.opponent.label}</label>
+          <select id="opponent-sel" className="num" style={{ width: "auto" }} title={m.opponent.title}
+            value={opponentLevel(settings)} onChange={(e) => update({ opponent: Number(e.target.value) as Aggressiveness })}>
+            {AGGRESSIVENESS.map((a) => <option key={a} value={a}>{m.opponent.levels[a]}</option>)}
+          </select>
           <label htmlFor="voice-sel">{m.setup.voiceLabel}</label>
           <select id="voice-sel" className="num" style={{ width: "auto", minWidth: 220 }} value={voices.value} onChange={(e) => onVoice(e.target.value)}>
             {voices.groups.map((g) =>
@@ -232,7 +238,7 @@ export default function SetupScreen() {
       </div>
 
       <div id="start-row">
-        <button id="start-btn" className="primary" disabled={!dev.connected} onClick={() => game.start({ ...settings })}>{m.setup.start}</button>
+        <button id="start-btn" className="primary" disabled={!dev.connected} onClick={() => game.start({ ...settings, opponent: opponentLevel(settings) })}>{m.setup.start}</button>
       </div>
       <HistoryTable runs={history()} />
     </section>

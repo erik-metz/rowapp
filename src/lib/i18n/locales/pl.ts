@@ -2,6 +2,7 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
+import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 /** "1 wat", "22 waty", "25 watów" – Polish plural forms for spoken numbers. */
@@ -292,6 +293,17 @@ const pl: Messages = {
     female: 'żeński',
     traits: { natural: 'bardzo naturalny', clear: 'wyraźny', young: 'młody', deep: 'niski i donośny', brisk: 'energiczny', calm: 'spokojny' },
     drill: 'Instruktor musztry',
+  },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'Łódź trenera:',
+    title: 'Jak mocno łódź trenera się z tobą ściga. Pacemaker wiosłuje dokładnie według planu, jak dotąd.',
+    /** aggressiveness 0–3 */
+    levels: ['Pacemaker', 'Spokojnie', 'Ambitnie', 'Ostro (z atakami)'],
+    overtaken: (n: number) => `Prowadzisz! +${n} pkt`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['Jesteś przede mną! Świetnie, trzymaj mnie teraz za sobą.', 'Prowadzisz! Utrzymaj przewagę!'], attack: ['Teraz przyspieszam – wiosłuj ze mną, jeśli dasz radę!', 'Uwaga, atakuję. Trzymaj się mnie!'], passed: ['Wyprzedzam cię. Odzyskaj prowadzenie!', 'Jestem z przodu – walcz!'] } satisfies OpponentLines,
+    drill: { overtake: ['Prowadzisz! Nie waż się mnie przepuścić!', 'Jesteś z przodu! Nie odpuszczaj!'], attack: ['Idę po ciebie!', 'Atak! Trzymaj się!'], passed: ['Za wolno! Wyprzedzam cię!', 'Widzisz moją rufę? Chodź po nią!'] } satisfies OpponentLines,
   },
   coachStyles: { friendly: 'Życzliwy trener', drill: 'Instruktor musztry' },
   coach,

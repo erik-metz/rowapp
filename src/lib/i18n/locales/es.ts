@@ -2,6 +2,7 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
+import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
@@ -286,6 +287,17 @@ const es: Messages = {
     female: 'femenina',
     traits: { natural: 'muy natural', clear: 'clara', young: 'joven', deep: 'grave y potente', brisk: 'enérgica', calm: 'tranquila' },
     drill: 'Instructor militar',
+  },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'Barco del entrenador:',
+    title: 'Cuánto compite contigo el barco del entrenador. Marcapasos rema exactamente según el plan, como antes.',
+    /** aggressiveness 0–3 */
+    levels: ['Marcapasos', 'Tranquilo', 'Competitivo', 'Duro (con ataques)'],
+    overtaken: (n: number) => `¡Adelantado! +${n} puntos`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['¡Adelantado! Genial, ahora mantenme detrás.', '¡Me has pasado! ¡Mantén la ventaja!'], attack: ['Voy a apretar ahora. ¡Ven conmigo si puedes!', 'Atención, ataco. ¡Aguanta conmigo!'], passed: ['Te he pasado. ¡Recupera tu sitio!', 'Voy delante. ¡Lucha!'] } satisfies OpponentLines,
+    drill: { overtake: ['¡Adelantado! ¡Ni se te ocurra dejarme pasar otra vez!', '¡Me has pasado! ¡No aflojes!'], attack: ['¡Voy a por ti!', '¡Ataque! ¡Aguanta!'], passed: ['¡Demasiado lento! ¡Te he pasado!', '¿Ves mi popa? ¡Ven a por ella!'] } satisfies OpponentLines,
   },
   coachStyles: { friendly: 'Entrenador amable', drill: 'Instructor militar' },
   coach,
