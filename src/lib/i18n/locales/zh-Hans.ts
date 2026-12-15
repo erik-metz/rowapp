@@ -647,6 +647,7 @@ const zh: Messages = {
     rate: '桨频',
     heartRate: '心率',
     overTime: '随时间变化',
+    techniqueChart: '技术（力量曲线吻合度，%）',
     segments: '分段',
     segment: '分段',
     duration: '时长',

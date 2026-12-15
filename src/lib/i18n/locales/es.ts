@@ -647,6 +647,7 @@ const es: Messages = {
     rate: 'Ritmo de palada',
     heartRate: 'Frecuencia cardiaca',
     overTime: 'A lo largo del tiempo',
+    techniqueChart: 'Técnica (ajuste de la curva de fuerza, %)',
     segments: 'Tramos',
     segment: 'Tramo',
     duration: 'Duración',

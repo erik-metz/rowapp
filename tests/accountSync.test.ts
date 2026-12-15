@@ -63,7 +63,9 @@ describe("history statistics", () => {
 
   it("segments, series and best/worst force curve from the stroke rows", () => {
     const rows = run().strokeData!;
-    expect(strokeSeries(rows)).toEqual({ t: [1.2, 3.9, 6.5], watts: [38, 42, 40], spm: [22.5, 23, 22] });
+    expect(strokeSeries(rows)).toMatchObject({ t: [1.2, 3.9, 6.5], watts: [38, 42, 40], spm: [22.5, 23, 22] });
+    // heart rate (column 9) and technique score (column 3) per stroke; missing → 0 (skipped by the charts)
+    expect(strokeSeries([[1, 50, 20, 80, 0.8, 1.6, "base", null, null, 130], [3, 52, 20, null, 0.8, 1.6, "base", null, null]])).toMatchObject({ hr: [130, 0], q: [80, 0] });
     expect(segmentsFromStrokes(rows)).toEqual([
       { kind: "warm", start: 1.2, end: 1.2, strokes: 1, avgW: 38, avgSpm: 22.5, avgQ: 70 },
       { kind: "base", start: 3.9, end: 6.5, strokes: 2, avgW: 41, avgSpm: 22.5, avgQ: 70 },

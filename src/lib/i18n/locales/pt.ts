@@ -647,6 +647,7 @@ const pt: Messages = {
     rate: 'Voga',
     heartRate: 'Frequência cardíaca',
     overTime: 'Ao longo do tempo',
+    techniqueChart: 'Técnica (curva de força cumprida, %)',
     segments: 'Trechos',
     segment: 'Trecho',
     duration: 'Duração',

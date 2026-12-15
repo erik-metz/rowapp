@@ -647,6 +647,7 @@ const de: Messages = {
     rate: 'Schlagzahl',
     heartRate: 'Herzfrequenz',
     overTime: 'Verlauf über die Zeit',
+    techniqueChart: 'Technik (Kraftkurve getroffen, %)',
     segments: 'Abschnitte',
     segment: 'Abschnitt',
     duration: 'Dauer',

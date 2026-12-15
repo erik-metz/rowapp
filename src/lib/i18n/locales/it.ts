@@ -647,6 +647,7 @@ const it: Messages = {
     rate: 'Colpi al minuto',
     heartRate: 'Frequenza cardiaca',
     overTime: 'Nel tempo',
+    techniqueChart: 'Tecnica (curva di forza rispettata, %)',
     segments: 'Tratti',
     segment: 'Tratto',
     duration: 'Durata',

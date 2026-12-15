@@ -647,6 +647,7 @@ const ja: Messages = {
     rate: 'ストロークレート',
     heartRate: '心拍数',
     overTime: '時間の推移',
+    techniqueChart: 'テクニック（力のカーブの一致度、%）',
     segments: '区間',
     segment: '区間',
     duration: '時間',

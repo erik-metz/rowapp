@@ -53,14 +53,16 @@ export function periodTotals(list: Pick<WorkoutSummary, 'startedAt' | 'durationS
 const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 
 /** Per-stroke series from the stroke rows: time, watts, stroke rate. */
+/** Per-stroke series for the charts: watts, stroke rate, heart rate (column 9) and technique score 0–100 (column 3,
+ *  how well the force curve matched). Missing values are 0, which the charts skip. */
 export function strokeSeries(rows: unknown[][]) {
-  const t: number[] = [], watts: number[] = [], spm: number[] = [];
+  const t: number[] = [], watts: number[] = [], spm: number[] = [], hr: number[] = [], q: number[] = [];
   for (const r of rows) {
     const time = n(r[0]);
     if (time == null) continue;
-    t.push(time); watts.push(n(r[1]) ?? 0); spm.push(n(r[2]) ?? 0);
+    t.push(time); watts.push(n(r[1]) ?? 0); spm.push(n(r[2]) ?? 0); hr.push(n(r[9]) ?? 0); q.push(n(r[3]) ?? 0);
   }
-  return { t, watts, spm };
+  return { t, watts, spm, hr, q };
 }
 
 export interface SegmentSummary { kind: string; start: number; end: number; strokes: number; avgW: number; avgSpm: number; avgQ: number | null }

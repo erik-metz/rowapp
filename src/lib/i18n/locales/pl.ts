@@ -653,6 +653,7 @@ const pl: Messages = {
     rate: 'Tempo',
     heartRate: 'Tętno',
     overTime: 'W czasie',
+    techniqueChart: 'Technika (zgodność krzywej siły, %)',
     segments: 'Odcinki',
     segment: 'Odcinek',
     duration: 'Czas trwania',
