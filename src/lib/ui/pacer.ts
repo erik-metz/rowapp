@@ -42,7 +42,8 @@ export function activePart(u: number, range = 1): Part {
   if (range < 0.6) return u < 0.5 ? 'back' : 'arms';
   return u < 0.45 ? 'legs' : u < 0.75 ? 'back' : 'arms';
 }
-export function drawRower(ctx: CanvasRenderingContext2D, x0: number, y0: number, k: number, pose: Pose, active: Part) {
+/** `colors` lets the new training view (Plan 5) use its own palette; the classic pacer keeps the defaults. */
+export function drawRower(ctx: CanvasRenderingContext2D, x0: number, y0: number, k: number, pose: Pose, active: Part, colors?: { active?: string; body?: string }) {
   // rowing machine: rail, footboard on the right, tank at the far right
   const foot = { x: x0 + 1.55 * k, y: y0 - 0.12 * k };
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -68,12 +69,13 @@ export function drawRower(ctx: CanvasRenderingContext2D, x0: number, y0: number,
   // rope to the tank
   ctx.strokeStyle = '#7fd4ff88'; ctx.lineWidth = 0.02 * k;
   ctx.beginPath(); ctx.moveTo(hand.x, hand.y); ctx.lineTo(x0 + 1.72 * k, y0 - 0.2 * k); ctx.stroke();
-  const col = (part: Part) => (active === part ? css('--sprint') : '#dce6f0');
+  const body = colors?.body ?? '#dce6f0';
+  const col = (part: Part) => (active === part ? colors?.active ?? css('--sprint') : body);
   const seg = (pts: Pt[], c: string, wd: number) => { ctx.strokeStyle = c; ctx.lineWidth = wd * k; ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); pts.slice(1).forEach((q) => ctx.lineTo(q.x, q.y)); ctx.stroke(); };
   seg([hip, knee, foot], col('legs'), 0.1);
   seg([hip, sh], col('back'), 0.13);
   seg([sh, elbow, hand], col('arms'), 0.075);
-  ctx.fillStyle = '#dce6f0'; ctx.beginPath(); ctx.arc(sh.x + 0.05 * k * Math.sin(ang), sh.y - 0.17 * k, 0.12 * k, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = body; ctx.beginPath(); ctx.arc(sh.x + 0.05 * k * Math.sin(ang), sh.y - 0.17 * k, 0.12 * k, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#8ea2b8'; ctx.fillRect(hand.x - 0.03 * k, hand.y - 0.09 * k, 0.06 * k, 0.18 * k); // handle
 }
 export function drawPacer(o: CanvasView, g: PacerInput, m: Messages) {
