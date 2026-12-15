@@ -318,7 +318,7 @@ tr.click:hover td { background: var(--panel2); }
 .drill-lib .drill-meta { font-size: 13px; margin-top: 4px; }
 .drill-ok { color: var(--ok); }
 .drill-retry { color: var(--warn); }
-/* ---------- Training view, new (Plan 5, opt-in "New (beta)") ----------
+/* ---------- Training view, new (Plan 5, the default view) ----------
    Font sizes come from lib/ui/viewStyle.ts as --fs-<role> (set by NewTrainingScreen), --vs is the scale.
    Colors: green = on target, orange = off target, blue = recovery, purple = coach/ghost, the rest neutral. */
 #game-new { --nv-ok: #35d07f; --nv-off: #ffb020; --nv-rec: #4a8cff; --nv-coach: #b38cff; --nv-label: #c3d1df;

@@ -1,5 +1,5 @@
 "use client";
-/** New training view (Plan 5, "readable from 3 m away"), opt-in on the start page as "New (beta)".
+/** New training view (Plan 5, "readable from 3 m away"), the default; "Classic" is selectable on the start page.
  *  Layout 16:9: segment bar | (drill card) | race + force | watts, stroke rate, pacer, heart rate, time/distance.
  *  Every component renders once and registers a painter; the frame loop (frameHooks.onFrame) calls them, so React
  *  never re-renders at 60 fps. Sizes come from lib/ui/viewStyle.ts (checked by tests/trainingView.test.ts). */

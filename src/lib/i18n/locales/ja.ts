@@ -663,7 +663,7 @@ const ja: Messages = {
   /** new training view (Plan 5) */
   view: {
     label: 'トレーニング画面',
-    views: { classic: 'クラシック', new: '新デザイン（ベータ）' },
+    views: { classic: 'クラシック', new: '新デザイン' },
     distance: '表示距離',
     distances: { normal: '通常', tv: 'テレビ（遠くから）' },
     note: '新しい画面は 3 m 離れても読めます。シミュレーションで試してください。',

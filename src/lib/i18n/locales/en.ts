@@ -671,7 +671,7 @@ const en = {
   /** new training view (Plan 5) */
   view: {
     label: 'Training view',
-    views: { classic: 'Classic', new: 'New (beta)' },
+    views: { classic: 'Classic', new: 'New' },
     distance: 'Reading distance',
     distances: { normal: 'Normal', tv: 'TV (far away)' },
     note: 'The new view is readable from 3 m away – try it with the simulation.',
