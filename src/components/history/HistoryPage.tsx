@@ -3,10 +3,10 @@
  *  Signed in: from the database; signed out: from this browser. */
 import { useCallback, useEffect, useState } from "react";
 import { fmtTime } from "@/lib/format";
-import { api, forgetLocal } from "@/lib/account/sync";
+import { api, deleteItems } from "@/lib/account/sync";
 import { localDetail, localSummary, localTestSummary, periodTotals, type Period } from "@/lib/account/historyStats";
 import type { TestSummary, WorkoutDetail, WorkoutSummary } from "@/lib/account/workoutRow";
-import { history, localRunId, setHistory, tests } from "@/lib/training/history";
+import { history, localRunId, tests } from "@/lib/training/history";
 import { runLabel } from "@/lib/training/labels";
 import { useI18n } from "@/lib/i18n/useI18n";
 import { TestTrend } from "../ZoneTable";
@@ -25,6 +25,7 @@ export default function HistoryPage() {
   const [error, setError] = useState(false);
   const [rev, setRev] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -51,16 +52,15 @@ export default function HistoryPage() {
     const r = await api<{ workout: WorkoutDetail }>(`/api/workouts/${encodeURIComponent(id)}`);
     return r.data?.workout ?? null;
   }, [signedIn]);
-  const remove = async (id: string) => {
-    if (!window.confirm(h.deleteConfirm)) return;
-    if (signedIn) {
-      const r = await api(`/api/workouts/${encodeURIComponent(id)}`, { method: "DELETE" });
-      if (!r.ok && r.status !== 404) return;
-    } else {
-      setHistory(history().filter((r) => localRunId(r) !== id));
-    }
-    forgetLocal(id);
-    setSelected(null); setRev(rev + 1);
+  /** Delete workouts or tests after asking; returns true when everything was deleted. */
+  const remove = async (kind: "runs" | "tests", ids: string[]) => {
+    const ask = kind === "tests" ? h.deleteTestConfirm : ids.length === 1 ? h.deleteConfirm : h.deleteManyConfirm(ids.length);
+    if (!ids.length || !window.confirm(ask)) return false;
+    const left = await deleteItems(kind, ids);
+    setFailed(left.length > 0);
+    if (kind === "runs" && selected && !left.includes(selected)) setSelected(null);
+    setRev((n) => n + 1);
+    return left.length === 0;
   };
 
   if (error) return <p className="err">{h.loadError}</p>;
@@ -70,13 +70,14 @@ export default function HistoryPage() {
     <>
       <h1 style={{ fontSize: 30, margin: "0 0 4px" }}>{h.title}</h1>
       <p className="muted" style={{ marginTop: 0 }}>{signedIn ? h.synced : h.local}</p>
+      {failed && <p className="err">{h.deleteFailed}</p>}
       {selected ? (
-        <WorkoutView id={selected} load={loadDetail} onBack={() => setSelected(null)} onDelete={() => remove(selected)} />
+        <WorkoutView id={selected} load={loadDetail} onBack={() => setSelected(null)} onDelete={() => remove("runs", [selected])} />
       ) : (
         <>
           <Totals workouts={data.workouts} />
-          <WorkoutList workouts={data.workouts} onOpen={setSelected} />
-          <TestsCard tests={data.tests} />
+          <WorkoutList workouts={data.workouts} onOpen={setSelected} onDelete={(ids) => remove("runs", ids)} />
+          <TestsCard tests={data.tests} onDelete={(id) => remove("tests", [id])} />
         </>
       )}
     </>
@@ -115,19 +116,40 @@ function Totals({ workouts }: { workouts: WorkoutSummary[] }) {
   );
 }
 
-function WorkoutList({ workouts, onOpen }: { workouts: WorkoutSummary[]; onOpen: (id: string) => void }) {
+function WorkoutList({ workouts, onOpen, onDelete }: {
+  workouts: WorkoutSummary[]; onOpen: (id: string) => void; onDelete: (ids: string[]) => Promise<boolean>;
+}) {
   const { m, fmt } = useI18n();
   const h = m.historyPage, t = m.history;
   const [shown, setShown] = useState(30);
+  /** selection mode: tick workouts and delete them together (e.g. test rows from trying the app) */
+  const [picked, setPicked] = useState<Set<string> | null>(null);
   if (!workouts.length) return <div className="card"><p style={{ margin: 0 }}>{h.empty}</p></div>;
+  const visible = workouts.slice(0, shown);
+  const toggle = (id: string) => {
+    const next = new Set(picked); if (next.has(id)) next.delete(id); else next.add(id); setPicked(next);
+  };
+  const allPicked = !!picked && visible.every((w) => picked.has(w.id));
+  const open = (id: string) => (picked ? toggle(id) : onOpen(id));
   return (
     <div className="card">
-      <h2>{h.list}</h2>
+      <div className="hist-head">
+        <h2>{h.list}</h2>
+        {picked ? (
+          <div className="row">
+            <button type="button" onClick={() => setPicked(allPicked ? new Set() : new Set(visible.map((w) => w.id)))}>{allPicked ? h.selectNone : h.selectAll}</button>
+            <button type="button" className="danger" disabled={!picked.size}
+              onClick={async () => { if (await onDelete([...picked])) setPicked(null); }}>{h.deleteSelected(picked.size)}</button>
+            <button type="button" onClick={() => setPicked(null)}>{h.cancel}</button>
+          </div>
+        ) : <button type="button" id="hist-select" onClick={() => setPicked(new Set())}>{h.select}</button>}
+      </div>
       <table>
         <tbody>
-          <tr><th>{t.date}</th><th>{t.workout}</th><th>{t.time}</th><th>{t.distance}</th><th>{t.avgW}</th><th>{t.technique}</th><th>{t.points}</th></tr>
-          {workouts.slice(0, shown).map((w) => (
-            <tr key={w.id} className="click" tabIndex={0} onClick={() => onOpen(w.id)} onKeyDown={(e) => { if (e.key === "Enter") onOpen(w.id); }}>
+          <tr>{picked && <th aria-hidden />}<th>{t.date}</th><th>{t.workout}</th><th>{t.time}</th><th>{t.distance}</th><th>{t.avgW}</th><th>{t.technique}</th><th>{t.points}</th></tr>
+          {visible.map((w) => (
+            <tr key={w.id} className={"click" + (picked?.has(w.id) ? " picked" : "")} tabIndex={0} onClick={() => open(w.id)} onKeyDown={(e) => { if (e.key === "Enter") open(w.id); }}>
+              {picked && <td className="hist-check"><input type="checkbox" aria-label={h.select} checked={picked.has(w.id)} onChange={() => toggle(w.id)} onClick={(e) => e.stopPropagation()} /></td>}
               <td>{fmt.dayTime(w.endedAt ?? w.startedAt)}</td>
               <td>{runLabel({ key: w.key, label: w.label ?? "" }, m, fmt)}{w.status !== "finished" ? h.unfinished : w.complete ? "" : t.aborted}</td>
               <td>{fmtTime(w.durationS)}</td><td>{fmt.dist(w.distanceM)}</td><td>{w.avgWatts ?? "–"}</td><td>{w.quality ?? "–"}</td><td>{w.points ?? "–"}</td>
@@ -140,8 +162,8 @@ function WorkoutList({ workouts, onOpen }: { workouts: WorkoutSummary[]; onOpen:
   );
 }
 
-function TestsCard({ tests: list }: { tests: TestSummary[] }) {
-  const { m } = useI18n();
+function TestsCard({ tests: list, onDelete }: { tests: TestSummary[]; onDelete: (id: string) => Promise<boolean> }) {
+  const { m, fmt } = useI18n();
   const h = m.historyPage;
   const chron = [...list].reverse();
   return (
@@ -151,6 +173,17 @@ function TestsCard({ tests: list }: { tests: TestSummary[] }) {
         <>
           {list.length > 1 && <LineChart xs={chron.map((t) => Date.parse(t.date))} ys={chron.map((t) => t.map)} color="var(--accent)" label={m.tests.map + " (W)"} />}
           <TestTrend tests={list} />
+          <table style={{ marginTop: 12 }}>
+            <tbody>
+              <tr><th>{m.history.date}</th><th>{m.tests.map}</th><th>{m.tests.ftp}</th><th aria-hidden /></tr>
+              {list.map((x) => (
+                <tr key={x.id}>
+                  <td>{fmt.dayTime(x.date)}</td><td>{x.map} W</td><td>{x.ftp} W</td>
+                  <td style={{ textAlign: "right" }}><button type="button" className="hist-del" onClick={() => onDelete(x.id)}>{h.delete}</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </>
       )}
     </div>

@@ -154,6 +154,11 @@ export function prismaStore(db: PrismaClient): AppStore {
       return ts.map(toTest);
     },
 
+    async deleteTest(userId, clientId) {
+      const { count } = await db.fitnessTest.deleteMany({ where: { userId, clientId } });
+      return count > 0;
+    },
+
     async deleteUserData(userId) {
       await db.$transaction([
         db.personalBest.deleteMany({ where: { userId } }),

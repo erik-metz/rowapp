@@ -48,6 +48,7 @@ export interface AppStore {
   createTest(userId: string, t: TestRow): Promise<void>;
   /** Newest first. */
   listTests(userId: string): Promise<TestRow[]>;
+  deleteTest(userId: string, clientId: string): Promise<boolean>;
 
   /** Remove every row of this user (account deletion). */
   deleteUserData(userId: string): Promise<void>;

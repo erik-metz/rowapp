@@ -7,7 +7,7 @@
  *  - the ghost boat comes from the personal bests in the database. */
 import { store } from '../store';
 import { i18n } from '../i18n';
-import { bestRun, history, localRunId, saveRun, tests, type HistoryRun, type StoredTest } from '../training/history';
+import { bestRun, history, localRunId, saveRun, setHistory, setTests, tests, type HistoryRun, type StoredTest } from '../training/history';
 import { migrateSettings, settings, settingsHooks, type Settings } from '../training/settings';
 import { IMPORT_BATCH } from './schemas';
 import { validRunPayload } from './historyStats';
@@ -262,6 +262,25 @@ export function recoverInterrupted() {
 /** Remove a run from the upload queue (deleted on the history page). */
 export function forgetLocal(id: string) {
   dropPending('runs', [id]);
+}
+
+/** Delete workouts or fitness tests: in the account (when signed in) and always in this browser, so they do not come
+ *  back on the start page, as the ghost boat or with the next upload. Returns the ids that could not be deleted. */
+export async function deleteItems(kind: 'runs' | 'tests', ids: string[], del: (id: string) => Promise<{ ok: boolean; status: number }> = (id) =>
+  api(`/api/${kind === 'runs' ? 'workouts' : 'tests'}/${encodeURIComponent(id)}`, { method: 'DELETE' })): Promise<string[]> {
+  const failed: string[] = [];
+  if (state.user) {
+    for (const id of ids) {
+      const r = await del(id);
+      if (!r.ok && r.status !== 404) failed.push(id);
+    }
+  }
+  const gone = new Set(ids.filter((id) => !failed.includes(id)));
+  if (kind === 'runs') setHistory(history().filter((r) => !gone.has(localRunId(r))));
+  else setTests(tests().filter((t) => !gone.has(testClientId(t))));
+  dropPending(kind, [...gone]);
+  if (state.user && kind === 'runs' && gone.size) await loadBests(); // the personal best (ghost boat) may have changed
+  return failed;
 }
 
 /** After the account was deleted: the local history may be uploaded again by the next account. */

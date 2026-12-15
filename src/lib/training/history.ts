@@ -58,8 +58,9 @@ export function saveTest(tr: TestResult) {
   const h = tests(); h.unshift({ date: new Date().toISOString(), ...tr }); store.set('tests', h.slice(0, 40));
 }
 
-/** Replace the local lists (used when a run is deleted on the history page). */
+/** Replace the local lists (used when runs or tests are deleted on the history page). */
 export const setHistory = (h: HistoryRun[]) => store.set('history', h);
+export const setTests = (t: StoredTest[]) => store.set('tests', t);
 
 export function saveRun(run: HistoryRun) {
   const h = history();

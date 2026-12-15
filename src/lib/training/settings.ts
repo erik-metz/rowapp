@@ -6,7 +6,7 @@ import type { Intensity, Mode } from './plan';
 import type { MetroMode } from '../audio/metronome';
 import { DEFAULT_DEVICE, DEFAULT_TECHNIQUE, isExperience, migrateDevice, migrateTechnique, type DeviceProfile, type Experience, type TechniqueSettings } from '../technique/settings';
 import { toAggressiveness, type Aggressiveness } from './opponent';
-import { TRAINING_VIEWS, VIEW_DISTANCES, type TrainingView, type ViewDistance } from '../ui/viewStyle';
+import { VIEW_DISTANCES, type ViewDistance } from '../ui/viewStyle';
 
 export interface Settings {
   mode: Mode;
@@ -38,8 +38,6 @@ export interface Settings {
   hrMax?: number;
   /** for the maximum heart-rate estimate 208 − 0.7 × age */
   birthYear?: number;
-  /** workout display (Plan 5); unset = classic */
-  trainingView?: TrainingView;
   /** reading distance of the new workout display; unset = normal */
   viewDistance?: ViewDistance;
 }
@@ -61,7 +59,8 @@ export function migrateSettings(stored: Partial<Settings> & Record<string, unkno
   s.device = migrateDevice(stored.device);
   if (s.experience !== undefined && !isExperience(s.experience)) delete s.experience;
   if (s.opponent !== undefined) s.opponent = toAggressiveness(s.opponent);
-  if (s.trainingView !== undefined && !TRAINING_VIEWS.includes(s.trainingView)) delete s.trainingView;
+  // the classic training view was removed (Plan 5): drop the old choice
+  delete (s as unknown as Record<string, unknown>).trainingView;
   if (s.viewDistance !== undefined && !VIEW_DISTANCES.includes(s.viewDistance)) delete s.viewDistance;
   // The old default of 60 W was far too high for the WP1000 (calibration run: 700 m in 5:21 ≈ 29 W).
   // Only correct it if the value was never set on purpose.

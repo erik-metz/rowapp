@@ -31,8 +31,23 @@ export const voice = {
   _prefetchRun: 0,
   serverUrl(text: string) { return ttsUrl(this.uri!.slice(SERVER_PREFIX.length), this.rate, text); },
   isServer() { return !!(this.uri && this.uri.startsWith(SERVER_PREFIX)); },
+  /** a metronome word is being spoken by the browser voice (does not count as "speaking" for coach hints) */
+  beatActive: false,
   speaking() {
-    return this.pending || !!this.src || ('speechSynthesis' in window && speechSynthesis.speaking);
+    return this.pending || !!this.src || ('speechSynthesis' in window && speechSynthesis.speaking && !this.beatActive);
+  },
+  /** Metronome word with the browser voice (no server clips). Never interrupts; `onStart` reports when the sound began. */
+  beat(text: string, volume: number, onStart?: () => void) {
+    if (!('speechSynthesis' in window)) return false;
+    try {
+      const u = this._utterance(text);
+      u.rate = Math.max(1.3, this.rate || 1.0); u.volume = volume;
+      u.onstart = () => onStart?.();
+      u.onend = u.onerror = () => { this.beatActive = false; };
+      this.beatActive = true;
+      speechSynthesis.speak(u);
+      return true;
+    } catch { this.beatActive = false; return false; }
   },
   /** Important announcements (segment change, sprint) interrupt everything else. */
   say(text: string) { return this._speak(text, true); },
@@ -99,17 +114,20 @@ export const voice = {
   stop() {
     this.tok++; this.pending = false;
     if (this.src) { const s = this.src; this.src = null; try { s.onended = null; s.stop(); } catch { /* ignore */ } }
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if ('speechSynthesis' in window) { speechSynthesis.cancel(); this.beatActive = false; }
+  },
+  _utterance(text: string) {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = this.lang; u.rate = this.rate || 1.0;
+    const all = speechSynthesis.getVoices();
+    const chosen = all.find((v) => v.voiceURI === this.uri && matchLocale(v.lang) === this.locale) || all.find((v) => matchLocale(v.lang) === this.locale);
+    if (chosen) { u.voice = chosen; u.lang = chosen.lang; }
+    return u;
   },
   _browser(text: string) {
     if (!('speechSynthesis' in window)) return false;
     try {
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = this.lang; u.rate = this.rate || 1.0;
-      const all = speechSynthesis.getVoices();
-      const chosen = all.find((v) => v.voiceURI === this.uri && matchLocale(v.lang) === this.locale) || all.find((v) => matchLocale(v.lang) === this.locale);
-      if (chosen) { u.voice = chosen; u.lang = chosen.lang; }
-      speechSynthesis.speak(u);
+      speechSynthesis.speak(this._utterance(text));
       return true;
     } catch { return false; }
   },
