@@ -443,8 +443,6 @@ const pt: Messages = {
     waitTitle: 'Bora –',
     waitHint: 'a primeira remada inicia o treino',
     simulation: 'Simulação:',
-    easier: '− mais leve',
-    harder: '+ mais forte',
     simLevel: (pct: number) => `${pct} % da meta`,
     forceTitle: 'Curva de força – última remada',
     technique: ' / 100 técnica',

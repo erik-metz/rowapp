@@ -449,8 +449,6 @@ const pl: Messages = {
     waitTitle: 'Do dzieła –',
     waitHint: 'pierwszy ruch rozpoczyna trening',
     simulation: 'Symulacja:',
-    easier: '− lżej',
-    harder: '+ mocniej',
     simLevel: (pct: number) => `${pct} % celu`,
     forceTitle: 'Krzywa siły – ostatni ruch',
     technique: ' / 100 technika',

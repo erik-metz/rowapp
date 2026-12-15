@@ -443,8 +443,6 @@ const fr: Messages = {
     waitTitle: 'C’est à toi –',
     waitHint: 'le premier coup lance l’entraînement',
     simulation: 'Simulation :',
-    easier: '− plus facile',
-    harder: '+ plus fort',
     simLevel: (pct: number) => `${pct} % de l’objectif`,
     forceTitle: 'Courbe de force – dernier coup',
     technique: ' / 100 technique',

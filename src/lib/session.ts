@@ -31,7 +31,7 @@ export const appState = {
 };
 
 /** Display hooks set by the workout view (redraw the force curve, simulation level). */
-export const uiHooks = { redrawForce: () => {}, simLevel: () => {} };
+export const uiHooks = { redrawForce: () => {} };
 
 /** the running workout uses the simulation (set when it starts) */
 let simRun = false;
@@ -111,7 +111,7 @@ export function wire() {
     target: () => (game.s.active ? game.currentTarget() : { watt: 60, spm: 20 }),
   };
   sim.onForces = forcesIn;
-  sim.onLevel = () => uiHooks.simLevel();
+  sim.onLevel = () => { const T = i18n.get().m.training; game.banner(`${T.simulation} ${T.simLevel(sim.levelPct())}`); };
   metro.source = {
     running: () => { const s = game.s; return s.active && !s.finished && s.started && !s.paused; },
     spm: () => game.currentTarget().spm,

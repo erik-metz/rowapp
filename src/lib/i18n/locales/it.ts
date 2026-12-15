@@ -443,8 +443,6 @@ const it: Messages = {
     waitTitle: 'Vai –',
     waitHint: 'la prima passata avvia l’allenamento',
     simulation: 'Simulazione:',
-    easier: '− più leggero',
-    harder: '+ più forte',
     simLevel: (pct: number) => `${pct} % dell’obiettivo`,
     forceTitle: 'Curva di forza – ultima passata',
     technique: ' / 100 tecnica',

@@ -445,8 +445,6 @@ const en = {
     waitTitle: 'Off you go –',
     waitHint: 'the first stroke starts the workout',
     simulation: 'Simulation:',
-    easier: '− easier',
-    harder: '+ harder',
     simLevel: (pct: number) => `${pct} % of target`,
     forceTitle: 'Force curve – last stroke',
     technique: ' / 100 technique',

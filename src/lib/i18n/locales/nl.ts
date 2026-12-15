@@ -443,8 +443,6 @@ const nl: Messages = {
     waitTitle: 'Ga je gang –',
     waitHint: 'de eerste haal start de training',
     simulation: 'Simulatie:',
-    easier: '− lichter',
-    harder: '+ zwaarder',
     simLevel: (pct: number) => `${pct} % van het doel`,
     forceTitle: 'Krachtcurve laatste haal',
     technique: ' / 100 techniek',
