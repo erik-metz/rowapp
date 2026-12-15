@@ -65,7 +65,9 @@ describe("Coach rules – identical to the prototype", () => {
     const seen = new Set<string>();
     for (let i = 0; i < 3000; i++) {
       const style: CoachStyle = r() < 0.5 ? "friendly" : "drill";
-      const seg = plan.segs[Math.floor(r() * plan.segs.length)];
+      // sprints differ on purpose (no technique hints there, see the behaviour tests)
+      const steady = plan.segs.filter((s) => s.kind !== "sprint");
+      const seg = steady[Math.floor(r() * steady.length)];
       const recent = randomRecent(r, 3 + Math.floor(r() * 4));
       const t = 100000 + Math.floor(r() * 300000);
       const cue: CueState = { at: t - Math.floor(r() * 40000), key: null, n: { pLow: Math.floor(r() * 3), dip: Math.floor(r() * 3) }, goodAt: t - Math.floor(r() * 200000) };
@@ -119,6 +121,16 @@ describe("Coach rules – behaviour", () => {
     low[0].pz = low[1].pz = "low";
     expect(pickCoachHint(low, seg("base"), cue(), 30000, "friendly", C)?.key).toBe("latePeak");
     expect(pickCoachHint(many({ issues: ["dip"] }), seg("base"), cue(), 30000, "friendly", C)?.text).toBe(C.friendly.issue("dip")[0]);
+  });
+  it("no technique hints in sprints and test steps, power hints still", () => {
+    const hard = makePlan("time", 30, "hard", 50).segs.find((s) => s.kind === "sprint")!;
+    const step = makePlan("test", 0, "mod", 50).segs.find((s) => s.kind === "step")!;
+    for (const s of [hard, step]) {
+      expect(pickCoachHint(many({ issues: ["dip"] }), s, cue(), 30000, "friendly", C)).toBeNull();
+      expect(pickCoachHint(many({ rushed: true }), s, cue(), 30000, "friendly", C)).toBeNull();
+      expect(pickCoachHint(many({ pz: "low" }), s, cue(), 30000, "friendly", C)?.key).toBe("pLow");
+    }
+    expect(pickCoachHint(many({ issues: ["dip"] }), seg("base"), cue(), 30000, "friendly", C)?.key).toBe("dip");
   });
   it("phrases alternate", () => {
     const c = cue();
