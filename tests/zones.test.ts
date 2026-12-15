@@ -8,7 +8,8 @@ const proto = loadPrototype();
 describe("Zones – identical to the prototype", () => {
   const plans = [makePlan("time", 30, "hard", 50), makePlan("time", 30, "mod", 50), makePlan("test", 0, "mod", 50)];
   for (const plan of plans) {
-    const kinds = new Map(plan.segs.map((s) => [s.kind, s]));
+    // first segment of each kind (the test's later steps ask for a lower stroke rate than the prototype on purpose)
+    const kinds = new Map([...plan.segs].reverse().map((s) => [s.kind, s]));
     for (const [kind, seg] of kinds) {
       it(`segment ${kind} (${plan.intensity})`, () => {
         proto.game.plan = proto.makePlan(plan.intensity === "test" ? "test" : "time", 30, plan.intensity === "test" ? "mod" : plan.intensity, 50);

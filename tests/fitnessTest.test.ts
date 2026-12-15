@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeTestPlan } from "@/lib/training/plan";
-import { evaluateTest } from "@/lib/training/fitnessTest";
+import { evaluateTest, testGoal, testHr } from "@/lib/training/fitnessTest";
 import { ZONES, zoneWattText } from "@/lib/training/zones";
 import de from "@/lib/i18n/locales/de";
 import en from "@/lib/i18n/locales/en";
@@ -50,5 +50,29 @@ describe("Step-test evaluation", () => {
     expect(ZONES.map((z) => zoneWattText(100, z, en))).toEqual(["up to 50 W", "50–65 W", "65–75 W", "75–85 W", "85–100 W", "over 100 W"]);
     // names and purposes: same as the prototype's table
     expect(ZONES.map((z, i) => [String(z[0]), de.zones.list[i].name, z[1], z[2], de.zones.list[i].use])).toEqual(plain(proto.ZONES));
+  });
+});
+
+describe("Step test heart rate and goal", () => {
+  // ref 60 → steps 35, 45, 55 … W from 300 s; heart rate 100 + 10 per step, one stroke every 2 s
+  const plan = makeTestPlan(60);
+  const log = Array.from({ length: 300 }, (_, i) => {
+    const t = 300 + i * 2;
+    return { t, hr: t < 300 ? 90 : 100 + 10 * Math.floor((t - 300) / 60) };
+  });
+  it("maximum up to a minute after the last step, threshold interpolated at the threshold power", () => {
+    const r = testHr(plan, 300 + 4 * 60, 50, log);
+    // the heart rate keeps rising after the last step: 4:00 into the steps + 1 min → 150
+    expect(r.maxHr).toBe(150);
+    // step ends: 35 W → 100, 45 W → 110, 55 W → 120, 65 W → 130; 50 W lies halfway between 45 and 55
+    expect(r.thresholdHr).toBe(115);
+  });
+  it("null without heart-rate data", () => {
+    expect(testHr(plan, 600, 50, log.map((x) => ({ ...x, hr: null })))).toEqual({ maxHr: null, thresholdHr: null });
+  });
+  it("goal: the step whose power reaches the expected maximum", () => {
+    expect(testGoal({ start: 35, inc: 10 }, 87)).toEqual({ step: 7, watt: 95 });
+    expect(testGoal({ start: 35, inc: 10 }, 85)).toEqual({ step: 6, watt: 85 });
+    expect(testGoal({ start: 35, inc: 10 }, 10)).toEqual({ step: 1, watt: 35 });
   });
 });

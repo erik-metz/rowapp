@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPlan, coachDistAt, coachTimeAtDist, makePlan, makeTestPlan, segAt, testSteps, type Intensity, type Plan } from "@/lib/training/plan";
+import { buildPlan, coachDistAt, coachTimeAtDist, makePlan, makeTestPlan, segAt, TEST_MAX_SPM, testSteps, type Intensity, type Plan } from "@/lib/training/plan";
 import { planLabel, runLabel, segLabel } from "@/lib/training/labels";
 import { makeFmt } from "@/lib/format";
 import de from "@/lib/i18n/locales/de";
@@ -30,7 +30,10 @@ describe("Plan generation – identical to the prototype (German labels)", () =>
       }
     }
     it(`Step test · ${ref} W`, () => {
-      expect(plain(germanLabels(makePlan("test", 0, "mod", ref)))).toEqual(plain(proto.makePlan("test", 0, "mod", ref)));
+      // deliberate change: the step stroke rate rises half as fast and stops at TEST_MAX_SPM (prototype: up to 34)
+      const want = plain(proto.makePlan("test", 0, "mod", ref));
+      want.segs.forEach((s: { kind: string; n?: number; spm: number }) => { if (s.kind === "step") s.spm = Math.min(TEST_MAX_SPM, 20 + Math.floor((s.n! - 1) / 2)); });
+      expect(plain(germanLabels(makePlan("test", 0, "mod", ref)))).toEqual(want);
     });
   }
 });
@@ -74,7 +77,8 @@ describe("Plan generation – properties", () => {
     expect(steps[0].start).toBe(300);
     expect(steps.length).toBe(30);
     expect(steps.slice(0, 3).map((s) => s.watt)).toEqual([35, 45, 55]);
-    expect(steps.map((s) => s.spm).slice(-1)[0]).toBe(34);
+    expect(steps.slice(0, 4).map((s) => s.spm)).toEqual([20, 20, 21, 21]);
+    expect(Math.max(...steps.map((s) => s.spm))).toBe(TEST_MAX_SPM);
   });
 });
 

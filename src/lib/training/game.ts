@@ -8,10 +8,10 @@ import { ISSUE_KEYS, phrasesFor, type CoachStyle, type IssueKey, type Phrases } 
 import { pickCoachHint, type CueState, type RecentStroke } from '../coach/rules';
 import type { DeviceState } from '../ble/device';
 import type { Messages } from '../i18n/locales/en';
-import { evaluateTest, type TestResult } from './fitnessTest';
+import { evaluateTest, testGoal, testHr, type TestResult } from './fitnessTest';
 import type { HistoryRun } from './history';
 import { segLabel } from './labels';
-import { coachDistAt, coachTimeAtDist, makePlan, planKey, segAt, type Intensity, type Mode, type Plan, type Segment } from './plan';
+import { coachDistAt, coachTimeAtDist, finalizePlan, makePlan, planKey, segAt, TEST_COOL_SEC, type Intensity, type Mode, type Plan, type Segment } from './plan';
 import { createOpponent, OVERTAKE_BONUS, stepOpponent, TAUNT_GAP_MS, updateLead, type Aggressiveness, type OpponentLines, type OpponentState } from './opponent';
 import { computeZone, type PowerZone, type RateZone } from './zones';
 import { createTechState, drillTargets, dueSlot, techStroke, techTick, type TechEvent, type TechState } from '../technique/engine';
@@ -31,7 +31,13 @@ export interface StrokeLogEntry {
   hr: number | null;
 }
 export interface SegStat { strokes: number; inZone: number; pSum: number; spmSum: number; powerOk: number }
-export interface TestState { lowFor: number; lowStart: number | null; warned: number; result: TestResult | null }
+export interface TestState {
+  lowFor: number; lowStart: number | null; warned: number; result: TestResult | null;
+  /** workout time at which the last step was lost (the cool-down follows) */
+  failT: number | null;
+  /** the step to reach, shown so the test is not open-ended */
+  goal: { step: number; watt: number } | null;
+}
 
 export interface GameState {
   active: boolean; finished: boolean; started: boolean; paused: boolean;
@@ -82,6 +88,8 @@ export interface GameDeps {
   drillLog?: { get(): DrillLog; record(id: DrillId, at: number): void };
   /** "by need": issue rates of the last sessions (from the history) */
   pastIssues?: () => IssueRates;
+  /** maximum power of the last step test (sets the goal step of the next one) */
+  lastTestMap?: () => number | null;
 }
 
 /** Points per drill stroke; finishing a drill and meeting its check give more (technique/check.ts). */
@@ -122,7 +130,10 @@ export class Game {
     s.mode = mode; s.amount = amount; s.intensity = cfg.intensity; s.ref = cfg.ref;
     s.plan = makePlan(mode, amount, s.intensity, s.ref);
     s.key = techKey(planKey(mode, amount, s.intensity), mode === 'test' ? undefined : cfg.technique);
-    s.test = mode === 'test' ? { lowFor: 0, lowStart: null, warned: -1, result: null } : null;
+    s.test = mode === 'test'
+      ? { lowFor: 0, lowStart: null, warned: -1, result: null, failT: null,
+        goal: testGoal(s.plan.test!, d.lastTestMap?.() || Math.round(cfg.ref / 0.72)) }
+      : null;
     s.bestGhost = cfg.best ? d.bestRun(s.key) : null;
     const t = this.now();
     Object.assign(s, { active: true, finished: false, started: false, paused: true, elapsed: 0, score: 0, streak: 0, kcal: 0,
@@ -164,8 +175,9 @@ export class Game {
   private planTechnique(cfg: GameConfig): TechState | null {
     const t = cfg.technique;
     this.techSel = null;
-    if (!t || cfg.mode === 'test' || !(t.on || t.warmup)) return null;
-    const slots = planSlots(this.s.plan!, t);
+    // the step test gets the build-up warm-up only (no drills between the steps)
+    if (!t || !(cfg.mode === 'test' ? t.warmup : t.on || t.warmup)) return null;
+    const slots = planSlots(this.s.plan!, cfg.mode === 'test' ? { ...t, on: false } : t);
     if (!slots.length) return null;
     const caps = deviceCaps(cfg.device ?? { type: 'other', straps: false }, !!this.d.forceCurve?.());
     this.techSel = { t, caps, past: t.select === 'need' ? this.d.pastIssues?.() ?? {} : {} };
@@ -275,6 +287,10 @@ export class Game {
     if (s.started && !s.paused) this.opponentTick(si, pt, dt, activeRowing);
     if (s.test && s.started) this.testCheck(seg, dt);
     if (s.finished) return;
+    // test cool-down: stopping rowing ends the workout
+    if (s.test?.result && s.started && s.paused) { this.finish(); return; }
+    // all steps held (rare): the test ends there
+    if (s.test && !s.test.result && s.started && s.elapsed >= plan.total) { this.finishTest(s.elapsed); return; }
     // end
     if (s.started && (((s.mode === 'time' || s.mode === 'test') && s.elapsed >= plan.total) || (s.mode === 'dist' && this.dist() >= s.amount))) this.finish();
   }
@@ -330,9 +346,28 @@ export class Game {
     } else { T.lowFor = 0; T.lowStart = null; }
   }
   finishTest(failT: number) {
-    const s = this.s;
-    s.test!.result = evaluateTest(s.plan!, failT, s.strokeLog);
-    this.finish(!s.test!.result);
+    const s = this.s, T = s.test!;
+    if (T.result) return;
+    T.result = evaluateTest(s.plan!, failT, s.strokeLog);
+    if (!T.result) { this.finish(true); return; }
+    T.failT = failT;
+    this.startTestCooldown();
+  }
+  /** After the last step: the plan ends with an easy cool-down; the result is already known and announced. */
+  startTestCooldown() {
+    const s = this.s, plan = s.plan!, T = s.test!;
+    const i = segAt(plan, s.elapsed), cur = plan.segs[i];
+    plan.segs = plan.segs.slice(0, i + 1);
+    cur.dur = Math.max(1, s.elapsed - cur.start);
+    const cool: Segment = { kind: 'cool', name: 'cool', part: 1, parts: 1, dur: TEST_COOL_SEC, pf: 0.4, spm: 18, start: cur.start + cur.dur, watt: 0, v: 0, d0: 0 };
+    plan.segs.push(cool);
+    plan.cool = TEST_COOL_SEC; plan.total = cool.start + cool.dur;
+    finalizePlan(plan, s.ref);
+    s.segStats = [...s.segStats.slice(0, i + 1), { strokes: 0, inZone: 0, pSum: 0, spmSum: 0, powerOk: 0 }];
+    s.segIdx = plan.segs.length - 1; // announced here, not as a plain segment change
+    this.banner(this.m().view.testCool(T.result!.map));
+    this.d.voice.say(this.P().testEnd(T.result!.map));
+    this.s.cue.at = this.now();
   }
 
   onSegment(i: number) {
@@ -434,8 +469,13 @@ export class Game {
     const s = this.s;
     if (s.finished) return;
     s.finished = true; s.active = false;
-    const P = this.P();
-    this.d.voice.say(s.test && s.test.result ? P.testEnd(s.test.result.map) : aborted ? P.aborted() : P.finish());
+    const P = this.P(), T = s.test;
+    if (T?.result) {
+      // the test counts even when the cool-down is cut short
+      aborted = false;
+      Object.assign(T.result, testHr(s.plan!, T.failT ?? s.elapsed, T.result.ftp, s.strokeLog));
+    }
+    this.d.voice.say(T?.result && T.failT == null ? P.testEnd(T.result.map) : aborted ? P.aborted() : P.finish());
     this.d.onFinish(aborted);
   }
 }

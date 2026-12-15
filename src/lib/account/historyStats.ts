@@ -23,7 +23,7 @@ export function localDetail(r: HistoryRun): WorkoutDetail {
 }
 export const localSummary = (r: HistoryRun): WorkoutSummary => toSummary(workoutWrite(runPayload(r), true).row);
 export const localTestSummary = (t: StoredTest): TestSummary => ({
-  id: testClientId(t), date: t.date, map: t.map, ftp: t.ftp, ref: t.ref, done: t.done, peak: t.peak, maxSpm: t.maxSpm, maxHr: null,
+  id: testClientId(t), date: t.date, map: t.map, ftp: t.ftp, ref: t.ref, done: t.done, peak: t.peak, maxSpm: t.maxSpm, maxHr: t.maxHr ?? null,
 });
 
 export type Period = 'week' | 'month';

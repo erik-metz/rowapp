@@ -5,6 +5,7 @@ import { forces, forcesIn } from "@/lib/analysis/forces";
 import { simCurve } from "@/lib/analysis/curve";
 import { speedFromPower } from "@/lib/format";
 import { summarize } from "@/lib/training/result";
+import { TEST_COOL_SEC } from "@/lib/training/plan";
 import { makeFmt } from "@/lib/format";
 import de from "@/lib/i18n/locales/de";
 import en from "@/lib/i18n/locales/en";
@@ -17,13 +18,14 @@ describe("Game flow (simulation)", () => {
   beforeEach(() => { vi.useFakeTimers(); vi.spyOn(performance, "now").mockImplementation(() => clock); });
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-  function run(mode: "time" | "test", amount: number, level: (t: number) => number, m: Messages = de) {
+  function run(mode: "time" | "test", amount: number, level: (t: number) => number, m: Messages = de,
+    extra: { hr?: () => number | null; lastTestMap?: () => number | null; stopAt?: number } = {}) {
     const said: string[] = [];
     let finished: boolean | null = null;
     const game = new Game({
       dev, forces,
       voice: { on: true, say: (t) => said.push(t), hint: (t) => { said.push(t); return true; }, prefetch: () => {} },
-      bestRun: () => null, style: () => "friendly", messages: () => m,
+      bestRun: () => null, style: () => "friendly", messages: () => m, hr: extra.hr, lastTestMap: extra.lastTestMap,
       onStart: () => {}, onFinish: (aborted) => { finished = aborted; },
     });
     deviceHooks.onStroke = () => game.onStroke();
@@ -35,6 +37,7 @@ describe("Game flow (simulation)", () => {
     for (clock = 0; clock < 40 * 60 * 1000 && finished === null; clock += 50) {
       vi.advanceTimersByTime(50);
       const tg = game.currentTarget();
+      if (extra.stopAt != null && game.s.elapsed >= extra.stopAt) { game.tick(); continue; } // stops rowing
       const p = tg.watt * level(game.s.elapsed);
       dist += speedFromPower(p) * 0.05;
       if (clock >= next) {
@@ -86,5 +89,41 @@ describe("Game flow (simulation)", () => {
     expect(tr.done).toBe(4);
     expect(tr.map).toBeGreaterThanOrEqual(35);
     expect(tr.map).toBeLessThan(40);
+  });
+
+  it("step test: an easy cool-down follows the last step, then the workout ends with the result kept", () => {
+    const { game, said, finished } = run("test", 0, (t) => (t < 540 ? 1.02 : 0.7), de, { hr: () => 120 + Math.floor(clock / 30000) });
+    expect(finished).toBe(false);
+    const s = game.s, plan = s.plan!, last = plan.segs.at(-1)!;
+    expect(last.kind).toBe("cool");
+    expect(last.dur).toBe(TEST_COOL_SEC);
+    expect(plan.segs.filter((x) => x.kind === "step")).toHaveLength(5);
+    expect(s.elapsed).toBeGreaterThanOrEqual(plan.total);
+    expect(s.segStats).toHaveLength(plan.segs.length);
+    expect(said.filter((t) => t.startsWith("Test beendet"))).toHaveLength(1);
+    expect(said.at(-1)).toBe("Geschafft! Super Training.");
+    const tr = s.test!.result!;
+    expect(tr.maxHr).toBeGreaterThan(130);
+    expect(tr.thresholdHr).toBeGreaterThan(120);
+    expect(tr.thresholdHr!).toBeLessThan(tr.maxHr!);
+    const res = summarize(s, forces.analyses, false, 40, de, makeFmt("de-DE"));
+    expect(res.test?.map).toBe(tr.map);
+    expect(res.rows.at(-1)!.label).toMatch(/Cooldown/);
+  });
+
+  it("step test: stopping to row in the cool-down ends the workout (the test still counts)", () => {
+    const { game, finished } = run("test", 0, (t) => (t < 540 ? 1.02 : 0.7), de, { stopAt: 600 });
+    expect(finished).toBe(false);
+    expect(game.s.test!.result).not.toBeNull();
+    expect(game.s.elapsed).toBeLessThan(game.s.plan!.total);
+  });
+
+  it("step test: the goal step comes from the last test, else from the steady power", () => {
+    const g1 = run("test", 0, (t) => (t < 400 ? 1.02 : 0.5), de, { lastTestMap: () => 52 }).game;
+    // ref 40 → steps 20 W + 5 W: 52 W is reached in step 8 (55 W)
+    expect(g1.s.test!.goal).toEqual({ step: 8, watt: 55 });
+    const g2 = run("test", 0, (t) => (t < 400 ? 1.02 : 0.5)).game;
+    // no test yet: ≈ 40 / 0.72 = 56 W → step 9 (60 W)
+    expect(g2.s.test!.goal).toEqual({ step: 9, watt: 60 });
   });
 });
