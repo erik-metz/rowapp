@@ -157,3 +157,101 @@ tr.click:hover td { background: var(--panel2); }
 .drill-lib .drill-meta { font-size: 13px; margin-top: 4px; }
 .drill-ok { color: var(--ok); }
 .drill-retry { color: var(--warn); }
+/* ---------- Training view, new (Plan 5, opt-in "New (beta)") ----------
+   Font sizes come from lib/ui/viewStyle.ts as --fs-<role> (set by NewTrainingScreen), --vs is the scale.
+   Colors: green = on target, orange = off target, blue = recovery, purple = coach/ghost, the rest neutral. */
+#game-new { --nv-ok: #35d07f; --nv-off: #ffb020; --nv-rec: #4a8cff; --nv-coach: #b38cff; --nv-label: #c3d1df;
+  --fs-gap: 80px; --fs-gapLabel: 36px; --fs-gauge: 64px; --fs-gaugeLabel: 30px; --fs-tile: 56px; --fs-tileLabel: 26px;
+  --fs-segment: 40px; --fs-segmentText: 28px; --fs-pacer: 56px; --fs-drill: 44px; --fs-drillText: 28px; --fs-force: 48px;
+  --fs-forceLabel: 26px; --fs-boat: 26px; --fs-banner: 44px; --fs-score: 40px; --fs-scoreLabel: 24px; --fs-overlay: 56px; --fs-overlayText: 28px; --fs-control: 24px; --vs: 1;
+  height: 100vh; display: grid; gap: calc(10px * var(--vs)); padding: calc(10px * var(--vs));
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 0.82fr);
+  grid-template-areas: "seg seg" "drill drill" "race force" "bottom bottom";
+  font-variant-numeric: tabular-nums; }
+#game-new .nv-panel { background: var(--panel); border-radius: 16px; position: relative; overflow: hidden; min-height: 0; min-width: 0; }
+#game-new canvas { display: block; width: 100%; height: 100%; }
+#game-new .nv-label { color: var(--nv-label); font-weight: 700; line-height: 1.1; }
+[data-tone="ok"] { color: var(--nv-ok); }
+[data-tone="off"] { color: var(--nv-off); }
+
+/* segment bar */
+#game-new .nv-seg { grid-area: seg; display: flex; flex-wrap: wrap; align-items: center; gap: calc(6px * var(--vs)) calc(20px * var(--vs));
+  padding: calc(8px * var(--vs)) calc(18px * var(--vs)); }
+.nv-seg-name { font-size: var(--fs-segment); font-weight: 800; white-space: nowrap; }
+.nv-seg-bar { flex: 1 1 120px; height: calc(16px * var(--vs)); background: var(--line); border-radius: 999px; overflow: hidden; }
+.nv-seg-bar i { display: block; height: 100%; width: 0; background: var(--fg); }
+.nv-seg-left, .nv-seg-next { font-size: var(--fs-segmentText); font-weight: 700; white-space: nowrap; }
+.nv-seg-next { color: var(--nv-label); }
+
+/* drill card */
+#game-new .nv-drill { grid-area: drill; display: flex; align-items: center; justify-content: space-between; gap: 20px;
+  padding: calc(10px * var(--vs)) calc(18px * var(--vs)); border: 3px solid var(--fg); }
+.nv-drill .nv-label { font-size: var(--fs-drillText); }
+.nv-drill-name { font-size: var(--fs-drill); font-weight: 800; line-height: 1.1; }
+.nv-drill-cue { font-size: var(--fs-drillText); font-weight: 600; }
+.nv-drill-left { font-size: var(--fs-drill); font-weight: 800; white-space: nowrap; }
+
+/* race */
+#game-new .nv-race { grid-area: race; }
+.nv-gap-box { position: absolute; left: calc(16px * var(--vs)); top: calc(8px * var(--vs)); text-shadow: 0 2px 8px #000; }
+.nv-gap { font-size: var(--fs-gap); font-weight: 900; line-height: 1; }
+.nv-gap-box .nv-label { font-size: var(--fs-gapLabel); }
+.nv-score { position: absolute; right: calc(16px * var(--vs)); top: calc(10px * var(--vs)); text-align: right; font-size: var(--fs-score); font-weight: 800; text-shadow: 0 2px 8px #000; }
+.nv-score .nv-label { font-size: var(--fs-scoreLabel); }
+.nv-banner { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); max-width: 92%; padding: 10px 24px; border-radius: 14px;
+  background: #000c; font-size: var(--fs-banner); font-weight: 800; text-align: center; pointer-events: none; transition: opacity .4s; }
+.nv-paused { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: #000b; font-size: var(--fs-overlay); font-weight: 800; text-align: center; padding: 16px; }
+.nv-paused-hint { font-size: var(--fs-overlayText); font-weight: 600; color: var(--nv-label); }
+.nv-sim { position: absolute; left: 12px; bottom: 10px; background: #000c; padding: 6px 12px; border-radius: 12px; font-size: var(--fs-control); }
+.nv-sim button { padding: 2px 12px; font-size: var(--fs-control); }
+
+/* force */
+#game-new .nv-force { grid-area: force; display: flex; flex-direction: column; padding: calc(10px * var(--vs)) calc(14px * var(--vs)); }
+.nv-force-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.nv-force-score { font-size: var(--fs-force); font-weight: 800; line-height: 1; }
+.nv-force-head .nv-label { font-size: var(--fs-forceLabel); }
+.nv-force-cue { margin-left: auto; font-size: var(--fs-forceLabel); font-weight: 800; color: var(--nv-off); }
+#game-new .nv-force canvas { flex: 1 1 auto; min-height: 0; }
+
+/* bottom row: watts, stroke rate, pacer, heart rate, time/distance */
+#game-new .nv-bottom { grid-area: bottom; display: flex; gap: calc(10px * var(--vs)); min-height: 0; }
+#game-new .nv-bottom > .nv-panel { flex: 1 1 0; }
+#game-new .nv-bottom > .nv-pacer { flex: 1.35 1 0; }
+.nv-gauge { display: flex; flex-direction: column; padding: 6px 8px 8px; }
+.nv-gauge-dial { position: relative; flex: 1 1 auto; min-height: 0; }
+.nv-gauge-val { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: var(--fs-gauge); font-weight: 900; line-height: 1; }
+.nv-cap { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nv-cap .nv-label { font-size: var(--fs-gaugeLabel); }
+.nv-target { position: absolute; left: 0; right: 0; top: 70%; text-align: center; font-size: var(--fs-gaugeLabel); color: var(--muted); white-space: nowrap; }
+.nv-pacer { display: flex; flex-direction: column; padding: 6px 10px 4px; }
+.nv-pacer-word { font-size: var(--fs-pacer); font-weight: 900; line-height: 1.05; min-height: 1.05em; text-align: center; }
+.nv-pacer-word[data-phase="recover"] { color: var(--nv-rec); }
+#game-new .nv-pacer canvas { flex: 1 1 auto; min-height: 0; }
+.nv-hr { display: flex; flex-direction: column; padding: 6px 8px 8px; }
+.nv-hr-ring { position: relative; flex: 1 1 auto; min-height: 0; }
+.nv-hr-val { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+.nv-hr-zone { font-size: var(--fs-tileLabel); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nv-tile-num { font-size: var(--fs-tile); font-weight: 900; line-height: 1.05; }
+.nv-tiles { display: flex; flex-direction: column; justify-content: space-evenly; padding: 8px 16px; }
+.nv-tiles .nv-label { font-size: var(--fs-tileLabel); }
+
+/* hover controls */
+/* hidden until the pointer reaches the bottom edge (or a tap there), so they never cover the tiles */
+.nv-controls { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 10px; padding: 24px 10px 10px;
+  opacity: 0; transition: opacity .2s; }
+.nv-controls:hover, .nv-controls:focus-within { opacity: 1; }
+.nv-controls button { font-size: var(--fs-control); white-space: nowrap; }
+
+/* tablet portrait: race and force stacked, the bottom row as a 3-column grid */
+@media (orientation: portrait) {
+  #game-new { grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1.15fr) minmax(0, 1fr) auto;
+    grid-template-areas: "seg" "drill" "race" "force" "bottom"; }
+  #game-new .nv-bottom { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: calc(200px * var(--vs)); }
+  #game-new .nv-bottom > .nv-tiles { order: 2; }
+  #game-new .nv-bottom > .nv-pacer { order: 3; grid-column: span 3; }
+  #game-new.with-hr .nv-bottom > .nv-pacer { grid-column: span 2; }
+  #game-new .nv-bottom > .nv-hr { order: 4; }
+}
