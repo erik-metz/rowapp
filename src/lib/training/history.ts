@@ -2,6 +2,7 @@
 import { store } from '../store';
 import type { TestResult } from './fitnessTest';
 import { pickBest } from './best';
+import type { DrillRecord } from './result';
 
 export interface HistoryRun {
   /** client id (set since accounts were added; older runs use `localRunId`) */
@@ -29,6 +30,8 @@ export interface HistoryRun {
   /** each row: [time s, watts, stroke rate, technique, drive s, recovery s, segment kind, force curve N (24 points), issues,
    *  heart rate bpm or null] – older rows end after the issues */
   strokeData?: unknown[][];
+  /** technique drills done (Plan 10.5); missing without technique and in older entries */
+  drills?: DrillRecord[];
 }
 export interface StoredTest extends TestResult { date: string }
 

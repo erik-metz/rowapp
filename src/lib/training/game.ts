@@ -14,12 +14,13 @@ import { segLabel } from './labels';
 import { coachDistAt, coachTimeAtDist, makePlan, planKey, segAt, type Intensity, type Mode, type Plan, type Segment } from './plan';
 import { createOpponent, OVERTAKE_BONUS, stepOpponent, TAUNT_GAP_MS, updateLead, type Aggressiveness, type OpponentLines, type OpponentState } from './opponent';
 import { computeZone, type PowerZone, type RateZone } from './zones';
-import { createTechState, drillTargets, techStroke, techTick, type TechEvent, type TechState } from '../technique/engine';
+import { createTechState, drillTargets, dueSlot, techStroke, techTick, type TechEvent, type TechState } from '../technique/engine';
 import { planSlots } from '../technique/slots';
-import { loadDrillLog, pickDrill, recordDrill, type DrillLog } from '../technique/select';
+import { issueRates, loadDrillLog, mergeRates, pickDrill, recordDrill, type DrillLog, type IssueRates, type SelectContext } from '../technique/select';
 import { deviceCaps, descriptionFirst, techKey, type DeviceProfile, type Experience, type TechniqueSettings } from '../technique/settings';
-import { eventSpeech, techPrefetch } from '../technique/texts';
-import type { DrillId } from '../technique/catalog';
+import { eventSpeech, feedbackSpeech, techPrefetch } from '../technique/texts';
+import type { DrillId, Requirement } from '../technique/catalog';
+import { baselineRecovery, checkDrill, drillPoints, DRILL_BONUS } from '../technique/check';
 
 export interface StrokeLogEntry {
   t: number; p: number; spm: number; q: number | null; inZone: boolean; dr: number; rc: number;
@@ -79,11 +80,15 @@ export interface GameDeps {
   forceCurve?: () => boolean;
   /** when each drill was last done (localStorage by default) */
   drillLog?: { get(): DrillLog; record(id: DrillId, at: number): void };
+  /** "by need": issue rates of the last sessions (from the history) */
+  pastIssues?: () => IssueRates;
 }
 
-/** Points per drill stroke and for finishing a drill. */
+/** Points per drill stroke; finishing a drill and meeting its check give more (technique/check.ts). */
 export const DRILL_STROKE_POINTS = 5;
-export const DRILL_BONUS = 25;
+export { DRILL_BONUS };
+/** "by need" looks at this many recent strokes outside drills */
+const NEED_STROKES = 50;
 
 const BANNER_MS = 3500;
 
@@ -144,46 +149,89 @@ export class Game {
   dist() { return Math.max(0, this.d.dev.distance - this.s.startDist); }
   planTime() { const s = this.s; return s.mode === 'dist' ? coachTimeAtDist(s.plan!, s.dispDist) : s.elapsed; }
   currentTarget() {
-    const seg = this.s.plan!.segs[segAt(this.s.plan!, this.planTime())];
+    const pt = this.planTime();
+    const seg = this.s.plan!.segs[segAt(this.s.plan!, pt)];
     const a = this.s.tech?.active ?? null;
     if (!a) return { watt: seg.watt, spm: seg.spm, seg };
-    const t = drillTargets(seg, a);
+    const t = drillTargets(seg, a, pt);
     return { watt: t.watt, spm: t.spm, seg };
   }
+
+  /** selection settings of the running workout (for re-picking "by need" when a slot starts) */
+  private techSel: { t: TechniqueSettings; caps: Set<Requirement>; past: IssueRates } | null = null;
 
   /** Technique slots and one drill per slot, chosen up front so their phrases can be prefetched. */
   private planTechnique(cfg: GameConfig): TechState | null {
     const t = cfg.technique;
+    this.techSel = null;
     if (!t || cfg.mode === 'test' || !(t.on || t.warmup)) return null;
     const slots = planSlots(this.s.plan!, t);
     if (!slots.length) return null;
-    const log = (this.d.drillLog ?? { get: loadDrillLog }).get();
     const caps = deviceCaps(cfg.device ?? { type: 'other', straps: false }, !!this.d.forceCurve?.());
-    const random = this.d.random ?? Math.random;
+    this.techSel = { t, caps, past: t.select === 'need' ? this.d.pastIssues?.() ?? {} : {} };
     const session: DrillId[] = [];
     const picks = slots.map((slot) => {
       if (slot.steps) return slot.phase === 'cool' ? 'reverse-pick' : 'pick-drill';
-      const d = pickDrill({ phase: slot.phase, level: t.level, optIn: t.optIn, caps, log, session, now: Date.now(), random });
+      const d = pickDrill(this.selectContext(slot.phase, session, this.techSel!.past));
       if (d) session.push(d.id);
       return d ? d.id : null;
     });
     return createTechState(slots, picks, descriptionFirst(cfg.experience));
   }
 
+  private selectContext(phase: SelectContext['phase'], session: DrillId[], need: IssueRates): SelectContext {
+    const { t, caps } = this.techSel!;
+    const log = (this.d.drillLog ?? { get: loadDrillLog }).get();
+    return {
+      phase, level: t.level, optIn: t.optIn, caps, log, session, now: Date.now(), random: this.d.random ?? Math.random,
+      need: t.select === 'need' ? need : undefined, chosen: t.select === 'choose' && t.chosen.length ? t.chosen : undefined,
+    };
+  }
+
+  /** "By need": when a slot starts, pick again with the issues of the strokes rowed so far in this session.
+   *  Keeps the planned (prefetched) drill unless another one clearly fits better. */
+  private repickByNeed(pt: number) {
+    const st = this.s.tech, sel = this.techSel;
+    if (!st || !sel || sel.t.select !== 'need') return;
+    const i = dueSlot(st, pt);
+    if (i < 0 || st.slots[i].steps) return;
+    const recent = this.s.strokeLog.filter((x) => !x.drill).slice(-NEED_STROKES);
+    if (recent.length < 10) return;
+    const need = mergeRates(issueRates(recent), sel.past);
+    const session = st.done.map((d) => d.id);
+    const d = pickDrill(this.selectContext(st.slots[i].phase, session, need));
+    if (d) st.picks[i] = d.id;
+  }
+
   /** Is a technique drill running? */
   drillActive() { return !!this.s.tech?.active; }
 
   private techEvents(ev: TechEvent[]) {
-    const s = this.s, m = this.m(), tt = m.technique;
+    const s = this.s, m = this.m(), tt = m.technique, st = s.tech!;
     for (const e of ev) {
-      this.d.voice.say(eventSpeech(tt, this.d.style(), e, s.tech!.descFirst));
+      this.d.voice.say(eventSpeech(tt, this.d.style(), e, st.descFirst));
       if (e.type === 'start') {
         this.banner(tt.ui.label(tt.names[e.drill]));
         (this.d.drillLog ?? { record: recordDrill }).record(e.drill, Date.now());
+        // baseline for pause drills: the recovery of the last strokes before the drill
+        st.baseRc = baselineRecovery(s.strokeLog.filter((x) => !x.drill).slice(-8).map((x) => x.rc));
       } else if (e.type === 'stage') this.banner(tt.ui.label(tt.names[e.drill]));
-      else if (e.type === 'end') { s.score += DRILL_BONUS; this.banner(tt.ui.done(DRILL_BONUS)); }
+      else if (e.type === 'end') this.drillEnd(e.drill);
       s.cue.at = this.now();
     }
+  }
+
+  /** Measure the finished drill, give its points and one feedback sentence (Plan 10.5). */
+  private drillEnd(id: DrillId) {
+    const s = this.s, st = s.tech!, tt = this.m().technique;
+    const r = checkDrill(id, st.samples, st.baseRc);
+    const pts = drillPoints(r);
+    s.score += pts;
+    const done = st.done[st.done.length - 1];
+    if (done) Object.assign(done, r ? { check: r.kind, value: r.value, ok: r.ok } : {}, { points: pts });
+    st.samples = [];
+    this.banner(r?.ok ? tt.ui.doneGood(pts) : tt.ui.done(pts));
+    if (r) this.d.voice.say(feedbackSpeech(tt, this.d.style(), r.kind, r.ok));
   }
 
   tick() {
@@ -215,7 +263,7 @@ export class Game {
 
     // technique drills: start/end before the segment change, so the drill intro replaces the segment announcement
     const pt = this.planTime(), si = segAt(plan, pt);
-    if (s.tech && s.started && !s.paused) this.techEvents(techTick(s.tech, pt));
+    if (s.tech && s.started && !s.paused) { this.repickByNeed(pt); this.techEvents(techTick(s.tech, pt)); }
     // segment change
     if (s.started && si !== s.segIdx) { s.segIdx = si; this.onSegment(si); }
     const seg = plan.segs[si];
@@ -352,6 +400,8 @@ export class Game {
     const fresh = !!fa && this.now() - forces.lastAt < 2500;
     const q = fresh ? fa!.score : 0;
     s.score += Math.round(DRILL_STROKE_POINTS + q / 20);
+    const tg = this.currentTarget();
+    s.tech!.samples.push({ p: dev.power, spm: dev.spm, dr: dev.drive, rc: dev.recovery, is: fresh ? fa!.issues : null, tw: tg.watt, ts: tg.spm });
     s.strokeLog.push({ t: s.elapsed, p: dev.power, spm: dev.spm, q: fresh ? q : null, inZone: false, dr: dev.drive, rc: dev.recovery,
       seg: s.plan!.segs[Math.max(0, s.segIdx)].kind,
       c: fresh ? resample(fa!.raw, 24).map((v) => Math.round(v)) : null, is: fresh ? fa!.issues : null, drill: a.id, hr: this.d.hr?.() ?? null });

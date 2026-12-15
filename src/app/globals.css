@@ -145,3 +145,15 @@ tr.click:hover td { background: var(--panel2); }
 .chart-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
 .curve-canvas { width: 100%; height: 220px; display: block; }
 .danger { background: var(--bad); color: #fff; }
+
+/* technique drills: choose myself (setup), library page and result section (Plan 10.4/10.5) */
+.drill-choice details { margin: 6px 0; }
+.drill-choice summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.drill-option { display: block; padding: 4px 0 4px 8px; font-size: 14px; }
+.drill-lib h2 { margin-top: 0; }
+.drill-lib dl { margin: 0; }
+.drill-lib .drill-item { padding: 10px 0; border-top: 1px solid var(--line); }
+.drill-lib .drill-item:first-of-type { border-top: 0; }
+.drill-lib .drill-meta { font-size: 13px; margin-top: 4px; }
+.drill-ok { color: var(--ok); }
+.drill-retry { color: var(--warn); }

@@ -1,6 +1,11 @@
 # Plan 10 – Technique drills during training
 
-Status: **10.1 implemented** (2026-12-15) together with parts of 10.2 (frequency setting, per-drill target overrides, stroke-counted drills, pacer range of motion) and Plan 7. Code: `src/lib/technique/` (catalog, slot planner, selector, engine, settings), texts in the `technique` section of every locale. Open: 10.2 coach boat during drills and catalog to 50+, 10.3–10.6.
+Status: **10.1–10.5 implemented** (2026-12-15); 10.6 (programmes) open. Code: `src/lib/technique/` (catalog, slot planner, selector, engine, checks, settings, texts), texts in the `technique` section of every locale, library page `/technique`.
+- 10.1: checkbox, random selection, slots, voice and banner, muted hints, separate best-run key (with Plan 7).
+- 10.2: 53 drills (52 pickable) in all 7 categories with `requires`, cues for both coach styles in all 10 languages, per-drill targets incl. rate ladders (`spmLadder`), stroke-counted drills, pacer range of motion; the coach boat rows alongside during every drill.
+- 10.3: selection mode `By need` (`technique.select`): issue rates of the last 50 strokes outside drills (re-picked when a slot starts) merged with the last 3 saved runs; `ISSUE_DRILLS` maps the analysis keys to drills; score = need × freshness × variety × random.
+- 10.4: `Choose myself` with a picker by category on the start page (rotation by freshness), technique library page linked from the start page.
+- 10.5: checks in `technique/check.ts` (pause, ratio, rate, power, consistency, rising, curve – curve only with force curves), one feedback sentence per measured drill, 25 points per drill + 25 when the check is met, result-screen section “Technique drills”, drills stored as `HistoryRun.drills` (`{ id, start, duration, strokes, check, value, result, points }`) and synced to `Workout.drills`. Thresholds are first guesses, to be tuned with real strokes (Plan 8).
 Originally added 2026-12-14, open questions decided the same day. Depends on the i18n work (all drill texts in every UI language).
 Shares its engine with [Plan 7](07-warmup-cooldown-drills.md) (technique warm-up/cooldown), uses [Plan 8](08-coach-technique-calibration.md) thresholds, [Plan 5](05-ui-redesign.md) for display, [Plan 9](09-coach-boat-opponent.md) for the
 coach boat's behaviour during a drill.

@@ -19,7 +19,9 @@ import { AGGRESSIVENESS, type Aggressiveness } from "@/lib/training/opponent";
 import { dev, forces, game, metro, sim, voice } from "@/lib/session";
 import { ble } from "@/lib/ble/esp";
 import { planSlots } from "@/lib/technique/slots";
-import { EXPERIENCES, experienceDefaults, FREQUENCIES, LEVELS, ROWER_TYPES, techKey, type Experience, type TechniqueSettings } from "@/lib/technique/settings";
+import { EXPERIENCES, experienceDefaults, FREQUENCIES, LEVELS, ROWER_TYPES, SELECT_MODES, techKey, type Experience, type TechniqueSettings } from "@/lib/technique/settings";
+import { DRILL_CATEGORIES, DRILLS, type DrillId } from "@/lib/technique/catalog";
+import Link from "next/link";
 import PlanTimeline from "./PlanTimeline";
 import AccountMenu from "./account/AccountMenu";
 import AccountNotice from "./account/AccountNotice";
@@ -332,6 +334,7 @@ function TechniqueCard({ update }: { update: (patch: Partial<Settings>) => void 
           {t.level === "advanced" && <label><input id="opt-tech-optin" type="checkbox" checked={t.optIn} onChange={(e) => setT({ optIn: e.target.checked })} /> {T.optIn}</label>}
         </div>
       )}
+      {t.on && <DrillChoice t={t} setT={setT} />}
       <div className="row">
         <label><input id="opt-tech-warmup" type="checkbox" checked={t.warmup} onChange={(e) => setT({ warmup: e.target.checked })} /> {T.warmup}</label>
         {t.warmup && (
@@ -357,6 +360,41 @@ function TechniqueCard({ update }: { update: (patch: Partial<Settings>) => void 
         <label><input id="opt-straps" type="checkbox" checked={d.straps} onChange={(e) => update({ device: { ...d, straps: e.target.checked } })} /> {T.straps}</label>
         <span className="muted" style={{ fontSize: 13 }}>{curves ? T.forceCurve.yes : T.forceCurve.no}</span>
       </div>
+      <p style={{ margin: "10px 0 0" }}><Link id="tech-library-link" href="/technique">{T.library} →</Link></p>
+    </div>
+  );
+}
+
+/** Plan 10.3/10.4: how drills are picked, and for "choose myself" the drills by category. */
+function DrillChoice({ t, setT }: { t: TechniqueSettings; setT: (patch: Partial<TechniqueSettings>) => void }) {
+  const { m } = useI18n();
+  const T = m.technique.ui;
+  const toggle = (id: DrillId, on: boolean) => setT({ chosen: on ? [...t.chosen, id] : t.chosen.filter((x) => x !== id) });
+  return (
+    <div id="tech-select">
+      <div className="row">
+        <span>{T.select}</span>
+        {SELECT_MODES.map((x) => <button key={x} className={"chip" + (t.select === x ? " on" : "")} onClick={() => setT({ select: x })}>{T.selects[x]}</button>)}
+      </div>
+      <p className="muted" style={{ margin: "6px 0 0", fontSize: 14 }}>{T.selectNotes[t.select]}</p>
+      {t.select === "choose" && (
+        <div className="drill-choice">
+          <p className="muted" style={{ margin: "8px 0", fontSize: 14 }}>{t.chosen.length ? T.chosen(t.chosen.length) : T.chooseNone}</p>
+          {DRILL_CATEGORIES.map((c) => (
+            <details key={c}>
+              <summary>{T.categories[c]} ({DRILLS.filter((d) => d.category === c && !d.stepOnly && t.chosen.includes(d.id)).length})</summary>
+              {DRILLS.filter((d) => d.category === c && !d.stepOnly).map((d) => (
+                <label key={d.id} className="drill-option">
+                  <input type="checkbox" checked={t.chosen.includes(d.id)} onChange={(e) => toggle(d.id, e.target.checked)} />{" "}
+                  <b>{m.technique.names[d.id]}</b>
+                  {d.level === "advanced" && <span className="muted"> · {T.levels.advanced}</span>}
+                  <span className="muted"> – {m.technique.friendly.cues[d.id].cue}</span>
+                </label>
+              ))}
+            </details>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

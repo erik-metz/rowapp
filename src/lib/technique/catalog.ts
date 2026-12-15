@@ -5,18 +5,20 @@ import type { IssueKey } from '../coach/phrases';
 export const DRILL_IDS = [
   // A. sequence and body parts (pick-drill family)
   'arms-only', 'arms-body', 'quarter-slide', 'half-slide', 'full-slide', 'pick-drill', 'reverse-pick', 'legs-only', 'legs-body', 'recovery-sequence',
+  'say-sequence',
   // B. catch
-  'catch-pause', 'quick-catch', 'hang',
+  'catch-pause', 'quick-catch', 'hang', 'shins-vertical', 'push-the-floor', 'full-reach',
   // C. drive
-  'legs-first-10', 'connected-drive', 'smooth-pressure', 'power-10',
+  'legs-first-10', 'connected-drive', 'smooth-pressure', 'power-10', 'hold-body-angle', 'pressure-ladder', 'heels', 'flat-handle',
   // D. finish
-  'finish-pause', 'draw-through',
+  'finish-pause', 'draw-through', 'elbows-past', 'tall-finish',
   // E. recovery, ratio and rhythm
-  'hands-away-pause', 'ratio-1-2', 'slow-slide', 'low-rate-power',
+  'hands-away-pause', 'ratio-1-2', 'slow-slide', 'low-rate-power', 'body-over-pause', 'triple-pause', 'half-slide-pause', 'ratio-1-3',
+  'rate-steps', 'rate-steps-down', 'metronome-lock', 'consistency',
   // F. posture and relaxation
-  'loose-grip', 'low-shoulders', 'breathing', 'neutral-back', 'relax-recovery',
+  'loose-grip', 'low-shoulders', 'breathing', 'neutral-back', 'relax-recovery', 'head-up',
   // G. feel and awareness
-  'listen-water', 'quiet-slide', 'eyes-closed', 'feet-out',
+  'listen-water', 'quiet-slide', 'eyes-closed', 'feet-out', 'count-strokes', 'race-start',
 ] as const;
 export type DrillId = (typeof DRILL_IDS)[number];
 
@@ -39,7 +41,21 @@ export interface DrillTargets {
   spm?: number;
   /** stroke-rate change against the segment */
   spmDelta?: number;
+  /** rate steps: the drill time is split into equal parts, each with its own rate change (rate steps, same power) */
+  spmLadder?: number[];
 }
+
+/** How a drill is measured (Plan 10.5); drills without a check are "feel" drills (cue only, no score).
+ *  - `pause`: the recovery gets longer than before the drill (pause drills)
+ *  - `ratio`: recovery ÷ drive at least `min` (ratio drills)
+ *  - `rate`: stroke rate within ±1.5 of the drill target (rate-capped drills)
+ *  - `power`: average power at least 95 % of the drill target
+ *  - `consistency`: power varies by at most `max` (coefficient of variation)
+ *  - `rising`: the last third of the drill is at least `min` × as strong as the first third (pressure ladder)
+ *  - `curve`: the drill's own issues are gone from most force curves (only with force curves) */
+export type CheckKind = 'pause' | 'ratio' | 'rate' | 'power' | 'consistency' | 'rising' | 'curve';
+export const CHECK_KINDS: CheckKind[] = ['pause', 'ratio', 'rate', 'power', 'consistency', 'rising', 'curve'];
+export interface DrillCheck { kind: CheckKind; min?: number; max?: number }
 
 export interface Drill {
   id: DrillId;
@@ -57,6 +73,8 @@ export interface Drill {
   optIn?: boolean;
   /** only used as a stage of a sequence, never picked on its own */
   stepOnly?: boolean;
+  /** how success is measured; none = feel drill */
+  check?: DrillCheck;
 }
 
 /** Range of motion per sequence stage (Plan 7: arms only ≈ 30–40 % of the full length, full slide 100 %). */
@@ -66,6 +84,9 @@ const ALL: DrillPhase[] = ['warm', 'base', 'cool'];
 const BASE: DrillPhase[] = ['base'];
 const CALM: DrillPhase[] = ['base', 'rest', 'cool'];
 const noPower = (spm = 20): DrillTargets => ({ powerFactor: null, spm });
+const PAUSE: DrillCheck = { kind: 'pause' };
+const CURVE: DrillCheck = { kind: 'curve' };
+const RATE: DrillCheck = { kind: 'rate' };
 
 export const DRILLS: Drill[] = [
   { id: 'arms-only', category: 'sequence', level: 'basic', phases: ALL, format: { strokes: 10 }, targets: noPower(), motion: { range: RANGE.arms }, issues: ['armsEarly'] },
@@ -80,34 +101,55 @@ export const DRILLS: Drill[] = [
   { id: 'legs-only', category: 'sequence', level: 'basic', phases: BASE, format: { strokes: 12 }, targets: noPower(), issues: ['latePeak', 'armsEarly'] },
   { id: 'legs-body', category: 'sequence', level: 'basic', phases: BASE, format: { strokes: 10 }, targets: noPower(), issues: ['earlyDrop'] },
   { id: 'recovery-sequence', category: 'sequence', level: 'basic', phases: ['base', 'cool'], format: { seconds: 60 }, issues: ['rushed'] },
+  { id: 'say-sequence', category: 'sequence', level: 'basic', phases: ['warm', 'base', 'cool'], format: { seconds: 60 }, issues: ['armsEarly', 'rushed'] },
 
-  { id: 'catch-pause', category: 'catch', level: 'basic', phases: BASE, format: { strokes: 10 }, targets: noPower(18), issues: ['startSlow'] },
-  { id: 'quick-catch', category: 'catch', level: 'basic', phases: BASE, format: { strokes: 20 }, issues: ['startSlow'] },
-  { id: 'hang', category: 'catch', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['armsEarly', 'latePeak'] },
+  { id: 'catch-pause', category: 'catch', level: 'basic', phases: BASE, format: { strokes: 10 }, targets: noPower(18), issues: ['startSlow'], check: PAUSE },
+  { id: 'quick-catch', category: 'catch', level: 'basic', phases: BASE, format: { strokes: 20 }, issues: ['startSlow'], check: CURVE },
+  { id: 'hang', category: 'catch', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['armsEarly', 'latePeak'], check: CURVE },
+  { id: 'shins-vertical', category: 'catch', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['startSlow'] },
+  { id: 'push-the-floor', category: 'catch', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['latePeak', 'startSlow'], check: CURVE },
+  { id: 'full-reach', category: 'catch', level: 'basic', phases: ['base', 'cool'], format: { seconds: 60 }, issues: ['startSlow'] },
 
-  { id: 'legs-first-10', category: 'drive', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['latePeak', 'armsEarly'] },
-  { id: 'connected-drive', category: 'drive', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['dip'] },
-  { id: 'smooth-pressure', category: 'drive', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['jagged'] },
-  { id: 'power-10', category: 'drive', level: 'advanced', phases: BASE, format: { strokes: 10 }, targets: { powerFactor: 1.3 }, issues: ['startSlow'] },
+  { id: 'legs-first-10', category: 'drive', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['latePeak', 'armsEarly'], check: CURVE },
+  { id: 'connected-drive', category: 'drive', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['dip'], check: CURVE },
+  { id: 'smooth-pressure', category: 'drive', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['jagged'], check: CURVE },
+  { id: 'power-10', category: 'drive', level: 'advanced', phases: BASE, format: { strokes: 10 }, targets: { powerFactor: 1.3 }, issues: ['startSlow'], check: { kind: 'power' } },
+  { id: 'hold-body-angle', category: 'drive', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['earlyDrop'], check: CURVE },
+  { id: 'pressure-ladder', category: 'drive', level: 'basic', phases: BASE, format: { strokes: 30 }, targets: { powerFactor: null }, issues: [], check: { kind: 'rising', min: 1.25 } },
+  { id: 'heels', category: 'drive', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['startSlow'] },
+  { id: 'flat-handle', category: 'drive', level: 'basic', phases: ['base', 'cool'], format: { seconds: 60 }, issues: [] },
 
-  { id: 'finish-pause', category: 'finish', level: 'basic', phases: BASE, format: { strokes: 10 }, targets: noPower(18), issues: ['abruptEnd'] },
-  { id: 'draw-through', category: 'finish', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['abruptEnd'] },
+  { id: 'finish-pause', category: 'finish', level: 'basic', phases: BASE, format: { strokes: 10 }, targets: noPower(18), issues: ['abruptEnd'], check: PAUSE },
+  { id: 'draw-through', category: 'finish', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['abruptEnd'], check: CURVE },
+  { id: 'elbows-past', category: 'finish', level: 'basic', phases: ['base', 'cool'], format: { seconds: 60 }, issues: ['abruptEnd'] },
+  { id: 'tall-finish', category: 'finish', level: 'basic', phases: ['base', 'cool'], format: { seconds: 60 }, issues: [] },
 
-  { id: 'hands-away-pause', category: 'recovery', level: 'basic', phases: ['base', 'cool'], format: { strokes: 10 }, targets: noPower(18), issues: ['rushed'] },
-  { id: 'ratio-1-2', category: 'recovery', level: 'basic', phases: ['base', 'cool'], format: { seconds: 60 }, issues: ['rushed'] },
-  { id: 'slow-slide', category: 'recovery', level: 'basic', phases: ['warm', 'base', 'cool'], format: { seconds: 60 }, targets: { spmDelta: -2 }, issues: ['rushed'] },
-  { id: 'low-rate-power', category: 'recovery', level: 'basic', phases: BASE, format: { seconds: 60 }, targets: { powerFactor: 1, spm: 18 }, issues: ['startSlow'] },
+  { id: 'hands-away-pause', category: 'recovery', level: 'basic', phases: ['base', 'cool'], format: { strokes: 10 }, targets: noPower(18), issues: ['rushed'], check: PAUSE },
+  { id: 'ratio-1-2', category: 'recovery', level: 'basic', phases: ['base', 'cool'], format: { seconds: 60 }, issues: ['rushed'], check: { kind: 'ratio', min: 1.8 } },
+  { id: 'slow-slide', category: 'recovery', level: 'basic', phases: ['warm', 'base', 'cool'], format: { seconds: 60 }, targets: { spmDelta: -2 }, issues: ['rushed'], check: { kind: 'ratio', min: 1.8 } },
+  { id: 'low-rate-power', category: 'recovery', level: 'basic', phases: BASE, format: { seconds: 60 }, targets: { powerFactor: 1, spm: 18 }, issues: ['startSlow'], check: RATE },
+  { id: 'body-over-pause', category: 'recovery', level: 'basic', phases: ['base', 'cool'], format: { strokes: 10 }, targets: noPower(18), issues: ['rushed'], check: PAUSE },
+  { id: 'triple-pause', category: 'recovery', level: 'advanced', phases: BASE, format: { strokes: 8 }, targets: noPower(16), issues: ['rushed'], check: PAUSE },
+  { id: 'half-slide-pause', category: 'recovery', level: 'basic', phases: ['base', 'cool'], format: { strokes: 10 }, targets: noPower(18), issues: ['rushed', 'dip'], check: PAUSE },
+  { id: 'ratio-1-3', category: 'recovery', level: 'advanced', phases: ['base', 'cool'], format: { seconds: 60 }, targets: { spmDelta: -2 }, issues: ['rushed'], check: { kind: 'ratio', min: 2.4 } },
+  { id: 'rate-steps', category: 'recovery', level: 'basic', phases: BASE, format: { seconds: 90 }, targets: { spmLadder: [-2, 0, 2] }, issues: [], check: { kind: 'consistency', max: 0.1 } },
+  { id: 'rate-steps-down', category: 'recovery', level: 'basic', phases: BASE, format: { seconds: 90 }, targets: { spmLadder: [2, 0, -2] }, issues: ['rushed'], check: { kind: 'consistency', max: 0.1 } },
+  { id: 'metronome-lock', category: 'recovery', level: 'basic', phases: ['base', 'cool'], format: { seconds: 60 }, issues: ['rushed'], check: RATE },
+  { id: 'consistency', category: 'recovery', level: 'basic', phases: BASE, format: { strokes: 10 }, issues: ['jagged'], check: { kind: 'consistency', max: 0.06 } },
 
   { id: 'loose-grip', category: 'posture', level: 'basic', phases: CALM, format: { seconds: 60 }, issues: [] },
   { id: 'low-shoulders', category: 'posture', level: 'basic', phases: CALM, format: { seconds: 60 }, issues: [] },
   { id: 'breathing', category: 'posture', level: 'basic', phases: CALM, format: { seconds: 60 }, issues: [] },
   { id: 'neutral-back', category: 'posture', level: 'basic', phases: ['warm', 'base', 'cool'], format: { seconds: 60 }, issues: [] },
   { id: 'relax-recovery', category: 'posture', level: 'basic', phases: CALM, format: { seconds: 60 }, issues: ['rushed'] },
+  { id: 'head-up', category: 'posture', level: 'basic', phases: CALM, format: { seconds: 60 }, issues: [] },
 
-  { id: 'listen-water', category: 'feel', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['jagged', 'startSlow'], requires: ['waterTank'] },
+  { id: 'listen-water', category: 'feel', level: 'basic', phases: BASE, format: { seconds: 60 }, issues: ['jagged', 'startSlow'], requires: ['waterTank'], check: CURVE },
   { id: 'quiet-slide', category: 'feel', level: 'basic', phases: ['base', 'cool'], format: { seconds: 60 }, issues: ['rushed'] },
-  { id: 'eyes-closed', category: 'feel', level: 'advanced', phases: BASE, format: { strokes: 10 }, issues: [], optIn: true },
+  { id: 'eyes-closed', category: 'feel', level: 'advanced', phases: BASE, format: { strokes: 10 }, issues: [], optIn: true, check: { kind: 'consistency', max: 0.08 } },
   { id: 'feet-out', category: 'feel', level: 'advanced', phases: BASE, format: { seconds: 60 }, issues: ['abruptEnd'], requires: ['adjustableStraps'], optIn: true },
+  { id: 'count-strokes', category: 'feel', level: 'basic', phases: ['base', 'cool'], format: { seconds: 60 }, issues: [] },
+  { id: 'race-start', category: 'feel', level: 'advanced', phases: BASE, format: { strokes: 15 }, targets: { powerFactor: 1.2, spmDelta: 6 }, issues: ['startSlow'], check: { kind: 'power' } },
 ];
 
 const BY_ID = new Map(DRILLS.map((d) => [d.id, d]));

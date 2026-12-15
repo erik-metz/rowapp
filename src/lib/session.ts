@@ -16,6 +16,8 @@ import { i18n } from './i18n';
 import { summarize, type RunResult } from './training/result';
 import { settings } from './training/settings';
 import { now } from './format';
+import { pastIssueRates } from './technique/select';
+import { drillRecords } from './training/result';
 
 export type View = 'setup' | 'game' | 'result';
 
@@ -40,6 +42,7 @@ export const game = new Game({
   hr: () => currentHr(),
   messages: () => i18n.get().m,
   forceCurve: () => (dev.source === 'sim' ? true : ble.forceCurve || forces.list.length > 0),
+  pastIssues: () => pastIssueRates(history()),
   onStart: () => {
     appState.set({ view: 'game', result: null, run: app.run + 1 });
     workoutStarted(snapshot);
@@ -71,6 +74,7 @@ function snapshot(): HistoryRun | null {
     quality: qs.length ? Math.round(qs.reduce((a, b) => a + b, 0) / qs.length) : null,
     inZone: strokes.length ? Math.round((100 * strokes.filter((x) => x.inZone).length) / strokes.length) : 0,
     strokes: strokes.length, kcal: Math.round(s.kcal), track: [...s.track],
+    ...(s.tech ? { drills: drillRecords(s.tech.done) } : {}),
     strokeData: strokes.map((x) => [Math.round(x.t * 10) / 10, Math.round(x.p), Math.round(x.spm * 10) / 10, x.q, Math.round((x.dr || 0) * 100) / 100, Math.round((x.rc || 0) * 100) / 100, x.seg, x.c, x.is]),
   };
 }
