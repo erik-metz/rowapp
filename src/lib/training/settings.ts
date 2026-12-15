@@ -74,4 +74,6 @@ export function ensureSettings(): Settings {
   if (!loaded && typeof window !== 'undefined') { Object.assign(settings, loadSettings()); loaded = true; }
   return settings;
 }
-export const saveSettings = () => store.set('settings', settings);
+/** Called after every save (the account sync pushes the settings to the profile). */
+export const settingsHooks: { onSave: () => void } = { onSave: () => {} };
+export const saveSettings = () => { store.set('settings', settings); settingsHooks.onSave(); };

@@ -5,7 +5,7 @@ import { topIssue } from '../analysis/curve';
 import type { Messages } from '../i18n/locales/en';
 import type { GameState } from './game';
 import type { TestResult } from './fitnessTest';
-import { saveRun, saveTest, tests } from './history';
+import { saveRun, saveTest, tests, type HistoryRun } from './history';
 import { planLabel, segLabel } from './labels';
 import { hrSummary } from './heartRate';
 
@@ -23,7 +23,9 @@ export interface RunResult {
   refSuggestion: { value: number; label: string; saved: string } | null;
 }
 
-export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], aborted: boolean, currentRef: number, m: Messages, fmt: Fmt): RunResult {
+/** `meta` is stored with the run (client id and start time for the account sync). */
+export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], aborted: boolean, currentRef: number, m: Messages, fmt: Fmt,
+  meta: Pick<HistoryRun, 'id' | 'startedAt'> = {}): RunResult {
   const strokes = g.strokeLog;
   const avgP = strokes.length ? strokes.reduce((s, x) => s + x.p, 0) / strokes.length : 0;
   const avgSpm = strokes.length ? strokes.reduce((s, x) => s + x.spm, 0) / strokes.length : 0;
@@ -77,6 +79,7 @@ export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], abor
   if (tr) saveTest(tr);
   if (secs > 30) {
     saveRun({
+      ...meta,
       date: new Date().toISOString(), key: g.key, label: planLabel(g.mode, g.amount, g.intensity, m, fmt), complete: !aborted,
       secs: Math.round(secs), dist: Math.round(dist), avgP: Math.round(avgP), score: g.score, quality: avgQ != null ? Math.round(avgQ) : null,
       inZone: Math.round(inZone), strokes: strokes.length, kcal: Math.round(g.kcal), track: g.track,

@@ -9,7 +9,9 @@ import { forces, forcesIn } from './analysis/forces';
 import { metro } from './audio/metronome';
 import { voice } from './audio/voice';
 import { Game } from './training/game';
-import { bestRun } from './training/history';
+import { history, tests, type HistoryRun } from './training/history';
+import { planLabel } from './training/labels';
+import { accountHooks, bestFor, liveMeta, workoutFinished, workoutStarted } from './account/sync';
 import { i18n } from './i18n';
 import { summarize, type RunResult } from './training/result';
 import { settings } from './training/settings';
@@ -33,23 +35,45 @@ export const game = new Game({
   dev,
   forces,
   voice,
-  bestRun: (key) => bestRun(key),
+  bestRun: (key) => bestFor(key),
   style: () => settings.coachStyle,
   hr: () => currentHr(),
   messages: () => i18n.get().m,
   forceCurve: () => (dev.source === 'sim' ? true : ble.forceCurve || forces.list.length > 0),
   onStart: () => {
     appState.set({ view: 'game', result: null, run: app.run + 1 });
+    workoutStarted(snapshot);
     metro.init(settings.metro).then(() => metro.start());
     awake.on();
   },
   onFinish: (aborted) => {
     metro.stop(); awake.off();
     const { m, fmt } = i18n.get();
-    const result = summarize(game.s, forces.analyses, aborted, settings.ref, m, fmt);
+    const meta = liveMeta();
+    const result = summarize(game.s, forces.analyses, aborted, settings.ref, m, fmt, meta);
+    const saved = history()[0];
+    workoutFinished(saved && meta.id && saved.id === meta.id ? saved : null, result.test ? tests()[0] ?? null : null);
     appState.set({ view: 'result', result });
   },
 });
+
+/** The workout so far (for the checkpoint every minute). */
+function snapshot(): HistoryRun | null {
+  const s = game.s;
+  if (!s.active || !s.started) return null;
+  const { m, fmt } = i18n.get();
+  const strokes = s.strokeLog;
+  const avgP = strokes.length ? strokes.reduce((a, x) => a + x.p, 0) / strokes.length : 0;
+  const qs = strokes.filter((x) => x.q != null).map((x) => x.q as number);
+  return {
+    date: new Date().toISOString(), key: s.key, label: planLabel(s.mode, s.amount, s.intensity, m, fmt), complete: false,
+    secs: Math.round(s.elapsed), dist: Math.round(s.dispDist), avgP: Math.round(avgP), score: s.score,
+    quality: qs.length ? Math.round(qs.reduce((a, b) => a + b, 0) / qs.length) : null,
+    inZone: strokes.length ? Math.round((100 * strokes.filter((x) => x.inZone).length) / strokes.length) : 0,
+    strokes: strokes.length, kcal: Math.round(s.kcal), track: [...s.track],
+    strokeData: strokes.map((x) => [Math.round(x.t * 10) / 10, Math.round(x.p), Math.round(x.spm * 10) / 10, x.q, Math.round((x.dr || 0) * 100) / 100, Math.round((x.rc || 0) * 100) / 100, x.seg, x.c, x.is]),
+  };
+}
 
 let wired = false;
 /** Call once in the browser. */
@@ -57,6 +81,9 @@ export function wire() {
   if (wired) return;
   wired = true;
   voice.uri = settings.voiceURI; voice.rate = settings.rate;
+  accountHooks.onSettingsApplied = () => {
+    voice.uri = settings.voiceURI; voice.rate = settings.rate;
+  };
   const syncLang = () => { const { locale, tag } = i18n.get(); voice.locale = locale; voice.lang = tag; };
   syncLang(); i18n.subscribe(syncLang);
   deviceHooks.onStroke = () => game.onStroke();

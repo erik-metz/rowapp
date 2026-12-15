@@ -1,6 +1,6 @@
 # Plan 4 – Database and workout history
 
-**Status:** Open. Requires Plan 1 (done) and Plan 2.
+**Status:** Done except TCX export – see [accounts.md](../accounts.md). Heart-rate series are stored when the browser sends them (plan 3).
 
 ## Data model (Neon Postgres, Prisma)
 

@@ -5,9 +5,9 @@
 | No. | Plan | Depends on | Size | Status |
 |---|---|---|---|---|
 | 1 | [Architecture: Next.js + Vercel + Neon](01-architecture.md) | – | large | **done** |
-| 2 | [Accounts, profile, Strava](02-accounts-profile-strava.md) | 1 | medium | open |
+| 2 | [Accounts, profile, Strava](02-accounts-profile-strava.md) | 1 | medium | **done** except Apple, Strava |
 | 3 | [Live heart rate, smartwatch, Apple Health](03-heart-rate-watch-health.md) | stage 1: none; stage 2: 1, 4 | small → large | open |
-| 4 | [Database and workout history](04-database-workout-history.md) | 1, 2 | medium | open |
+| 4 | [Database and workout history](04-database-workout-history.md) | 1, 2 | medium | **done** except TCX |
 | 5 | [Redesign the training view](05-ui-redesign.md) | (1 recommended) | large | open |
 | 6 | [Live force curve](06-live-force-curve.md) | firmware patch | medium | open |
 | 7 | [Warm-up/cool-down as technique build-up](07-warmup-cooldown-drills.md) | (5 for the figure) | small–medium | done (on the Plan 10 engine) |

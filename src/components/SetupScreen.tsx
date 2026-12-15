@@ -21,6 +21,8 @@ import { ble } from "@/lib/ble/esp";
 import { planSlots } from "@/lib/technique/slots";
 import { EXPERIENCES, experienceDefaults, FREQUENCIES, LEVELS, ROWER_TYPES, techKey, type Experience, type TechniqueSettings } from "@/lib/technique/settings";
 import PlanTimeline from "./PlanTimeline";
+import AccountMenu from "./account/AccountMenu";
+import AccountNotice from "./account/AccountNotice";
 import HistoryTable from "./HistoryTable";
 import HeartRateCard from "./HeartRateCard";
 import { hrSim } from "@/lib/ble/heartRate";
@@ -129,12 +131,16 @@ export default function SetupScreen() {
     <section id="setup">
       <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
         <h1>RowApp</h1>
-        <select id="lang-sel" className="num" style={{ width: "auto", marginTop: 6 }} aria-label={m.app.language} title={m.app.language}
+        <div className="row" style={{ marginTop: 6 }}>
+        <AccountMenu />
+        <select id="lang-sel" className="num" style={{ width: "auto" }} aria-label={m.app.language} title={m.app.language}
           value={locale} onChange={(e) => onLang(e.target.value as Locale)}>
           {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_INFO[l].native}</option>)}
         </select>
+        </div>
       </div>
       <div className="sub">{m.app.subtitle}</div>
+      <AccountNotice />
       {settings.experience === undefined && <ExperienceAsk onPick={(e) => update({ experience: e, technique: experienceDefaults(e) })} />}
 
       <div className="card">

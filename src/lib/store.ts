@@ -17,4 +17,11 @@ export const store = {
       /* ignore (storage full or blocked) */
     }
   },
+  remove(k: string): void {
+    try {
+      localStorage.removeItem(PREFIX + k);
+    } catch {
+      /* ignore */
+    }
+  },
 };
