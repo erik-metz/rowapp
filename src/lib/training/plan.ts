@@ -26,6 +26,8 @@ export interface Segment {
   v: number;
   /** coach distance at the start of the segment */
   d0: number;
+  /** the coach boat rows alongside instead of racing (e.g. technique drills, see training/opponent.ts) */
+  alongside?: boolean;
 }
 
 export interface Plan {

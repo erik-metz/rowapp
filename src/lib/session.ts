@@ -1,8 +1,9 @@
 /** Browser runtime: wires device, simulation, force curves, voice, metronome and game
  *  (global objects in the prototype's app.js). No browser access on import – safe for SSR. */
 import { awake } from './training/awake';
-import { bleHooks } from './ble/esp';
+import { ble, bleHooks } from './ble/esp';
 import { dev, deviceHooks } from './ble/device';
+import { currentHr, hrHooks, hrSim } from './ble/heartRate';
 import { sim } from './ble/sim';
 import { forces, forcesIn } from './analysis/forces';
 import { metro } from './audio/metronome';
@@ -14,6 +15,7 @@ import { accountHooks, bestFor, liveMeta, workoutFinished, workoutStarted } from
 import { i18n } from './i18n';
 import { summarize, type RunResult } from './training/result';
 import { settings } from './training/settings';
+import { now } from './format';
 
 export type View = 'setup' | 'game' | 'result';
 
@@ -35,7 +37,9 @@ export const game = new Game({
   voice,
   bestRun: (key) => bestFor(key),
   style: () => settings.coachStyle,
+  hr: () => currentHr(),
   messages: () => i18n.get().m,
+  forceCurve: () => (dev.source === 'sim' ? true : ble.forceCurve || forces.list.length > 0),
   onStart: () => {
     appState.set({ view: 'game', result: null, run: app.run + 1 });
     workoutStarted(snapshot);
@@ -85,6 +89,9 @@ export function wire() {
   deviceHooks.onStroke = () => game.onStroke();
   bleHooks.onForces = forcesIn;
   bleHooks.onLost = () => game.banner(i18n.get().m.game.connectionLost);
+  hrHooks.onLost = () => { if (game.s.active) game.banner(i18n.get().m.heartRate.lost); };
+  // simulated heart rate follows the load relative to the steady power
+  hrSim.load = () => (now() - dev.lastActivity < 6000 ? dev.power / Math.max(10, settings.ref) : 0);
   forces.onCurve = (a) => game.onCurve(a, forces.analyses);
   forces.onChange = () => uiHooks.redrawForce();
   sim.game = {

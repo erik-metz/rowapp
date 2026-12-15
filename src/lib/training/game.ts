@@ -11,12 +11,23 @@ import type { Messages } from '../i18n/locales/en';
 import { evaluateTest, type TestResult } from './fitnessTest';
 import type { HistoryRun } from './history';
 import { segLabel } from './labels';
-import { coachTimeAtDist, makePlan, planKey, segAt, type Intensity, type Mode, type Plan, type Segment } from './plan';
+import { coachDistAt, coachTimeAtDist, makePlan, planKey, segAt, type Intensity, type Mode, type Plan, type Segment } from './plan';
+import { createOpponent, OVERTAKE_BONUS, stepOpponent, TAUNT_GAP_MS, updateLead, type Aggressiveness, type OpponentLines, type OpponentState } from './opponent';
 import { computeZone, type PowerZone, type RateZone } from './zones';
+import { createTechState, drillTargets, techStroke, techTick, type TechEvent, type TechState } from '../technique/engine';
+import { planSlots } from '../technique/slots';
+import { loadDrillLog, pickDrill, recordDrill, type DrillLog } from '../technique/select';
+import { deviceCaps, descriptionFirst, techKey, type DeviceProfile, type Experience, type TechniqueSettings } from '../technique/settings';
+import { eventSpeech, techPrefetch } from '../technique/texts';
+import type { DrillId } from '../technique/catalog';
 
 export interface StrokeLogEntry {
   t: number; p: number; spm: number; q: number | null; inZone: boolean; dr: number; rc: number;
   seg: Segment['kind']; c: number[] | null; is: IssueKey[] | null;
+  /** technique drill running during this stroke (excluded from "on target %") */
+  drill?: DrillId;
+  /** heart rate (bpm) at the stroke, null without a strap */
+  hr: number | null;
 }
 export interface SegStat { strokes: number; inZone: number; pSum: number; spmSum: number; powerOk: number }
 export interface TestState { lowFor: number; lowStart: number | null; warned: number; result: TestResult | null }
@@ -34,9 +45,18 @@ export interface GameState {
   banner: { text: string; until: number };
   /** display for the last force curve */
   curve: { score: number | null; tip: string; focus: string };
+  /** technique drills (Plan 10/7); null when technique is off */
+  tech: TechState | null;
+  /** coach boat as an opponent (plan 9); the scene reads its position */
+  opponent: OpponentState;
 }
 
-export interface GameConfig { mode: Mode; amount: number; intensity: Intensity; ref: number; best: boolean; voice: boolean; coachStyle: CoachStyle }
+export interface GameConfig {
+  mode: Mode; amount: number; intensity: Intensity; ref: number; best: boolean; voice: boolean; coachStyle: CoachStyle;
+  technique?: TechniqueSettings; device?: DeviceProfile; experience?: Experience;
+  /** coach boat aggressiveness 0–3 (0 = follows the plan exactly, the behaviour before plan 9) */
+  opponent?: Aggressiveness;
+}
 
 export interface GameDeps {
   dev: DeviceState;
@@ -50,8 +70,20 @@ export interface GameDeps {
   onStart(): void;
   /** workout ends: stop metronome/keep-awake, show the result */
   onFinish(aborted: boolean): void;
+  /** current heart rate in bpm, null if none (no strap or no recent reading) */
+  hr?: () => number | null;
   now?: () => number;
+  /** random numbers for the drill selection (seeded in tests) */
+  random?: () => number;
+  /** does the machine send force curves? */
+  forceCurve?: () => boolean;
+  /** when each drill was last done (localStorage by default) */
+  drillLog?: { get(): DrillLog; record(id: DrillId, at: number): void };
 }
+
+/** Points per drill stroke and for finishing a drill. */
+export const DRILL_STROKE_POINTS = 5;
+export const DRILL_BONUS = 25;
 
 const BANNER_MS = 3500;
 
@@ -65,6 +97,8 @@ export function createGameState(initialTip = ''): GameState {
     cue: { at: 0, key: null, n: {}, goodAt: 0 }, recent: [], test: null, segStats: [],
     banner: { text: '', until: 0 },
     curve: { score: null, tip: initialTip, focus: '' },
+    tech: null,
+    opponent: createOpponent(),
   };
 }
 
@@ -75,27 +109,34 @@ export class Game {
   private now() { return (this.d.now || now)(); }
   private m(): Messages { return this.d.messages(); }
   private P(): Phrases { return phrasesFor(this.m().coach, this.d.style()); }
+  private O(): OpponentLines { return this.m().opponent[this.d.style() || 'friendly']; }
 
   start(cfg: GameConfig) {
     const s = this.s, d = this.d;
     const { mode, amount } = cfg;
     s.mode = mode; s.amount = amount; s.intensity = cfg.intensity; s.ref = cfg.ref;
     s.plan = makePlan(mode, amount, s.intensity, s.ref);
-    s.key = planKey(mode, amount, s.intensity);
+    s.key = techKey(planKey(mode, amount, s.intensity), mode === 'test' ? undefined : cfg.technique);
     s.test = mode === 'test' ? { lowFor: 0, lowStart: null, warned: -1, result: null } : null;
     s.bestGhost = cfg.best ? d.bestRun(s.key) : null;
     const t = this.now();
     Object.assign(s, { active: true, finished: false, started: false, paused: true, elapsed: 0, score: 0, streak: 0, kcal: 0,
       segIdx: -1, strokeLog: [], track: [[0, 0]], pSmooth: 0, sprintAnnounced: -1, phi: 0, bestCurve: null, lastTrackT: -99, dispDist: 0, strokeLen: 0,
       cue: { at: t, key: null, n: {}, goodAt: t }, recent: [],
-      banner: { text: '', until: 0 }, curve: { score: null, tip: this.m().game.tipInitial, focus: '' } });
+      banner: { text: '', until: 0 }, curve: { score: null, tip: this.m().game.tipInitial, focus: '' }, tech: this.planTechnique(cfg),
+      opponent: createOpponent(cfg.opponent ?? 0) });
     s.startDist = d.dev.distance; s.startStrokes = d.dev.strokes;
     d.forces.reset();
     s.segStats = s.plan.segs.map(() => ({ strokes: 0, inZone: 0, pSum: 0, spmSum: 0, powerOk: 0 }));
     d.voice.on = cfg.voice;
     const ph = this.P();
     d.voice.say(ph.ready());
-    d.voice.prefetch(prefetchTexts(s.plan, ph, !!s.test));
+    const op = this.O();
+    d.voice.prefetch([
+      ...prefetchTexts(s.plan, ph, !!s.test),
+      ...(s.tech ? techPrefetch(this.m().technique, this.d.style(), s.tech) : []),
+      ...(s.opponent.level ? [...op.overtake, ...op.attack, ...op.passed] : []),
+    ]);
     s.lastTick = t;
     d.onStart();
   }
@@ -104,7 +145,45 @@ export class Game {
   planTime() { const s = this.s; return s.mode === 'dist' ? coachTimeAtDist(s.plan!, s.dispDist) : s.elapsed; }
   currentTarget() {
     const seg = this.s.plan!.segs[segAt(this.s.plan!, this.planTime())];
-    return { watt: seg.watt, spm: seg.spm, seg };
+    const a = this.s.tech?.active ?? null;
+    if (!a) return { watt: seg.watt, spm: seg.spm, seg };
+    const t = drillTargets(seg, a);
+    return { watt: t.watt, spm: t.spm, seg };
+  }
+
+  /** Technique slots and one drill per slot, chosen up front so their phrases can be prefetched. */
+  private planTechnique(cfg: GameConfig): TechState | null {
+    const t = cfg.technique;
+    if (!t || cfg.mode === 'test' || !(t.on || t.warmup)) return null;
+    const slots = planSlots(this.s.plan!, t);
+    if (!slots.length) return null;
+    const log = (this.d.drillLog ?? { get: loadDrillLog }).get();
+    const caps = deviceCaps(cfg.device ?? { type: 'other', straps: false }, !!this.d.forceCurve?.());
+    const random = this.d.random ?? Math.random;
+    const session: DrillId[] = [];
+    const picks = slots.map((slot) => {
+      if (slot.steps) return slot.phase === 'cool' ? 'reverse-pick' : 'pick-drill';
+      const d = pickDrill({ phase: slot.phase, level: t.level, optIn: t.optIn, caps, log, session, now: Date.now(), random });
+      if (d) session.push(d.id);
+      return d ? d.id : null;
+    });
+    return createTechState(slots, picks, descriptionFirst(cfg.experience));
+  }
+
+  /** Is a technique drill running? */
+  drillActive() { return !!this.s.tech?.active; }
+
+  private techEvents(ev: TechEvent[]) {
+    const s = this.s, m = this.m(), tt = m.technique;
+    for (const e of ev) {
+      this.d.voice.say(eventSpeech(tt, this.d.style(), e, s.tech!.descFirst));
+      if (e.type === 'start') {
+        this.banner(tt.ui.label(tt.names[e.drill]));
+        (this.d.drillLog ?? { record: recordDrill }).record(e.drill, Date.now());
+      } else if (e.type === 'stage') this.banner(tt.ui.label(tt.names[e.drill]));
+      else if (e.type === 'end') { s.score += DRILL_BONUS; this.banner(tt.ui.done(DRILL_BONUS)); }
+      s.cue.at = this.now();
+    }
   }
 
   tick() {
@@ -134,8 +213,10 @@ export class Game {
     // rowing motion for the animation
     if (activeRowing && dev.spm > 0) s.phi = (s.phi + (dt * dev.spm) / 60) % 1;
 
-    // segment change
+    // technique drills: start/end before the segment change, so the drill intro replaces the segment announcement
     const pt = this.planTime(), si = segAt(plan, pt);
+    if (s.tech && s.started && !s.paused) this.techEvents(techTick(s.tech, pt));
+    // segment change
     if (s.started && si !== s.segIdx) { s.segIdx = si; this.onSegment(si); }
     const seg = plan.segs[si];
     const next = plan.segs[si + 1];
@@ -143,10 +224,47 @@ export class Game {
       const left = s.mode === 'dist' ? (next.d0 - s.dispDist) / Math.max(1, speedFromPower(s.pSmooth || seg.watt)) : next.start - pt;
       if (left <= 5) { s.sprintAnnounced = si + 1; this.banner(this.m().game.sprintSoon); this.d.voice.say(this.P().sprintSoon(next)); s.cue.at = this.now(); }
     }
+    if (s.started && !s.paused) this.opponentTick(si, pt, dt, activeRowing);
     if (s.test && s.started) this.testCheck(seg, dt);
     if (s.finished) return;
     // end
     if (s.started && (((s.mode === 'time' || s.mode === 'test') && s.elapsed >= plan.total) || (s.mode === 'dist' && this.dist() >= s.amount))) this.finish();
+  }
+
+  /** Row alongside regardless of the segment (e.g. during a technique drill) – or race again. */
+  setOpponentAlongside(on: boolean) { this.s.opponent.alongside = on; }
+
+  /** Advance the coach boat and react to overtakes. */
+  opponentTick(si: number, pt: number, dt: number, activeRowing: boolean) {
+    const s = this.s, plan = s.plan!, o = s.opponent;
+    const seg = plan.segs[si], next = plan.segs[si + 1];
+    const you = { d: s.dispDist, power: activeRowing ? s.pSmooth || this.d.dev.power : 0 };
+    const nextIn = !next ? Infinity : s.mode === 'dist'
+      ? (next.d0 - s.dispDist) / Math.max(1, speedFromPower(s.pSmooth || seg.watt)) : next.start - pt;
+    const wasPhase = o.phase;
+    stepOpponent(o, you, { seg, into: pt - seg.start, left: seg.start + seg.dur - pt, next, nextIn, alongside: o.alongside || this.drillActive() }, dt, coachDistAt(plan, s.elapsed));
+    if (!o.level) return;
+    if (o.phase === 'surge' && wasPhase !== 'surge') this.taunt('attack');
+    const lead = updateLead(o, s.dispDist);
+    const racing = o.phase === 'attack' || o.phase === 'final';
+    if (lead === 'you' && racing) {
+      const sprintIdx = seg.kind === 'sprint' ? si : si + 1;
+      if (o.bonusSeg === sprintIdx) return;
+      o.bonusSeg = sprintIdx; o.overtakes++;
+      s.score += OVERTAKE_BONUS;
+      this.banner(this.m().opponent.overtaken(OVERTAKE_BONUS));
+      const list = this.O().overtake;
+      this.d.voice.say(list[(o.overtakes - 1) % list.length]);
+      s.cue.at = this.now();
+    } else if (lead === 'coach' && (racing || o.phase === 'surge')) this.taunt('passed');
+  }
+
+  /** Opponent taunts: only as a coach hint (never interrupts), at most every 30 s and not right after an announcement. */
+  taunt(kind: 'attack' | 'passed') {
+    const t = this.now(), o = this.s.opponent, c = this.s.cue;
+    if (t - o.tauntAt < TAUNT_GAP_MS || t - c.at < 8000) return;
+    const list = this.O()[kind];
+    if (this.d.voice.hint(list[o.taunts % list.length])) { o.tauntAt = t; o.taunts++; c.at = t; }
   }
 
   /** Step test: ends when the target power is clearly missed for 15 s or rowing stops. */
@@ -183,6 +301,7 @@ export class Game {
     this.announce(seg);
   }
   announce(seg: Segment) {
+    if (this.drillActive()) return; // the drill has the floor; its end sentence leads back
     this.banner(this.m().game.segment(segLabel(seg, this.m()), seg.watt, seg.spm));
     this.d.voice.say(this.P().seg(seg));
     this.s.cue.at = this.now();
@@ -197,6 +316,7 @@ export class Game {
     const s = this.s, dev = this.d.dev, forces = this.d.forces;
     if (!s.active || s.finished || !s.started) return;
     s.pSmooth = s.pSmooth ? s.pSmooth * 0.5 + dev.power * 0.5 : dev.power;
+    if (s.tech?.active) { this.drillStroke(); return; }
     const { pz, sz } = this.zone();
     const inZone = pz === 'ok' && sz === 'ok';
     s.streak = inZone ? s.streak + 1 : 0;
@@ -209,7 +329,8 @@ export class Game {
     st.strokes++; st.pSum += dev.power; st.spmSum += dev.spm; if (inZone) st.inZone++; if (pz === 'ok') st.powerOk++;
     s.strokeLog.push({ t: s.elapsed, p: dev.power, spm: dev.spm, q: fresh ? q : null, inZone, dr: dev.drive, rc: dev.recovery,
       seg: s.plan!.segs[Math.max(0, s.segIdx)].kind,
-      c: fresh ? resample(a!.raw, 24).map((v) => Math.round(v)) : null, is: fresh ? a!.issues : null });
+      c: fresh ? resample(a!.raw, 24).map((v) => Math.round(v)) : null, is: fresh ? a!.issues : null,
+      hr: this.d.hr?.() ?? null });
     if (fresh && (!s.bestCurve || a!.score > s.bestCurve.score)) s.bestCurve = a!;
     // estimate the stroke length from the energy per stroke (for the fixed target curve)
     if (fresh && dev.power > 5 && dev.spm > 8) {
@@ -223,8 +344,24 @@ export class Game {
     this.coach();
   }
 
+  /** Stroke during a drill: flat points, no zone/streak/segment statistics (not counted in "on target %"),
+   *  no power/rate/technique hints – only the drill's own reminder and stages. */
+  private drillStroke() {
+    const s = this.s, dev = this.d.dev, forces = this.d.forces, a = s.tech!.active!;
+    const fa = forces.analyses[forces.analyses.length - 1];
+    const fresh = !!fa && this.now() - forces.lastAt < 2500;
+    const q = fresh ? fa!.score : 0;
+    s.score += Math.round(DRILL_STROKE_POINTS + q / 20);
+    s.strokeLog.push({ t: s.elapsed, p: dev.power, spm: dev.spm, q: fresh ? q : null, inZone: false, dr: dev.drive, rc: dev.recovery,
+      seg: s.plan!.segs[Math.max(0, s.segIdx)].kind,
+      c: fresh ? resample(fa!.raw, 24).map((v) => Math.round(v)) : null, is: fresh ? fa!.issues : null, drill: a.id, hr: this.d.hr?.() ?? null });
+    s.recent = [];
+    this.techEvents(techStroke(s.tech!, this.planTime()));
+  }
+
   /** Voice coach: at most one hint every 20 s, only for recurring issues. */
   coach() {
+    if (this.drillActive()) return;
     const t = this.now(), c = this.s.cue;
     const hint = pickCoachHint(this.s.recent, this.currentTarget().seg, c, t, this.d.style(), this.m().coach);
     if (hint && this.d.voice.hint(hint.text)) { c.at = t; c.key = hint.key; }

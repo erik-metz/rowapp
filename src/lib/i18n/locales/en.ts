@@ -2,6 +2,10 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
+import { cueTable, type TechniqueTexts, type TechniqueVoice } from '../../technique/texts';
+import type { DrillLevel } from '../../technique/catalog';
+import type { Experience, Frequency, RowerType, WarmupLength } from '../../technique/settings';
+import type { OpponentLines } from '../../training/opponent';
 
 const segName: Record<SegName, string> = {
   warm: 'Warm-up', base: 'Steady', build: 'Build-up', sprint: 'Sprint', work: 'Work', rest: 'Recovery', cool: 'Cool-down', step: 'Step',
@@ -101,6 +105,128 @@ const intensity: Record<Intensity, { name: string; text: string }> = {
 };
 
 const metroModes: Record<MetroMode, string> = { off: 'Off', click: 'Click', stroke: '“Drive!”', andStroke: '“And – drive!”' };
+
+/** Technique drills (Plan 10): drill names, one-sentence cues and reminders per coach style, settings texts. */
+const technique = {
+  names: {
+    "arms-only": "arms only", "arms-body": "arms and body", "quarter-slide": "quarter slide", "half-slide": "half slide", "full-slide": "full slide",
+    "pick-drill": "pick drill", "reverse-pick": "reverse pick drill", "legs-only": "legs only", "legs-body": "legs and body", "recovery-sequence": "recovery sequence",
+    "catch-pause": "pause at the catch", "quick-catch": "quick catch", "hang": "hang on the handle",
+    "legs-first-10": "legs first", "connected-drive": "connected drive", "smooth-pressure": "smooth pressure", "power-10": "power ten",
+    "finish-pause": "pause at the finish", "draw-through": "draw it through",
+    "hands-away-pause": "hands-away pause", "ratio-1-2": "ratio one to two", "slow-slide": "slow slide", "low-rate-power": "low rate, full length",
+    "loose-grip": "loose grip", "low-shoulders": "shoulders down", "breathing": "breathing rhythm", "neutral-back": "neutral back", "relax-recovery": "relaxed recovery",
+    "listen-water": "listen to the water", "quiet-slide": "quiet slide", "eyes-closed": "eyes closed", "feet-out": "feet out",
+  } as TechniqueTexts['names'],
+  friendly: {
+    cues: cueTable({
+      "arms-only": ["Legs straight, body leaning slightly back, and row with the arms only.", "Keep the legs flat and let the arms do the work."],
+      "arms-body": ["Legs stay straight, swing the body forward from the hips, then reach with the arms.", "The hips do the swinging, the knees stay down."],
+      "quarter-slide": ["Add a little leg and come only a quarter of the way up the slide.", "Short slide, but keep the order: legs, body, arms."],
+      "half-slide": ["Half slide now, legs, body and arms in that order, short and crisp.", "Only halfway up the slide, nice and controlled."],
+      "full-slide": ["Now the full stroke, long and relaxed: legs, body, arms.", "Use the whole slide and stay relaxed."],
+      "pick-drill": ["We build the stroke up step by step: arms, then body, then quarter, half and full slide.", "Every stage adds one part of the body, keep the order."],
+      "reverse-pick": ["We take the stroke apart step by step, from full slide down to arms only, keeping the rhythm.", "Shorter each stage, but the same calm rhythm."],
+      "legs-only": ["Arms long, body forward, and drive with the legs only.", "The arms stay long like ropes, all the work comes from the legs."],
+      "legs-body": ["Arms stay straight while the legs drive and then the body opens.", "Legs first, then swing the body, the arms just hold on."],
+      "recovery-sequence": ["On the way back, hands first, then body, and only then bend the knees.", "Hands, body, slide, in that order."],
+      "catch-pause": ["Pause for one second at the front, then drive off quickly.", "Hold still at the front, then a quick, strong push."],
+      "quick-catch": ["Same force, just earlier, with pressure from the very first centimetre.", "Feel the pressure the moment the legs start moving."],
+      "hang": ["Arms long like ropes, hang your body weight on the handle instead of pulling with the arms.", "Hang, don't pull, the arms only finish the stroke."],
+      "legs-first-10": ["The first ten centimetres of the drive belong to the legs alone.", "Push first, the arms wait."],
+      "connected-drive": ["Seat and handle move together, so don't let the seat shoot away.", "Handle and seat travel together."],
+      "smooth-pressure": ["Build the pressure smoothly like squeezing a sponge, without any jerks.", "Squeeze, don't snatch."],
+      "power-10": ["Ten power strokes with everything into the legs, then relax.", "Full pressure, drive hard with the legs."],
+      "finish-pause": ["Hold for one second at the finish, sitting tall with the handle at your lower ribs.", "Pause tall at the finish, then hands away."],
+      "draw-through": ["Pull the handle all the way to your body before you let it go.", "Finish every stroke right at the body."],
+      "hands-away-pause": ["Pause briefly after the hands go out, then body, then slide.", "Hands away, a short pause, then roll forward."],
+      "ratio-1-2": ["Count with me: one on the drive, two and three on the way back.", "One on the drive, two, three on the recovery."],
+      "slow-slide": ["Let the boat run under you by rolling forward slowly and driving fast.", "Fast drive, slow slide."],
+      "low-rate-power": ["Low rate, long strokes and full power on every stroke.", "Long and strong, take your time on the way forward."],
+      "loose-grip": ["Hold the handle with hooked fingers and relaxed thumbs.", "Fingers like hooks, wrists flat and loose."],
+      "low-shoulders": ["Keep your shoulders away from your ears and your neck long.", "Drop the shoulders and let them relax."],
+      "breathing": ["Breathe out on the drive and in on the way forward.", "Out on the drive, in on the recovery."],
+      "neutral-back": ["Pivot from the hips with a long back and no rounding at the front.", "Tall back, swing from the hips."],
+      "relax-recovery": ["Work on the drive, then rest on the way forward and let everything go loose.", "Loose on the way forward, the rest comes for free."],
+      "listen-water": ["Listen to the tank for one even swoosh per stroke and no gurgling at the start.", "One clean swoosh per stroke."],
+      "quiet-slide": ["Make the recovery silent, with no bang at the front.", "Arrive at the front softly and quietly."],
+      "eyes-closed": ["Close your eyes for ten strokes and feel the rhythm.", "Feel the rhythm, not the screen."],
+      "feet-out": ["Loosen the straps, and if you stay on the seat at the finish, your timing is right.", "Draw the handle in low and stay balanced on the seat."],
+    }),
+    intro: (name: string, cue: string) => `Technique: ${name}. ${cue}`,
+    introNew: (name: string, cue: string) => `${cue} This drill is called ${name}.`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `Stage ${n}: ${name}, ${strokes} strokes.` : `Stage ${n}: ${name}.`),
+    end: () => 'And back to normal rowing.',
+  } as TechniqueVoice,
+  drill: {
+    cues: cueTable({
+      "arms-only": ["Legs flat, lean back slightly, arms only, nothing else!", "Legs stay down, the arms do the work!"],
+      "arms-body": ["Legs straight, swing from the hips, then the arms, go!", "Knees down, swing that body!"],
+      "quarter-slide": ["Quarter slide, a little leg, not one inch more!", "Quarter slide, I said, keep it short!"],
+      "half-slide": ["Half slide, legs, body, arms, short and crisp!", "Halfway and no further, recruit!"],
+      "full-slide": ["Full slide, long strokes, stay loose!", "All the way, long and relaxed!"],
+      "pick-drill": ["We build it up, arms, body, quarter, half, full slide, in that order!", "One body part at a time, no shortcuts!"],
+      "reverse-pick": ["We break it down, full slide to arms only, the rhythm stays the same!", "Shorter each stage, same rhythm!"],
+      "legs-only": ["Arms long, body forward, legs only, push!", "Arms are ropes, the legs do the work!"],
+      "legs-body": ["Arms straight, legs drive, then the body opens, go!", "Legs, then body, the arms just hang on!"],
+      "recovery-sequence": ["Hands first, body second, knees last, every single stroke!", "Hands, body, slide, in that order!"],
+      "catch-pause": ["Freeze at the front for one second, then explode!", "Hold it at the front, then go!"],
+      "quick-catch": ["Pressure from the first centimetre, no easing in!", "Grab it early, recruit!"],
+      "hang": ["Arms like ropes, hang on that handle, don't pull!", "Hang, don't pull!"],
+      "legs-first-10": ["The first ten centimetres are legs only, the arms wait!", "Legs first, the arms wait their turn!"],
+      "connected-drive": ["Seat and handle together, don't let that seat run away!", "Seat and handle together!"],
+      "smooth-pressure": ["Smooth pressure like squeezing a sponge, no yanking!", "Squeeze it, don't yank it!"],
+      "power-10": ["Power ten, everything into the legs, now!", "Harder, legs, legs, legs!"],
+      "finish-pause": ["Freeze at the finish for one second, sit tall, handle to the ribs!", "Sit tall at the finish, hold it!"],
+      "draw-through": ["Pull it all the way to the body, no half strokes!", "All the way in, recruit!"],
+      "hands-away-pause": ["Hands away, stop, then body, then slide!", "Hands out, pause, then go!"],
+      "ratio-1-2": ["One on the drive, two-three on the way back, count it!", "One, two-three, keep counting!"],
+      "slow-slide": ["Fast drive, slow slide, nobody is chasing you!", "Slow up the slide!"],
+      "low-rate-power": ["Low rate, long strokes, full power every single time!", "Long and strong, no rushing!"],
+      "loose-grip": ["Hooked fingers, loose thumbs, you are not strangling it!", "Loosen that grip!"],
+      "low-shoulders": ["Shoulders down, away from your ears, neck long!", "Shoulders down, recruit!"],
+      "breathing": ["Breathe out on the drive, in on the recovery, every stroke!", "Out on the drive, in on the way back!"],
+      "neutral-back": ["Long back, pivot from the hips, no hunching at the front!", "Back straight, swing from the hips!"],
+      "relax-recovery": ["Work on the drive, rest on the way forward, loose!", "Loose on the recovery!"],
+      "listen-water": ["Listen to that tank, one clean swoosh per stroke, no gurgling!", "One clean swoosh, I said!"],
+      "quiet-slide": ["Silent recovery, I don't want to hear a bang at the front!", "Quiet at the front!"],
+      "eyes-closed": ["Eyes closed for ten strokes, feel the rhythm!", "Eyes shut, feel it!"],
+      "feet-out": ["Straps loose, stay on the seat at the finish or your timing is off!", "Handle low, stay on the seat!"],
+    }),
+    intro: (name: string, cue: string) => `Technique drill: ${name}! ${cue}`,
+    introNew: (name: string, cue: string) => `${cue} That is the ${name}!`,
+    stage: (n: number, name: string, strokes: number) => (strokes ? `Stage ${n}: ${name}, ${strokes} strokes!` : `Stage ${n}: ${name}!`),
+    end: () => 'Back to normal rowing, move it!',
+  } as TechniqueVoice,
+  ui: {
+    title: 'Technique',
+    include: 'Include technique drills',
+    includeNote: 'Short drills in the calm phases: the coach names the drill and explains it in one sentence, then you go back to normal rowing.',
+    frequency: 'How often:',
+    freq: { few: 'few', normal: 'normal', many: 'many' } as Record<Frequency, string>,
+    level: 'Level:',
+    levels: { basic: 'basic', advanced: 'advanced' } as Record<DrillLevel, string>,
+    optIn: 'Also drills with eyes closed and feet out of the straps',
+    warmup: 'Technique warm-up: build up from arms only to full slide (reversed in the cool-down)',
+    warmupLen: 'Length:',
+    warmupLens: { short: 'short (3 stages)', normal: 'normal (5 stages)' } as Record<WarmupLength, string>,
+    experience: 'Rowing experience:',
+    experiences: { new: 'New to rowing', some: 'Some experience', experienced: 'Experienced / club rower', competitive: 'Competitive' } as Record<Experience, string>,
+    askTitle: 'How much rowing experience do you have?',
+    askNote: 'This sets sensible technique defaults – you can change everything at any time.',
+    device: 'Rowing machine:',
+    deviceTypes: { water: 'water rower', air: 'air rower', magnetic: 'magnetic rower', other: 'other' } as Record<RowerType, string>,
+    straps: 'adjustable foot straps',
+    forceCurve: { yes: 'force curves: detected', no: 'force curves: not detected (yet)' },
+    planned: (n: number) => (n === 1 ? '1 technique drill planned.' : `${n} technique drills planned.`),
+    legend: 'Technique drill',
+    zone: 'Technique',
+    label: (name: string) => `Technique: ${name}`,
+    strokesLeft: (n: number) => (n === 1 ? '1 stroke left' : `${n} strokes left`),
+    done: (pts: number) => `Drill done +${pts}`,
+    historySuffix: ' · technique',
+  },
+};
 
 const en = {
   app: {
@@ -418,8 +544,41 @@ const en = {
     tests: 'Fitness tests',
     noTests: 'No fitness tests yet.',
   },
+  /** coach boat as an opponent (plan 9) */
+  opponent: {
+    label: 'Coach boat:',
+    title: 'How hard the coach boat races you. Pacemaker rows exactly to the plan, like before.',
+    /** aggressiveness 0–3 */
+    levels: ['Pacemaker', 'Easygoing', 'Competitive', 'Hard (with attacks)'],
+    overtaken: (n: number) => `Overtaken! +${n} points`,
+    /** spoken lines per coach style */
+    friendly: { overtake: ['Overtaken! Great, now keep me behind you.', 'You\'re past me! Hold that lead!'], attack: ['I\'m picking up the pace – come with me if you can!', 'Heads up, I\'m attacking. Stay with me!'], passed: ['I\'m past you. Come and get me back!', 'I\'m in front – fight back!'] } satisfies OpponentLines,
+    drill: { overtake: ['Overtaken! Now don\'t you dare let me back past!', 'You got past me! Don\'t let up!'], attack: ['I\'m coming for you!', 'Attack! Hold on!'], passed: ['Too slow! I\'m past you!', 'See my stern? Come and get it!'] } satisfies OpponentLines,
+  },
   coachStyles: { friendly: 'Friendly coach', drill: 'Drill instructor' },
+  heartRate: {
+    title: 'Heart rate',
+    connect: 'Connect heart-rate strap',
+    /** connection status when the strap has no name */
+    device: 'heart-rate strap',
+    tip: 'Optional: any Bluetooth chest strap with the standard heart-rate signal (e.g. Polar H10, Garmin HRM). Training works without it.',
+    maxHr: 'Max heart rate',
+    birthYear: 'Birth year',
+    maxEstimated: (n: number) => `Estimated maximum: ${n} bpm (208 − 0.7 × age)`,
+    maxSet: (n: number) => `Zones based on ${n} bpm`,
+    noMax: 'Enter your birth year or maximum heart rate to see heart-rate zones.',
+    bpm: 'bpm',
+    avg: 'Avg heart rate',
+    max: 'Peak heart rate',
+    history: 'HR avg / max',
+    /** short zone label in the workout display */
+    zone: (n: number) => `Z${n}`,
+    /** names of zones 1–5 (50–60 % … 90–100 % of the maximum heart rate) */
+    zones: ['Very easy', 'Easy', 'Moderate', 'Hard', 'Maximum'],
+    lost: 'Heart-rate strap lost – reconnecting …',
+  },
   coach,
+  technique,
 };
 
 export type Messages = typeof en;

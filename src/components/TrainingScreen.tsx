@@ -12,8 +12,12 @@ import { attach, fit, makeView } from "@/lib/ui/canvas";
 import { drawScene, type SceneView } from "@/lib/ui/scene";
 import { drawCurveInto, targetPeakFor, type ForceView } from "@/lib/ui/forceChart";
 import { drawPacer } from "@/lib/ui/pacer";
+import { currentDrill, drillRange, strokesLeft } from "@/lib/technique/engine";
+import { settings } from "@/lib/training/settings";
 import { dev, forces, game, metro, sim, uiHooks } from "@/lib/session";
 import { frameHooks, uiPrefs } from "@/lib/uiPrefs";
+import { currentHr, hr } from "@/lib/ble/heartRate";
+import { hrZone, maxHrFrom } from "@/lib/training/heartRate";
 import PlanTimeline from "./PlanTimeline";
 
 export default function TrainingScreen() {
@@ -35,6 +39,7 @@ export default function TrainingScreen() {
       phaseName: el("phase-name"), phaseNext: el("phase-next"), target: el("target"), marker: el("timeline-marker"),
       banner: el("banner"), score: el("score"), paused: el("paused"), quality: el("quality"), tip: el("tip"), focus: el("focus"),
       mTime: el("m-time"), mDist: el("m-dist"), mPower: el("m-power"), mPace: el("m-pace"), mSpm: el("m-spm"), mStrokes: el("m-strokes"), mKcal: el("m-kcal"),
+      metrics: el("metrics"), mHrBox: el("m-hr-box"), mHr: el("m-hr"),
     };
     attach(v.scene, el<HTMLCanvasElement>("scene")); attach(v.force, el<HTMLCanvasElement>("force")); attach(v.pacer, el<HTMLCanvasElement>("pacer"));
 
@@ -65,16 +70,26 @@ export default function TrainingScreen() {
       const segLeft = s.mode === "dist" ? 0 : seg.start + seg.dur - pt;
       const left = s.mode === "dist" ? T.distLeft(Math.max(0, Math.round(seg.d0 + seg.v * seg.dur - coachDistAt(s.plan, pt)))) : T.timeLeft(fmtTime(segLeft));
       r.phaseNext.textContent = `${left}` + (next ? T.next(segLabel(next, m), next.watt) : T.nextFinish);
+      // technique drill: name, its one sentence and the strokes left instead of the segment
+      const drill = s.tech?.active ?? null, tt = m.technique;
+      if (drill) {
+        const id = currentDrill(drill)!, n = strokesLeft(drill);
+        r.phaseName.textContent = tt.ui.label(tt.names[id]);
+        const cues = tt[settings.coachStyle || "friendly"].cues;
+        r.phaseNext.textContent = cues[id].cue + (n != null ? ` · ${tt.ui.strokesLeft(n)}` : "");
+      }
+      const tg = game.currentTarget();
       const { pz, sz } = game.zone();
       let zt = T.zone.ok, zc = "ok";
       const easySeg = ["warm", "cool"].includes(seg.kind);
       if (easySeg) zt = seg.kind === "warm" ? T.zone.warm : T.zone.cool;
       if (!s.started) { zt = T.zone.ready; zc = ""; }
+      else if (drill) { zt = tt.ui.zone; zc = "ok"; }
       else if (pz === "low") { zt = T.zone.pLow; zc = "low"; }
       else if (sz === "low") { zt = T.zone.sLow; zc = "low"; }
       else if (sz === "high") { zt = T.zone.sHigh; zc = "high"; }
       else if (pz === "high") { zt = T.zone.pHigh; zc = "high"; }
-      r.target.innerHTML = `${easySeg ? T.guide : T.target}: ${easySeg ? T.approx : ""}${seg.watt} W · ${seg.spm}/min <span class="muted" style="font-weight:600">(${fmtPace(seg.watt)} /500 m)</span><span class="zone ${zc}">${zt}</span>`;
+      r.target.innerHTML = `${easySeg ? T.guide : T.target}: ${easySeg ? T.approx : ""}${tg.watt} W · ${tg.spm}/min <span class="muted" style="font-weight:600">(${fmtPace(tg.watt)} /500 m)</span><span class="zone ${zc}">${zt}</span>`;
       const frac = s.mode === "dist" ? clamp(s.dispDist / s.amount, 0, 1) : clamp(s.elapsed / s.plan.total, 0, 1);
       r.marker.style.left = `calc(${frac * 100}% - 2px)`;
 
@@ -88,6 +103,15 @@ export default function TrainingScreen() {
       r.mSpm.textContent = String(active ? Math.round(dev.spm) : 0);
       r.mStrokes.textContent = String(s.strokeLog.length);
       r.mKcal.textContent = String(Math.round(s.kcal));
+      // heart rate (only shown while a strap or the simulated heart rate is connected)
+      const hrOn = hr.connected;
+      r.metrics.classList.toggle("with-hr", hrOn);
+      r.mHrBox.classList.toggle("hidden", !hrOn);
+      if (hrOn) {
+        const bpm = currentHr(), max = maxHrFrom(settings), z = bpm != null && max ? hrZone(bpm, max.value) : 0;
+        const html = bpm == null ? "–" : `${bpm}` + (z ? `<small class="hr-zone hz${z}" title="${m.heartRate.zones[z - 1]}">${m.heartRate.zone(z)}</small>` : "");
+        if (r.mHr.innerHTML !== html) r.mHr.innerHTML = html;
+      }
       r.score.innerHTML = `${s.score}<small>${T.points}${s.streak >= 3 ? T.streak(s.streak) : ""}</small>`;
       // banner and pause notice
       const b = r.banner;
@@ -109,7 +133,7 @@ export default function TrainingScreen() {
       drawScene(v.scene, game.s, game.planTime(), m);
       if (uiPrefs.pacerShow) {
         const s = game.s;
-        drawPacer(v.pacer, { started: s.started, paused: s.paused, phase: metro.phase(), targetSpm: s.plan ? game.currentTarget().spm : 20, mySpm: dev.spm }, m);
+        drawPacer(v.pacer, { started: s.started, paused: s.paused, phase: metro.phase(), targetSpm: s.plan ? game.currentTarget().spm : 20, mySpm: dev.spm, range: drillRange(s.tech?.active ?? null) }, m);
       }
     };
     resize();
@@ -143,7 +167,7 @@ export default function TrainingScreen() {
         </div>
         <div id="target" />
       </div>
-      <div id="timeline-wrap"><PlanTimeline plan={plan} id="timeline" /><div id="timeline-marker" /></div>
+      <div id="timeline-wrap"><PlanTimeline plan={plan} id="timeline" slots={g.tech?.slots} /><div id="timeline-marker" /></div>
 
       <div id="scene-wrap">
         <canvas id="scene" />
@@ -185,6 +209,7 @@ export default function TrainingScreen() {
         <div className="m"><label>{T.rate}</label><div id="m-spm">0</div></div>
         <div className="m"><label>{T.strokes}</label><div id="m-strokes">0</div></div>
         <div className="m"><label>{T.kcal}</label><div id="m-kcal">0</div></div>
+        <div className="m hidden" id="m-hr-box"><label>{m.heartRate.title}</label><div id="m-hr">–</div></div>
       </div>
       <div id="controls">
         <button id="end-btn" onClick={() => { if (confirm(T.endConfirm)) game.finish(true); }}>{T.end}</button>

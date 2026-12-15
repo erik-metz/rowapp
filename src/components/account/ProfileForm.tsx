@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DEVICE_TYPES, EXPERIENCE, profilePatch, type DeviceProfile } from "@/lib/account/schemas";
 import { saveProfile } from "@/lib/account/sync";
+import { applyProfileToSettings } from "@/lib/account/profileSettings";
 import type { ProfileData } from "@/lib/server/store";
 import { useI18n } from "@/lib/i18n/useI18n";
 import { saveSettings, settings } from "@/lib/training/settings";
@@ -63,8 +64,12 @@ function ProfileEditor({ initial, wizard, hasProfile, onDone }: { initial: Form;
 
   const save = async (extra: Record<string, unknown> = {}): Promise<boolean> => {
     if (!f.name.trim()) { setMsg({ text: a.nameRequired, ok: false }); return false; }
-    const patch = { ...toPatch(f), ...extra, ...(created ? {} : { settings: { ...settings } }) };
-    if (!profilePatch.safeParse(patch).success) { setMsg({ text: a.saveError, ok: false }); return false; }
+    const fields = toPatch(f);
+    const parsed = profilePatch.safeParse({ ...fields, ...extra });
+    if (!parsed.success) { setMsg({ text: a.saveError, ok: false }); return false; }
+    // experience, machine and heart-rate fields also drive technique drills and heart-rate zones
+    if (applyProfileToSettings(parsed.data, settings)) saveSettings();
+    const patch = { ...fields, ...extra, ...(created ? {} : { settings: { ...settings } }) };
     setBusy(true);
     const ok = await saveProfile(patch);
     setBusy(false);

@@ -1,6 +1,6 @@
 # Plan 9 – Coach boat as a real opponent
 
-**Status:** Open.
+**Status:** Implemented (opponent model in `src/lib/training/opponent.ts`; the large gap display stays with plan 5).
 
 Today the coach boat rigidly follows the plan (target watts). Request: it should **cheer you on and push you**, especially in sprints.
 

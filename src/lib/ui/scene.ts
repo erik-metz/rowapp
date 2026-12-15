@@ -1,7 +1,8 @@
 /** Race scene (2D canvas): own boat, coach boat, ghost boat of the personal best.
- *  Only draws – reads the game state, never changes it. Unchanged from prototype/app.js apart from the language. */
+ *  Only draws – reads the game state, never changes it. Unchanged from prototype/app.js apart from the language
+ *  and the coach boat, which is now the simulated opponent (`GameState.opponent`, plan 9). */
 import { clamp, now } from '../format';
-import { coachDistAt, segAt } from '../training/plan';
+import { segAt } from '../training/plan';
 import { ghostDistAt } from '../training/history';
 import type { GameState } from '../training/game';
 import type { Messages } from '../i18n/locales/en';
@@ -66,7 +67,7 @@ export function drawScene(scene: SceneView, g: GameState, planTime: number, m: M
   const items: { d: number; y: number; color: string; name: string }[] = [];
   if (g.plan) {
     if (g.bestGhost) items.push({ d: ghostDistAt(g.bestGhost, g.elapsed), y: laneY(0), color: '#c792ff', name: m.scene.best });
-    items.push({ d: coachDistAt(g.plan, g.elapsed), y: laneY(g.bestGhost ? 1 : 0), color: '#7fd4ff', name: m.scene.coach });
+    items.push({ d: g.opponent.d, y: laneY(g.bestGhost ? 1 : 0), color: '#7fd4ff', name: m.scene.coach });
   }
   // automatic zoom: normally 45 m visible, with a large gap zoom out until all boats fit
   const t = now(), dt = Math.min(0.1, (t - (scene.lastT || t)) / 1000); scene.lastT = t;
