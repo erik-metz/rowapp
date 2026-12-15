@@ -7,7 +7,7 @@ import type { TestState } from "@/lib/training/game";
 import de from "@/lib/i18n/locales/de";
 import { migrateSettings } from "@/lib/training/settings";
 import { cssVars, DISTANCE_SCALE, LABEL_PAIRS, LABEL_RATIO, MIN_PX, px, TYPE, viewScale, VIEW_DISTANCES, type TypeRole } from "@/lib/ui/viewStyle";
-import { forceFields, gapInfo, gaugeRange, inBand, segmentInfo, StrokeLatch, targetBands, testGoalText } from "@/lib/ui/viewModel";
+import { forceFields, gapInfo, gaugeRange, inBand, segmentInfo, StrokeLatch, targetBands, testGoalText, timelineView } from "@/lib/ui/viewModel";
 import { gaugeAngle, GAUGE_START, GAUGE_SWEEP } from "@/lib/ui/gauge";
 import { raceFrame, BOAT_M, MIN_SPAN } from "@/lib/ui/race";
 import { pacerWord } from "@/lib/ui/pacerFigure";
@@ -158,5 +158,22 @@ describe("step test goal line", () => {
     expect(testGoalText(T(), step(9), de.view)).toBe(de.view.testBeyond);
     const result = { map: 91, done: 6, peak: 120, maxSpm: 26, ftp: 68, ref: 65 };
     expect(testGoalText(T({ result, failT: 700 }), steps[0], de.view)).toBe("Ergebnis: 91 W · jetzt locker ausrudern");
+  });
+});
+
+describe("workout timeline", () => {
+  it("normal plans: all segments, the marker at the plan time", () => {
+    const p = makePlan("time", 30, "mod", 50);
+    const v = timelineView(p, null, 900);
+    expect(v.segs).toHaveLength(p.segs.length);
+    expect(v.frac).toBeCloseTo(0.5);
+  });
+  it("step test: steps up to two past the goal, further while you keep going", () => {
+    const p = makeTestPlan(60);
+    const T: TestState = { lowFor: 0, lowStart: null, warned: -1, result: null, failT: null, goal: { step: 7, watt: 95 } };
+    const steps = (pt: number) => timelineView(p, T, pt).segs.filter((s) => s.kind === "step").length;
+    expect(steps(100)).toBe(9);
+    expect(timelineView(p, T, 100).total).toBe(300 + 9 * 60);
+    expect(steps(300 + 10 * 60 + 5)).toBe(12); // in step 11
   });
 });

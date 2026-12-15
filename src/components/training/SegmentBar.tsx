@@ -2,10 +2,12 @@
 /** Segment bar (Plan 5): segment name, progress through it and one countdown to what comes next ("Sprint in 0:48");
  *  in the step test also the goal step (so the test is not open-ended) and the result during the cool-down.
  *  Clock texts tick once per second; the bar fills smoothly. */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fmtTime } from "@/lib/format";
 import { segLabel } from "@/lib/training/labels";
-import { secondsFor, testGoalText } from "@/lib/ui/viewModel";
+import { game } from "@/lib/session";
+import { secondsFor, testGoalText, timelineView } from "@/lib/ui/viewModel";
+import PlanTimeline from "../PlanTimeline";
 import { setText, type Register } from "./frame";
 
 export default function SegmentBar({ register }: { register: Register }) {
@@ -13,6 +15,9 @@ export default function SegmentBar({ register }: { register: Register }) {
   const fill = useRef<HTMLElement>(null);
   const next = useRef<HTMLDivElement>(null);
   const goal = useRef<HTMLDivElement>(null);
+  const marker = useRef<HTMLDivElement>(null);
+  // the timeline re-renders only when its segments change (step test horizon, cool-down added)
+  const [tl, setTl] = useState(() => timelineView(game.s.plan!, game.s.test, 0));
 
   useEffect(() => register((f) => {
     const { info, m, fmt } = f;
@@ -25,7 +30,10 @@ export default function SegmentBar({ register }: { register: Register }) {
     const g = testGoalText(f.s.test, info.seg, m.view);
     setText(goal.current, g);
     if (goal.current) goal.current.hidden = !g;
-  }), [register]);
+    const v = timelineView(f.s.plan!, f.s.test, f.pt);
+    if (v.segs.length !== tl.segs.length || v.total !== tl.total) setTl(v);
+    if (marker.current) marker.current.style.left = `${(v.frac * 100).toFixed(2)}%`;
+  }), [register, tl]);
 
   return (
     <div className="nv-panel nv-seg">
@@ -33,6 +41,10 @@ export default function SegmentBar({ register }: { register: Register }) {
       <div className="nv-seg-bar"><i ref={fill} /></div>
       <div className="nv-seg-next" ref={next} />
       <div className="nv-seg-goal" ref={goal} hidden />
+      <div className="nv-timeline">
+        <PlanTimeline plan={{ segs: tl.segs, total: tl.total }} slots={game.s.tech?.slots} className="nv-timeline-bar" />
+        <div className="nv-timeline-marker" ref={marker} />
+      </div>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { COLORS, px } from './viewStyle';
 
 export interface RaceCamera extends CanvasView { span?: number; left?: number; lastT?: number }
 
-export interface RaceBoat { d: number; phi: number; name: string; kind: 'you' | 'coach' | 'ghost' }
+export interface RaceBoat { d: number; phi: number; name: string; kind: 'you' | 'coach' | 'ghost'; /** share of the drive in the cycle */ drive?: number }
 export interface RaceInput {
   boats: RaceBoat[];
   /** own distance (the camera follows it) */
@@ -40,7 +40,7 @@ function drawBoat(ctx: CanvasRenderingContext2D, bow: number, y: number, len: nu
   ctx.save();
   ctx.globalAlpha = ghost ? 0.5 : 1;
   // oar and blade (drive: blade in the water moving back; recovery: feathered above the water)
-  const pose = strokePose(b.phi % 1);
+  const pose = strokePose(b.phi % 1, b.drive);
   const pin = bow - len * 0.42;
   const sweep = pose.drive ? -0.55 + pose.u * 1.1 : 0.55 - pose.u * 1.1;
   const oar = len * 0.38;

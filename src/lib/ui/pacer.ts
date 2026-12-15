@@ -6,9 +6,8 @@ type Pt = { x: number; y: number };
 type Part = 'legs' | 'back' | 'arms' | null;
 
 export const ease = (x: number) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-/** Body position in the cycle: legs → back → arms in the drive, reversed on the recovery. */
-export function strokePose(p: number): Pose {
-  const D = 1 / 3; // drive : recovery ≈ 1 : 2
+/** Body position in the cycle: legs → back → arms in the drive, reversed on the recovery. `D` = share of the drive. */
+export function strokePose(p: number, D = 1 / 3 /* drive : recovery ≈ 1 : 2 */): Pose {
   if (p < D) {
     const u = p / D;
     return { drive: true, u, L: ease(u / 0.6), B: ease((u - 0.3) / 0.5), A: ease((u - 0.6) / 0.4) };
