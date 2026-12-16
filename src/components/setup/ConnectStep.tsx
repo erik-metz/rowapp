@@ -1,6 +1,7 @@
 "use client";
 /** Step 1: the rowing machine and the optional heart-rate strap, as two device tiles. The simulation is started
  *  from the start bar at the bottom. */
+import Link from "next/link";
 import { useEffect, useReducer, useSyncExternalStore } from "react";
 import { bleConnect } from "@/lib/ble/esp";
 import { conn, type ConnStatus } from "@/lib/ble/conn";
@@ -46,6 +47,7 @@ function RowerTile() {
       <div className="st-device-actions">
         <button id="connect-btn" type="button" className="primary" onClick={() => bleConnect(m.conn.noBluetooth)}>{m.start.connect}</button>
       </div>
+      {!status.ok && <p className="st-link"><Link id="build-link" href="/build">{m.build.link} →</Link></p>}
     </div>
   );
 }
