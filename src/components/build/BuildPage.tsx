@@ -6,6 +6,7 @@ import type { ManifoldToplevel } from "manifold-3d";
 import { useI18n } from "@/lib/i18n/useI18n";
 import { buildHalf, layout, LIMITS, problems, stlName, toStl, WP1000, type RingParams } from "@/lib/hardware/magnetRing";
 import { Field, Segmented } from "../setup/ui";
+import MeasureCard from "./MeasureCard";
 import RingPreview, { type HalfMesh } from "./RingPreview";
 
 const REPO = "https://github.com/erik-metz/rowapp/tree/main";
@@ -34,6 +35,19 @@ function fromUrl(): RingParams {
   return p;
 }
 const toFields = (p: RingParams): Fields => ({ shaft: String(p.shaft), clearance: String(p.clearance), magnetD: String(p.magnetD), magnetT: String(p.magnetT) });
+/** New GitHub issue with the sizes filled in, for adding a machine to the presets. */
+function issueUrl(p: RingParams): string {
+  const body = [
+    "Machine (brand and model): ",
+    `Shaft diameter: ${p.shaft} mm (measured on the flywheel side, behind the freewheel)`,
+    `Magnets: ${p.count} × ${p.magnetD} × ${p.magnetT} mm`,
+    `Bore clearance: ${p.clearance} mm`,
+    `Generator: ${window.location.href}`,
+    "Printed and fitted: yes / no",
+  ].join("\n");
+  const q = new URLSearchParams({ title: "Magnet ring preset: <machine>", body });
+  return `${REPO.replace("/tree/main", "")}/issues/new?${q}`;
+}
 const num = (s: string) => Number(s.replace(",", "."));
 const mm = (x: number, d = 1) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString(undefined, { maximumFractionDigits: d });
 
@@ -99,6 +113,7 @@ export default function BuildPage() {
     <div className="bd" id="build-page">
       <h1>{B.title}</h1>
       <p className="muted bd-intro">{B.intro}</p>
+      <MeasureCard />
 
       <div className="card">
         <h2>{B.ring}</h2>
@@ -135,6 +150,7 @@ export default function BuildPage() {
                 {l.grown && <p className="bd-msg" data-tone="warn">{B.grown}</p>}
                 <button type="button" id="bd-download" className="primary bd-dl" disabled={!half} onClick={download}>{B.download}</button>
                 <p className="bd-twice">{B.printTwice}</p>
+                <p className="bd-add"><a href={issueUrl(l.params)} target="_blank" rel="noreferrer">{B.addMachine} ↗</a><br /><span className="muted">{B.addMachineHint}</span></p>
               </>
             )}
           </div>
