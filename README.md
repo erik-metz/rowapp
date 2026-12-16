@@ -22,6 +22,7 @@ Chinese (Simplified) and Japanese (`en`, `de`, `es`, `fr`, `it`, `pt`, `nl`, `pl
 | `docs/plans/` | Implementation plans – start with [00-overview.md](docs/plans/00-overview.md) |
 | `prototype/` | Working prototype (HTML/JS + small Python server for voice prompts), frozen German reference – see [prototype/README.md](prototype/README.md) |
 | `firmware/` | Calibration, rower profile, pulse display, recording of 100 strokes |
+| `hardware/` | 3D-printable magnet ring for the Hall sensor (STL, STEP, build123d source) |
 
 Architecture: Next.js on Vercel, Neon Postgres, Neon Auth (Google/Apple) – see
 [docs/plans/01-architecture.md](docs/plans/01-architecture.md). All training logic runs in the browser;
@@ -57,6 +58,11 @@ Browser: Chrome/Edge, or Brave with `brave://flags/#brave-web-bluetooth-api`.
 Build ESP Rowing Monitor 7.2.0 from the [original repo](https://github.com/Abasz/ESPRowingMonitor)
 (PlatformIO) with the profiles in `firmware/` (`wp1000.rower-profile.h`, `wp1000-s3.board-profile.h`,
 `platformio-env.ini`) and flash it to the ESP32-S3. Binaries are intentionally not part of this repo.
+
+## Magnet ring
+
+The Hall sensor counts magnets in a split ring on the flywheel shaft: [hardware/magnet-ring](hardware/magnet-ring).
+For other shafts and magnets, the app page `/build` generates the ring in the browser and downloads an STL.
 
 ## Calibration (WP1000)
 
