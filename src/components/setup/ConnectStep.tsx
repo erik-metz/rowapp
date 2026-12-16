@@ -1,14 +1,14 @@
 "use client";
-/** Step 1: the rowing machine (or the simulation) and the optional heart-rate strap, as two device tiles. */
+/** Step 1: the rowing machine and the optional heart-rate strap, as two device tiles. The simulation is started
+ *  from the start bar at the bottom. */
 import { useEffect, useReducer, useSyncExternalStore } from "react";
 import { bleConnect } from "@/lib/ble/esp";
 import { conn, type ConnStatus } from "@/lib/ble/conn";
-import { currentHr, hrConn, hrConnect, hrSim } from "@/lib/ble/heartRate";
+import { currentHr, hrConn, hrConnect } from "@/lib/ble/heartRate";
 import type { Messages } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n/useI18n";
 import { hrZone, maxHrFrom } from "@/lib/training/heartRate";
 import { settings } from "@/lib/training/settings";
-import { sim } from "@/lib/session";
 import { IconHeart, IconRower } from "./icons";
 import { Step, WithInfo } from "./ui";
 
@@ -45,7 +45,6 @@ function RowerTile() {
       <Status s={status} id="conn-status" text={statusText(status, m, m.conn.device)} />
       <div className="st-device-actions">
         <button id="connect-btn" type="button" className="primary" onClick={() => bleConnect(m.conn.noBluetooth)}>{m.start.connect}</button>
-        <button id="sim-btn" type="button" title={m.setup.simulate} onClick={() => { sim.start(); hrSim.start(); }}>{m.start.simulate}</button>
       </div>
     </div>
   );
@@ -84,7 +83,7 @@ function HeartRateTile() {
         )}
       </div>
       <div className="st-device-actions">
-        <button id="hr-connect-btn" type="button" onClick={() => hrConnect(m.conn.noBluetooth)}>{m.start.connect}</button>
+        <button id="hr-connect-btn" type="button" className="primary" onClick={() => hrConnect(m.conn.noBluetooth)}>{m.start.connect}</button>
       </div>
     </div>
   );
