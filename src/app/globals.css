@@ -349,6 +349,35 @@ tr.picked td { background: #4fb3ff14; }
   .bd-gen { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
 
+/* measuring help: sketch of the drive, legend, machines with built-in magnets */
+.bd-sketch { margin: 18px 0 0; }
+.bd-sk { width: 100%; max-width: 600px; height: auto; display: block; }
+.bd-sk-shaft { fill: var(--muted); opacity: .55; }
+.bd-sk-part { fill: var(--panel2); stroke: var(--muted); stroke-width: 2; }
+.bd-sk-free { fill: var(--panel2); stroke: var(--muted); stroke-width: 2; stroke-dasharray: 5 4; }
+.bd-sk-ring { fill: var(--ok); }
+.bd-sk-strap { stroke: var(--muted); stroke-width: 6; stroke-linecap: round; fill: none; }
+.bd-sk-no path { stroke: var(--bad); stroke-width: 5; stroke-linecap: round; fill: none; }
+.bd-sk-mark circle { fill: var(--bg); stroke: var(--fg); stroke-width: 2; }
+.bd-sk-mark text { fill: var(--fg); font-size: 15px; font-weight: 700; }
+.bd-sk-mark[data-tone="ok"] circle { stroke: var(--ok); }
+.bd-sk-mark[data-tone="ok"] text { fill: var(--ok); }
+.bd-legend { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.bd-legend li { display: flex; gap: 10px; align-items: center; line-height: 1.4; }
+.bd-mark { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  border: 2px solid var(--fg); font-size: 13px; font-weight: 700; }
+.bd-legend li[data-tone="ok"] .bd-mark { border-color: var(--ok); color: var(--ok); }
+.bd-legend li[data-tone="ok"] { font-weight: 600; }
+.bd-legend li[data-tone="off"] .bd-mark { border-color: var(--bad); color: var(--bad); }
+.bd-h3 { font-size: 16px; margin: 24px 0 10px; }
+.bd-table { width: 100%; max-width: 520px; border-collapse: collapse; }
+.bd-table th, .bd-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.bd-table th { font-size: 13px; color: var(--muted); font-weight: 600; }
+.bd-table td:last-child, .bd-table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.bd-note { font-size: 13px; margin: 10px 0 0; }
+.bd-add { margin: 16px 0 0; text-align: center; font-size: 14px; line-height: 1.5; }
+.bd-add a { font-weight: 600; }
+
 /* ---------- Training view, new (Plan 5, the default view) ----------
    Font sizes come from lib/ui/viewStyle.ts as --fs-<role> (set by NewTrainingScreen), --vs is the scale.
    Colors: green = on target, orange = off target, blue = recovery, purple = coach/ghost, the rest neutral. */
