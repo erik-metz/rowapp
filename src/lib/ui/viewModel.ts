@@ -21,6 +21,10 @@ export function targetBands(kind: SegKind, watt: number, spm: number, power = tr
   return { power: pw, rate };
 }
 
+/** Focus view: warm-up, cool-down and technique drills show only the rowing figure (they are about the movement,
+ *  not about watts, stroke rate or the race). */
+export const focusView = (kind: SegKind, drill: boolean) => drill || kind === 'warm' || kind === 'cool';
+
 /** Value range of a gauge around its target. */
 export function gaugeRange(kind: 'power' | 'rate', target: number): Band {
   if (kind === 'rate') { const t = target || 20; return [Math.max(0, t - 10), t + 10]; }

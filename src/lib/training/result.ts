@@ -7,6 +7,7 @@ import type { GameState } from './game';
 import type { TestResult } from './fitnessTest';
 import { saveRun, saveSimRun, saveTest, tests, type HistoryRun } from './history';
 import { planLabel, segLabel } from './labels';
+import { TECH_SCORED } from './plan';
 import { hrSummary, hrZone, HR_ZONES } from './heartRate';
 import type { DrillDone } from '../technique/engine';
 import type { CheckKind, DrillId } from '../technique/catalog';
@@ -79,7 +80,9 @@ export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], abor
   const strokes = g.strokeLog;
   const avgP = strokes.length ? strokes.reduce((s, x) => s + x.p, 0) / strokes.length : 0;
   const avgSpm = strokes.length ? strokes.reduce((s, x) => s + x.spm, 0) / strokes.length : 0;
-  const qs = strokes.filter((x) => x.q != null).map((x) => x.q as number);
+  // technique average: only strokes rowed for real (no warm-up, cool-down or drills); all strokes if there are none
+  const withQ = strokes.filter((x) => x.q != null), main = withQ.filter((x) => !x.drill && TECH_SCORED(x.seg));
+  const qs = (main.length ? main : withQ).map((x) => x.q as number);
   const avgQ = qs.length ? qs.reduce((a, b) => a + b, 0) / qs.length : null;
   // technique drill strokes do not count against "on target" (Plan 10)
   const rated = strokes.filter((x) => !x.drill);

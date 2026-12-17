@@ -5,6 +5,9 @@ import { clamp, speedFromPower } from '../format';
 export type Intensity = 'easy' | 'mod' | 'hard';
 export type Mode = 'time' | 'dist' | 'test';
 export type SegKind = 'warm' | 'base' | 'sprint' | 'work' | 'rest' | 'cool' | 'step';
+/** Segments whose force curve earns technique points and counts in the workout's technique average. Warm-up and
+ *  cool-down are rowed easy (often with drills), so their curves say little about the technique. */
+export const TECH_SCORED = (kind: SegKind) => kind !== 'warm' && kind !== 'cool';
 /** Display name of a segment: the kind, or `build` for the short progressions in the easy plan (kind `sprint`). */
 export type SegName = SegKind | 'build';
 

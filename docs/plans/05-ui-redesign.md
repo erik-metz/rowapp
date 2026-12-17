@@ -79,6 +79,12 @@ simulation ("Simulate" on the start page) before it replaces the classic view.
     display is redrawn when a new curve arrives. Exceptions: the pacer animation, needles easing to the new value,
     and clocks (time, "Sprint in 0:48"), which tick once per second.
   - **Layout**: 16:9 landscape first; tablet portrait stacks race and force and puts the gauges in a 3-column grid.
+  - **Focus view** (`FocusStage`, `focusView` in `viewModel.ts`): during warm-up, cool-down and technique drills only
+    the rowing figure is shown. It zooms in from the small pacer over race, force and the bottom row and zooms back out
+    when the main part starts (CSS transition on `#game-new.focus`); segment bar and drill card stay. With a reduced
+    range of motion (arms only, arms and body) the moving body parts use the whole drive, so the arms pull on "drive";
+    a new range waits for the next catch and blends in, so the figure never jumps. These phases earn no technique
+    points and do not count in the workout's technique average.
   - Gauges use the same target ranges as `computeZone` (checked by a test); a drill without a power target shows a
     neutral watts gauge.
   - Technique cue: the legs/back/arms field with the fault turns orange and the fault's short text (≤ 4 words) appears
