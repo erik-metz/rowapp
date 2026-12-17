@@ -10,8 +10,10 @@ export const SENSOR_UUID = {
 };
 
 /** Hooks: the finished force curve of a stroke, and the growing curve during the drive. */
-export const sensorHooks: { onForces: (f: number[]) => void; onLiveForce: (f: number[]) => void } = {
-  onForces: () => {}, onLiveForce: () => {},
+export const sensorHooks: { onForces: (f: number[]) => void; onLiveForce: (f: number[]) => void; onImpulses: (deltas: number[]) => void; profile: () => RowerProfile } = {
+  onForces: () => {}, onLiveForce: () => {}, onImpulses: () => {},
+  /** machine profile with the user's calibration (set by session.ts) */
+  profile: () => WP1000,
 };
 
 export const sensor = {
@@ -19,7 +21,7 @@ export const sensor = {
   /** index of the next impulse expected (a jump = lost packets) */
   next: -1,
   /** start fresh for a new connection */
-  start(profile: RowerProfile = WP1000) {
+  start(profile: RowerProfile = sensorHooks.profile()) {
     this.next = -1;
     // distance and strokes continue across reconnects (the workout compares with its start values)
     const prev = this.engine;
@@ -33,6 +35,8 @@ export const sensor = {
     }, prev ? { distance: prev.totalDistance, strokes: prev.strokeCount } : undefined);
     dataIn({ strokes: this.engine.strokeCount % 65536, distance: this.engine.totalDistance });
   },
+  /** connected to a RowApp Sensor? (calibration is only possible then) */
+  get active() { return !!this.engine; },
   /** One notification: feed the impulses, then report the distance once. */
   packet(dv: DataView) {
     const e = this.engine;
@@ -41,6 +45,7 @@ export const sensor = {
     if (this.next >= 0 && index !== this.next) e.restart();
     this.next = index + deltas.length;
     deltas.forEach((d) => e.push(d));
+    sensorHooks.onImpulses(deltas);
     dataIn({ distance: e.totalDistance });
   },
 };

@@ -22,7 +22,9 @@ console's distance is not a physical reference, and everything else points to a 
 With I = 0.72 (×2.2), power and force are ×2.2 and distance ×1.3: MAP ≈ 190 W, 9 m per stroke, and the
 50 W of a maximal pull at 22 strokes/min read ≈ 110 W. All four checks then fit. The new value is in `firmware/wp1000_settings.py`; run it once
 and then **repeat the step test**, because the steady power and all targets scale with it. Measuring the inertia
-directly (drop test with a known weight on the strap) would pin it down further.
+directly (drop test with a known weight on the strap) would pin it down further. With the RowApp Sensor, the
+calibration round on the start page measures the water drag and shows what matching the board computer would do
+to the watts, but keeps the inertia unless asked.
 
 ## 2. "Moderate" asked for too much (target watts)
 

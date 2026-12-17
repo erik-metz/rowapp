@@ -8,6 +8,7 @@ import { maxHrFrom } from './training/heartRate';
 import { sim } from './ble/sim';
 import { forces, forcesIn, forcesLive } from './analysis/forces';
 import { sensorHooks } from './ble/rowappSensor';
+import { calibratedProfile } from './rower/calibration';
 import { metro } from './audio/metronome';
 import { voice } from './audio/voice';
 import { Game } from './training/game';
@@ -21,7 +22,7 @@ import { now } from './format';
 import { pastIssueRates } from './technique/select';
 import { drillRecords } from './training/result';
 
-export type View = 'setup' | 'game' | 'result';
+export type View = 'setup' | 'game' | 'result' | 'calibrate';
 
 /** View + result as a subscribable state for React. */
 let app: { view: View; result: RunResult | null; run: number } = { view: 'setup', result: null, run: 0 };
@@ -104,6 +105,7 @@ export function wire() {
   bleHooks.onForces = forcesIn;
   sensorHooks.onForces = forcesIn;
   sensorHooks.onLiveForce = forcesLive;
+  sensorHooks.profile = () => calibratedProfile(settings.calibration);
   bleHooks.onLost = () => game.banner(i18n.get().m.game.connectionLost);
   hrHooks.onLost = () => { if (game.s.active) game.banner(i18n.get().m.heartRate.lost); };
   // simulated heart rate follows the load relative to the steady power
