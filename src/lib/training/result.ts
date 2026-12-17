@@ -76,7 +76,7 @@ export interface RunResult {
 
 /** `meta` is stored with the run (client id and start time for the account sync). */
 export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], aborted: boolean, currentRef: number, m: Messages, fmt: Fmt,
-  meta: Pick<HistoryRun, 'id' | 'startedAt'> = {}, sim = false, maxHr: number | null = null): RunResult {
+  meta: Pick<HistoryRun, 'id' | 'startedAt'> = {}, sim = false, maxHr: number | null = null, restHr: number | null = null): RunResult {
   const strokes = g.strokeLog;
   const avgP = strokes.length ? strokes.reduce((s, x) => s + x.p, 0) / strokes.length : 0;
   const avgSpm = strokes.length ? strokes.reduce((s, x) => s + x.spm, 0) / strokes.length : 0;
@@ -160,7 +160,7 @@ export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], abor
     let zones: number[] | null = null;
     if (maxHr) {
       const z = HR_ZONES.map(() => 0); let n = 0;
-      strokes.forEach((x) => { if (typeof x.hr === 'number' && x.hr > 0) { n++; const k = hrZone(x.hr, maxHr); if (k) z[k - 1]++; } });
+      strokes.forEach((x) => { if (typeof x.hr === 'number' && x.hr > 0) { n++; const k = hrZone(x.hr, maxHr, restHr); if (k) z[k - 1]++; } });
       zones = n ? z.map((v) => v / n) : null;
     }
     hrOut = { avg: hr.avg, max: hr.max, zones };

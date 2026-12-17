@@ -1,4 +1,4 @@
-/** Training plan: segments, target watts, coach distance. Behaviour unchanged from prototype/app.js;
+/** Training plan: segments, target watts, coach distance. As in prototype/app.js except the moderate base (`MOD_BASE`);
  *  segments carry a language-neutral name (`name`, `part`/`parts`, `n`), the text comes from `segLabel`. */
 import { clamp, speedFromPower } from '../format';
 
@@ -53,11 +53,17 @@ interface IntensityDef {
   blockLen: number;
 }
 
+/** Moderate base as a share of the steady power (prototype: 0.95). */
+export const MOD_BASE = 0.85;
+
 export const INTENSITY: Record<Intensity, IntensityDef> = {
   easy: { warm: [[0.5, 18], [0.6, 19], [0.65, 19]], cool: [[0.6, 19], [0.45, 18]],
     block: [['base', 'base', 280, 0.75, 20], ['sprint', 'build', 20, 1.0, 24]], fill: ['base', 'base', 0.75, 20], blockLen: 300 },
+  // moderate base: 85 % of the steady power (≈ 61 % of the step test's MAP, rowing's UT2/UT1 border). The prototype's
+  // 95 % (≈ 68 % MAP, upper UT1) made "moderate" a tempo workout: 3½-minute blocks at 22 strokes/min that a beginner
+  // could not hold on a water rower, where low stroke rates need a lot of force per stroke.
   mod: { warm: [[0.55, 18], [0.65, 20], [0.75, 21]], cool: [[0.6, 20], [0.45, 18]],
-    block: [['base', 'base', 210, 0.95, 22], ['sprint', 'sprint', 30, 1.35, 27]], fill: ['base', 'base', 0.95, 22], blockLen: 240 },
+    block: [['base', 'base', 210, MOD_BASE, 22], ['sprint', 'sprint', 30, 1.35, 27]], fill: ['base', 'base', MOD_BASE, 22], blockLen: 240 },
   hard: { warm: [[0.6, 18], [0.7, 20], [0.85, 22]], cool: [[0.65, 20], [0.45, 18]],
     block: [['work', 'work', 180, 1.15, 25], ['rest', 'rest', 60, 0.65, 20], ['sprint', 'sprint', 30, 1.7, 30], ['rest', 'rest', 90, 0.65, 20]],
     fill: ['base', 'base', 0.9, 23], blockLen: 360 },

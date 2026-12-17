@@ -67,7 +67,7 @@ function HeartRateTile() {
   }, [status.ok]);
   const bpm = status.ok ? currentHr() : null;
   const max = maxHrFrom(settings);
-  const zone = bpm != null && max ? hrZone(bpm, max.value) : 0;
+  const zone = bpm != null && max ? hrZone(bpm, max.value, max.rest) : 0;
 
   return (
     <div className={"st-device card" + (status.ok ? " ok" : "")} id="hr-card">

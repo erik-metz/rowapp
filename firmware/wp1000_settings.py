@@ -1,13 +1,19 @@
 """Writes the WP1000 calibration to the ESP Rowing Monitor over Bluetooth (stored permanently in EEPROM).
 
-Usage: python wp1000_settings.py [drum_radius_cm]   (default 4.9; requires: pip install bleak)
+Usage: python wp1000_settings.py [drum_radius_cm] [inertia]   (defaults 4.9 and 0.72; requires: pip install bleak)
+
+Power, handle force and distance all scale with the inertia (power and force ~ I, distance ~ I^(1/3)).
+After changing it, do a new step test in the app: the steady power and all targets scale with it.
+See docs/training-load.md for why 0.72 replaced 0.328.
 """
 import asyncio, struct, sys
 from bleak import BleakClient, BleakScanner
 
 CP = "51ba0a00-8853-477c-bf43-6a09c36aac9f"
 
-INERTIA = 0.328          # kg*m^2 (chosen so that 100 strokes = 700 m, like the Christopeit computer)
+# kg*m^2. Was 0.328, chosen so that 100 strokes = 700 m like the Christopeit computer; that read about 2-3x too
+# little power and force (docs/training-load.md). 0.72 is in the range of comparable water rowers (0.72-0.94).
+INERTIA = float(sys.argv[2]) if len(sys.argv) > 2 else 0.72
 MAGIC = 2.8
 IMPULSES = 6
 SPROCKET_CM = float(sys.argv[1]) if len(sys.argv) > 1 else 4.9   # belt drum radius in cm
