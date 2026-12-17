@@ -1,7 +1,7 @@
 "use client";
 /** Simplified force display (Plan 5): green target area, the last stroke as a line, legs | back | arms as three
  *  colored fields (orange = the fault, green = clean), the technique score and at most one short cue.
- *  Redrawn only when a new stroke curve arrives. */
+ *  Redrawn when a new stroke curve arrives, and after every impulse of the drive with the RowApp Sensor (live). */
 import { useEffect, useRef } from "react";
 import { TARGET_MEAN } from "@/lib/analysis/curve";
 import { forces } from "@/lib/session";
@@ -20,15 +20,18 @@ export default function ForceLive({ register }: { register: Register }) {
 
   useEffect(() => register((f) => {
     const view = canvas.current;
-    const curve = forces.list[forces.list.length - 1] ?? null;
+    const done = forces.list[forces.list.length - 1] ?? null, live = forces.live;
+    const curve = live && live.length >= 2 ? live : done;
     const tp = f.tg.power ? Math.round(targetPeakFor(f.tg.watt, f.tg.spm, f.s.strokeLen, TARGET_MEAN)) : null;
     const key = `${tp}|${f.scale}`;
     if (!view.dirty && curve === last.current.curve && key === last.current.key) return;
     last.current = { curve, key };
     view.dirty = false;
-    const a = curve ? forces.analyses[forces.analyses.length - 1] : null;
+    const a = done ? forces.analyses[forces.analyses.length - 1] : null;
     const r = f.m.chart.regions;
-    drawForceLive(view, { curve, targetPeak: tp, fields: forceFields(a), labels: { legs: r.legs, back: r.back, arms: r.arms } }, f.scale);
+    const growing = curve !== done;
+    drawForceLive(view, { curve, targetPeak: tp, fields: forceFields(growing ? null : a), labels: { legs: r.legs, back: r.back, arms: r.arms },
+      expected: growing ? done?.length ?? 24 : undefined }, f.scale);
     setText(score.current, a ? String(a.score) : "–");
     setText(cue.current, a && a.issues.length ? f.m.coach.issues[a.issues[0]].short : "");
   }), [register, canvas]);

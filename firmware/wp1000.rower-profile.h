@@ -22,8 +22,8 @@
 // Drag factor filter settings
 #define GOODNESS_OF_FIT_THRESHOLD 0.9
 #define MAX_DRAG_FACTOR_RECOVERY_PERIOD 6'000
-#define LOWER_DRAG_FACTOR_THRESHOLD 2000
-#define UPPER_DRAG_FACTOR_THRESHOLD 12000
+#define LOWER_DRAG_FACTOR_THRESHOLD 4000 // with inertia 0.72 the WP1000 measures about 13000
+#define UPPER_DRAG_FACTOR_THRESHOLD 30000
 #define DRAG_COEFFICIENTS_ARRAY_LENGTH 1
 
 // Stroke phase detection filter settings

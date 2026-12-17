@@ -659,7 +659,7 @@ const de: Messages = {
     sensor: 'Sensor und Firmware',
     sensorSteps: (n: number) => [
       'Den Hall-Sensor seitlich zum Ring ausrichten, wenige Millimeter entfernt, auf Höhe der Magnetmitte.',
-      'Mit dem ESP32 verkabeln und ESP Rowing Monitor aufspielen. Die Profile für das Christopeit WP1000 liegen im Ordner firmware dieses Projekts.',
+      'Mit dem ESP32 verkabeln (Sensor an GPIO 4) und die Firmware RowApp Sensor aus dem Ordner firmware/rowapp-sensor dieses Projekts aufspielen: Sie zählt nur Impulse, die App zeichnet die Kraftkurve live. ESP Rowing Monitor geht auch; die Profile für das Christopeit WP1000 liegen im Ordner firmware.',
       `Impulse pro Umdrehung auf ${n} stellen.`,
     ],
     firmwareFiles: 'Firmware-Dateien',

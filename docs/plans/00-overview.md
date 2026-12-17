@@ -9,7 +9,7 @@
 | 3 | [Live heart rate, smartwatch, Apple Health](03-heart-rate-watch-health.md) | stage 1: none; stage 2: 1, 4 | small → large | stage 1 done (chest strap); stage 2 open |
 | 4 | [Database and workout history](04-database-workout-history.md) | 1, 2 | medium | **done** except TCX |
 | 5 | [Redesign the training view](05-ui-redesign.md) | (1 recommended) | large | **done** (new view is the default); TV screen later |
-| 6 | [Live force curve](06-live-force-curve.md) | firmware patch | medium | open |
+| 6 | [Live force curve](06-live-force-curve.md) | own firmware (RowApp Sensor) | medium | done |
 | 7 | [Warm-up/cool-down as technique build-up](07-warmup-cooldown-drills.md) | (5 for the figure) | small–medium | done (on the Plan 10 engine) |
 | 8 | [Tune the technique coach on real strokes](08-coach-technique-calibration.md) | 2–3 workouts with stroke data | medium | quick fixes done in the prototype; tuning open |
 | 9 | [Coach boat as an opponent](09-coach-boat-opponent.md) | – | small–medium | done |

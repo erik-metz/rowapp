@@ -659,7 +659,7 @@ const ja: Messages = {
     sensor: 'センサーとファームウェア',
     sensorSteps: (n: number) => [
       'ホールセンサーをリングの外周に向け、数ミリ離して、磁石中心の高さに取り付けます。',
-      'ESP32 に配線し、ESP Rowing Monitor を書き込みます。Christopeit WP1000 用のプロファイルはこのプロジェクトの firmware フォルダーにあります。',
+      'ESP32 に配線し（センサーは GPIO 4）、このプロジェクトの firmware/rowapp-sensor フォルダーにある RowApp Sensor ファームウェアを書き込みます。パルスを数えるだけで、アプリが力のカーブをリアルタイムで描きます。ESP Rowing Monitor も使えます。Christopeit WP1000 用のプロファイルは firmware フォルダーにあります。',
       `1 回転あたりのパルス数を ${n} に設定します。`,
     ],
     firmwareFiles: 'ファームウェアファイル',

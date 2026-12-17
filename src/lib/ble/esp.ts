@@ -1,7 +1,8 @@
-/** Web Bluetooth to the ESP Rowing Monitor (Cycling Power 0x1818, FTMS rower, extended services).
- *  Behaviour unchanged from prototype/app.js. */
+/** Web Bluetooth to the rowing machine: the RowApp Sensor (own firmware, impulses only, see ble/rowappSensor.ts)
+ *  or the ESP Rowing Monitor (Cycling Power 0x1818, FTMS rower, extended services; as in prototype/app.js). */
 import { conn } from './conn';
 import { dataIn, dev } from './device';
+import { sensor, SENSOR_UUID } from './rowappSensor';
 
 export const UUID = {
   cps: 0x1818, cpm: 0x2a63, ftms: 0x1826, rower: 0x2ad1, csc: 0x1816,
@@ -64,8 +65,8 @@ export async function bleConnect(noBluetooth: string) {
   conn.set('searching');
   try {
     ble.device = await nav.bluetooth.requestDevice({
-      filters: [{ namePrefix: 'ESP Rowing' }],
-      optionalServices: [UUID.cps, UUID.ftms, UUID.csc, UUID.ext],
+      filters: [{ namePrefix: 'ESP Rowing' }, { namePrefix: 'RowApp' }],
+      optionalServices: [UUID.cps, UUID.ftms, UUID.csc, UUID.ext, SENSOR_UUID.service],
     });
   } catch { conn.set('idle'); return; }
   ble.wanted = true;
@@ -82,6 +83,17 @@ async function bleSetup() {
     ble.forceCurve = false;
     const server = await ble.device!.gatt.connect();
     let base = false;
+    // RowApp Sensor: impulses only, the physics runs in the browser
+    try {
+      const ch = await (await server.getPrimaryService(SENSOR_UUID.service)).getCharacteristic(SENSOR_UUID.impulses);
+      sensor.start();
+      listen(ch, (dv) => sensor.packet(dv));
+      await ch.startNotifications();
+      ble.forceCurve = true;
+      dev.source = 'ble'; dev.connected = true;
+      conn.set('connected', true, ble.device!.name || undefined);
+      return;
+    } catch { /* not a RowApp Sensor: ESP Rowing Monitor */ }
     try {
       const ch = await (await server.getPrimaryService(UUID.cps)).getCharacteristic(UUID.cpm);
       listen(ch, parseCps);

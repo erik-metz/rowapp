@@ -1,4 +1,4 @@
-/** Incoming force curves (from the device or the simulation). Behaviour unchanged from prototype/app.js. */
+/** Incoming force curves (from the device or the simulation), and the live curve of the drive going on. */
 import { now } from '../format';
 import { analyzeCurve, type CurveAnalysis } from './curve';
 
@@ -6,13 +6,21 @@ export const forces = {
   list: [] as number[][],
   analyses: [] as (CurveAnalysis | null)[],
   lastAt: 0,
+  /** force curve of the drive that is going on (RowApp Sensor), null between drives */
+  live: null as number[] | null,
   /** Hooks: new analysis (for the workout), new curve (redraw). */
   onCurve: (_a: CurveAnalysis) => {},
   onChange: () => {},
-  reset() { this.list = []; this.analyses = []; },
+  reset() { this.list = []; this.analyses = []; this.live = null; },
 };
 
+/** The growing curve during the drive (drawn live; analysed only when the stroke is complete). */
+export function forcesLive(arr: number[]) {
+  forces.live = arr;
+}
+
 export function forcesIn(arr: number[]) {
+  forces.live = null;
   const clean = arr.filter((v) => Number.isFinite(v));
   if (clean.length < 3) return;
   const prev = forces.list[forces.list.length - 1];
