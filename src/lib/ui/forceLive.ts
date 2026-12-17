@@ -1,6 +1,7 @@
-/** Simplified force display of the new training view (Plan 5): green target area, the last stroke as one line and
+/** Simplified force display of the new training view (Plan 5): green target area (the ideal stroke as the sensor
+ *  sees it, `targetAt`), the last stroke as one line and
  *  three fields legs | back | arms below it. Changes once per stroke. Only draws. */
-import { idealAt, smooth } from '../analysis/curve';
+import { smooth, targetAt } from '../analysis/curve';
 import type { CanvasView } from './canvas';
 import { REGIONS as SPANS } from './forceChart';
 import { COLORS, px, toneColor, type Tone } from './viewStyle';
@@ -26,12 +27,13 @@ export function drawForceLive(o: CanvasView, f: ForceLiveInput, scale = 1) {
   const peak = s ? Math.max(...s) : 0;
   const tp = f.targetPeak && f.targetPeak > 0 ? f.targetPeak : peak || 1;
   const maxF = Math.max(tp, peak, 1) * 1.2;
+  const n = f.curve?.length || undefined;
   const Y = (v: number) => top + ph - (v / maxF) * ph;
   // target area: ±15 % around the target curve
   ctx.fillStyle = COLORS.ok; ctx.globalAlpha = 0.22;
   ctx.beginPath();
-  for (let i = 0; i <= 60; i++) { const x = i / 60; ctx.lineTo(X(x), Y(tp * idealAt(x) * 1.15)); }
-  for (let i = 60; i >= 0; i--) { const x = i / 60; ctx.lineTo(X(x), Y(tp * idealAt(x) * 0.85)); }
+  for (let i = 0; i <= 60; i++) { const x = i / 60; ctx.lineTo(X(x), Y(tp * targetAt(x, n) * 1.15)); }
+  for (let i = 60; i >= 0; i--) { const x = i / 60; ctx.lineTo(X(x), Y(tp * targetAt(x, n) * 0.85)); }
   ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
   // base line
   ctx.fillStyle = COLORS.dim; ctx.fillRect(X(0), top + ph, X(1) - X(0), 2);
