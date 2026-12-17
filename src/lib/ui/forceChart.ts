@@ -1,7 +1,7 @@
 /** Force curve (2D canvas): last stroke, target curve, previous strokes, regions legs · back · arms.
  *  Only draws. Unchanged from prototype/app.js apart from the language. */
 import { clamp } from '../format';
-import { analyzeCurve, idealAt, smooth } from '../analysis/curve';
+import { analyzeCurve, smooth, targetAt } from '../analysis/curve';
 import { ISSUE_REGION } from '../coach/phrases';
 import type { Messages } from '../i18n/locales/en';
 import type { CanvasView } from './canvas';
@@ -72,10 +72,10 @@ export function drawCurveInto(o: ForceView, curves: number[][], opts: ForceOpts,
   if (opts.ideal) {
     ctx.setLineDash([7, 6]); ctx.strokeStyle = '#7fd4ff'; ctx.lineWidth = 2.5; ctx.beginPath();
     const ip = tp || peak;
-    for (let i = 0; i <= 60; i++) { const x = i / 60, y = Y(ip * idealAt(x)); if (i) ctx.lineTo(X(x), y); else ctx.moveTo(X(x), y); }
+    for (let i = 0; i <= 60; i++) { const x = i / 60, y = Y(ip * targetAt(x, cur.length)); if (i) ctx.lineTo(X(x), y); else ctx.moveTo(X(x), y); }
     ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = '#7fd4ff'; ctx.textAlign = 'left'; ctx.font = '600 12px system-ui';
-    ctx.fillText(t.target, X(0.4) + 6, Y(ip) - 6);
+    ctx.fillText(t.target, X(0.6) + 6, Y(ip) - 6);
   }
   // mark the peak
   if (an) {
@@ -90,7 +90,7 @@ export function drawCurveInto(o: ForceView, curves: number[][], opts: ForceOpts,
     const s = smooth(cur), i = Math.round(hx * (s.length - 1)), x = X(i / (s.length - 1));
     ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke();
     const r = REGIONS.find((q) => hx >= q.a && hx <= q.b) || REGIONS[0];
-    const txt = `${Math.round(s[i])} N · ${t.regions[r.key]}` + (opts.ideal ? t.hoverTarget(Math.round((tp || peak) * idealAt(i / (s.length - 1)))) : '');
+    const txt = `${Math.round(s[i])} N · ${t.regions[r.key]}` + (opts.ideal ? t.hoverTarget(Math.round((tp || peak) * targetAt(i / (s.length - 1), cur.length))) : '');
     ctx.font = '600 13px system-ui'; const tw = ctx.measureText(txt).width + 16;
     const bx = clamp(x - tw / 2, L, w - R - tw);
     ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(bx, T + 4, tw, 24);

@@ -8,6 +8,14 @@
 - The raw impulse intervals (Delta Times) are batched and sent **only once per second**
   (`bleUpdateInterval = 1'000` in `bluetooth.controller.cpp`). A stroke takes ~0.8 s – so live display is impossible.
 
+- What the curve shows (done, independent of this plan): the firmware computes the handle force per impulse from the
+  flywheel with a regression over 6 impulses (about a quarter of the drive), and the drive ends for it when the
+  handle force drops below the water resistance. A perfect stroke therefore arrives with a slow rise, a peak after
+  the middle and a high end. The analysis (`analysis/curve.ts`, `targetCurve`) compares each stroke with the ideal
+  stroke seen through the sensor; compared with the textbook curve, good strokes scored only 45–67 (workout of
+  2026-12-17: median 47, best 67; with the sensor target: median 78, best 93). The live curve of step 2 must use
+  the same regression, so the target stays valid.
+
 ## Solution
 
 1. **Our own firmware variant** (we build it ourselves anyway, profile `wp1000`):
