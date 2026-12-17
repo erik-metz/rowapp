@@ -34,3 +34,14 @@ describe("profile → settings", () => {
     expect(applyProfileToSettings({ name: "A" }, s)).toBe(false);
   });
 });
+
+describe("profile → settings: resting heart rate", () => {
+  it("copies and clears the resting heart rate", () => {
+    const s: Settings = structuredClone(DEFAULT_SETTINGS);
+    expect(applyProfileToSettings({ restingHr: 55 }, s)).toBe(true);
+    expect(s.hrRest).toBe(55);
+    expect(applyProfileToSettings({ restingHr: 55 }, s)).toBe(false);
+    expect(applyProfileToSettings({ restingHr: null }, s)).toBe(true);
+    expect(s.hrRest).toBeUndefined();
+  });
+});

@@ -60,7 +60,7 @@ export const game = new Game({
     metro.stop(); awake.off();
     const { m, fmt } = i18n.get();
     const meta = liveMeta();
-    const result = summarize(game.s, forces.analyses, aborted, settings.ref, m, fmt, simRun ? {} : meta, simRun, maxHrFrom(settings)?.value ?? null);
+    const result = summarize(game.s, forces.analyses, aborted, settings.ref, m, fmt, simRun ? {} : meta, simRun, maxHrFrom(settings)?.value ?? null, maxHrFrom(settings)?.rest ?? null);
     if (!simRun) {
       const saved = history()[0];
       workoutFinished(saved && meta.id && saved.id === meta.id ? saved : null, result.test ? tests()[0] ?? null : null);

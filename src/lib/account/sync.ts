@@ -8,7 +8,8 @@
 import { store } from '../store';
 import { i18n } from '../i18n';
 import { bestRun, history, localRunId, saveRun, setHistory, setTests, tests, type HistoryRun, type StoredTest } from '../training/history';
-import { migrateSettings, settings, settingsHooks, type Settings } from '../training/settings';
+import { migrateSettings, saveSettings, settings, settingsHooks, type Settings } from '../training/settings';
+import { applyProfileToSettings } from './profileSettings';
 import { IMPORT_BATCH } from './schemas';
 import { validRunPayload } from './historyStats';
 import { testClientId } from './workoutRow';
@@ -203,6 +204,8 @@ export async function onSession(user: AccountUser | null) {
   account.set({ profile });
   if (profile?.settings) applyRemoteSettings(profile.settings);
   else if (profile) await saveProfile({ settings: { ...settings } });
+  // the resting heart rate came later than the synced settings: copy it from the profile (heart-rate zones)
+  if (profile && applyProfileToSettings({ restingHr: profile.restingHr ?? null }, settings)) saveSettings();
   account.set({ ready: true });
   await importLocalOnce(user.id);
   await flushPending();

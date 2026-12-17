@@ -11,7 +11,7 @@
 
 // Machine settings
 #define IMPULSES_PER_REVOLUTION 6
-#define FLYWHEEL_INERTIA 0.328
+#define FLYWHEEL_INERTIA 0.72 // was 0.328 (matched the console distance, read 2-3x too little power), see docs/training-load.md
 #define SPROCKET_RADIUS 1.50
 #define CONCEPT_2_MAGIC_NUMBER 2.8
 

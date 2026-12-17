@@ -15,7 +15,7 @@
    Check: Bluetooth load with two connections, no impact on stroke detection.
 2. **Compute the force in the browser** – the same physics as the firmware:
    angular velocity ω from the impulse intervals, acceleration α, torque
-   `M = I·α + k·ω²` (I = 0.328, k = drag factor from Extended Metrics), force `F = M / r` (r = 4.9 cm).
+   `M = I·α + k·ω²` (I = inertia from the calibration, k = drag factor from Extended Metrics), force `F = M / r` (r = 4.9 cm).
    Smooth like the firmware (same regression over 6 impulses).
 3. The curve **grows during the stroke** from left to right over the fixed target area;
    after the stroke ends it is replaced by the official firmware curve (compare both as a check).

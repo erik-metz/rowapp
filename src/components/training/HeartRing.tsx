@@ -26,17 +26,17 @@ export default function HeartRing({ register, onShow }: { register: Register; on
     if (!on) return;
     const s = st.current;
     s.latch.update(f.stroke, f.t, () => currentHr());
-    const bpm = s.latch.value, max = maxHrFrom(settings)?.value ?? null;
-    const z = bpm != null && max ? hrZone(bpm, max) : 0;
+    const mh = maxHrFrom(settings), bpm = s.latch.value, max = mh?.value ?? null, rest = mh?.rest ?? null;
+    const z = bpm != null && max ? hrZone(bpm, max, rest) : 0;
     setText(bpmEl.current, bpm == null ? "–" : String(bpm));
     setText(zoneEl.current, z ? `${f.m.heartRate.zone(z)} · ${f.m.heartRate.zones[z - 1]}` : f.m.heartRate.bpm);
     // the zone name in its colour (as the ring section)
     const el = zoneEl.current;
     if (el && el.dataset.zone !== String(z)) { el.dataset.zone = String(z); el.style.color = z ? HR_ZONE_COLORS[z - 1] : ""; }
-    const key = `${bpm}|${max}`;
+    const key = `${bpm}|${max}|${rest}`;
     if (!view.dirty && key === s.drawn) return;
     s.drawn = key; view.dirty = false;
-    drawHeartRing(view, bpm, max);
+    drawHeartRing(view, bpm, max, rest);
   }), [register, canvas, onShow]);
 
   return (

@@ -177,3 +177,19 @@ describe("Result – heart-rate cards", () => {
     expect(labels([null, null]).map(([l]) => l)).not.toContain("Avg heart rate");
   });
 });
+
+describe("Heart-rate zones from the reserve (Karvonen)", () => {
+  it("uses the resting heart rate when it is known", () => {
+    // maximum 183, resting 55: zone 1 = 119–132 instead of 92–110
+    expect(hrZoneRange(1, 183, 55)).toEqual([119, 132]);
+    expect(hrZone(105, 183)).toBe(1);
+    expect(hrZone(105, 183, 55)).toBe(0);
+    expect(hrZone(140, 183, 55)).toBe(2);
+    expect(hrZone(200, 183, 55)).toBe(5);
+  });
+  it("takes the resting heart rate from the settings, only when plausible", () => {
+    expect(maxHrFrom({ birthYear: 1990, hrRest: 55 }, 2026)).toEqual({ value: 183, source: "estimated", rest: 55 });
+    expect(maxHrFrom({ hrMax: 150, hrRest: 140 }, 2026)).toEqual({ value: 150, source: "set" });
+    expect(maxHrFrom({ hrRest: 55 }, 2026)).toBeNull();
+  });
+});

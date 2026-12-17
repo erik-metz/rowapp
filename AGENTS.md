@@ -26,7 +26,7 @@ The repo is public and the app is non-commercial.
 - Next.js (App Router, TypeScript) on Vercel, functions in `fra1`; Neon Postgres (`eu-central-1`) via Prisma; Neon Auth (Google/Apple).
 - All training logic runs in the browser (Web Bluetooth to the ESP32, < 50 ms latency). The server only does
   sign-in, storage and voice prompts (`/api/tts`: Azure Speech, cached in Postgres).
-- Plans and decisions: [docs/plans/00-overview.md](docs/plans/00-overview.md). Accounts, sync and history API: [docs/accounts.md](docs/accounts.md).
+- Plans and decisions: [docs/plans/00-overview.md](docs/plans/00-overview.md). Accounts, sync and history API: [docs/accounts.md](docs/accounts.md). Power calibration, target watts, heart-rate zones: [docs/training-load.md](docs/training-load.md).
 
 ### Folders
 

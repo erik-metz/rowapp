@@ -36,6 +36,8 @@ export interface Settings {
   opponent?: Aggressiveness;
   /** maximum heart rate set by hand (bpm); wins over the estimate from `birthYear` */
   hrMax?: number;
+  /** resting heart rate from the profile (bpm): heart-rate zones from the reserve (Karvonen) */
+  hrRest?: number;
   /** for the maximum heart-rate estimate 208 − 0.7 × age */
   birthYear?: number;
   /** reading distance of the new workout display; unset = normal */

@@ -1,10 +1,10 @@
 /** Heart-rate ring of the new training view (Plan 5): five sections, one per heart-rate zone (50 % → 100 % of the
- *  maximum), each in its zone colour – faint as the track, bright up to the current heart rate. Only draws. */
-import { HR_ZONES } from '../training/heartRate';
+ *  maximum, or of the reserve with a resting heart rate), each in its zone colour – faint as the track, bright up to the current heart rate. Only draws. */
+import { hrFraction, HR_ZONES } from '../training/heartRate';
 import type { CanvasView } from './canvas';
 import { COLORS, HR_ZONE_COLORS } from './viewStyle';
 
-export function drawHeartRing(o: CanvasView, bpm: number | null, max: number | null) {
+export function drawHeartRing(o: CanvasView, bpm: number | null, max: number | null, rest?: number | null) {
   const { ctx, w, h } = o;
   if (!ctx || !w) return;
   ctx.clearRect(0, 0, w, h);
@@ -21,7 +21,7 @@ export function drawHeartRing(o: CanvasView, bpm: number | null, max: number | n
   // ring from 50 % (zone 1 starts) to 100 % of the maximum
   const lo = HR_ZONES[0][1];
   const ang = (f: number) => a0 + ((f - lo) / (1 - lo)) * Math.PI * 2;
-  const now = bpm ? Math.min(1, Math.max(lo, bpm / max)) : lo;
+  const now = bpm ? Math.min(1, Math.max(lo, hrFraction(bpm, max, rest))) : lo;
   const gap = 0.025; // small gap between the zones
   HR_ZONES.forEach(([, from, to], i) => {
     ctx.strokeStyle = HR_ZONE_COLORS[i];

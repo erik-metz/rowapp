@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { buildPlan, coachDistAt, coachTimeAtDist, makePlan, makeTestPlan, segAt, TEST_MAX_SPM, testSteps, type Intensity, type Plan } from "@/lib/training/plan";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildPlan, coachDistAt, coachTimeAtDist, makePlan, makeTestPlan, MOD_BASE, segAt, TEST_MAX_SPM, testSteps, type Intensity, type Plan } from "@/lib/training/plan";
 import { planLabel, runLabel, segLabel } from "@/lib/training/labels";
 import { makeFmt } from "@/lib/format";
 import de from "@/lib/i18n/locales/de";
@@ -16,6 +16,10 @@ const germanLabels = (plan: Plan) => ({
 });
 
 describe("Plan generation – identical to the prototype (German labels)", () => {
+  // deliberate change: the moderate base is 85 % of the steady power instead of 95 % (MOD_BASE)
+  const modBlock = proto.INTENSITY.mod.block[0], modFill = proto.INTENSITY.mod.fill;
+  beforeAll(() => { modBlock[3] = MOD_BASE; modFill[2] = MOD_BASE; });
+  afterAll(() => { modBlock[3] = 0.95; modFill[2] = 0.95; });
   for (const ref of [20, 35, 60, 120]) {
     for (const int of INTS) {
       for (const min of [3, 10, 15, 20, 30, 45, 60, 90, 240]) {
