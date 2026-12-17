@@ -808,6 +808,7 @@ const fr: Messages = {
     distance: (a: number, b: number) => `Distance : RowApp ${a} m, compteur ${b} m.`,
     match: (i: string, p: number) => `S’aligner sur le compteur mettrait l’inertie à ${i} kg·m², et tous les watts seraient à ${p} % de ceux d’aujourd’hui.`,
     matchNote: 'Le compteur n’est pas une référence physique : s’aligner sur lui a donné 0,328 kg·m², et l’app affichait alors 2 à 3 fois trop peu de puissance. Recommandé : garder l’inertie et n’enregistrer que la résistance de l’eau.',
+    resetInertia: (i: string) => `Revenir à l’inertie par défaut (${i} kg·m²)`,
     saveDrag: 'Enregistrer la résistance de l’eau',
     saveMatch: 'S’aligner sur le compteur',
   },

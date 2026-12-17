@@ -18,6 +18,11 @@ export interface Calibration {
 
 /** Strokes rowed in the calibration round. */
 export const CAL_STROKES = 30;
+/** Spin-down: intervals up to this (µs, ω ≈ 7 rad/s) are water drag; a full stop on the WP1000 gave r² 0.84 with
+ *  everything up to 1 s, and 0.99 up to 0.25 s. */
+export const SPIN_MAX_US = 250_000;
+/** Spin-down: impulses skipped at its start (the regression window of the drive end). */
+export const SPIN_SKIP = 6;
 /** Accepted range of k / I (WP1000 recording: 0.016–0.018). */
 export const DRAG_RATIO_RANGE: [number, number] = [0.006, 0.06];
 
@@ -25,12 +30,14 @@ export const DRAG_RATIO_RANGE: [number, number] = [0.006, 0.06];
  *  Uses the coasting part at the end: growing intervals, until the flywheel gets too slow to measure.
  *  null when there are too few impulses or the points do not lie on a line. */
 export function spinDownRatio(deltasUs: number[], impulsesPerRev = WP1000.impulsesPerRev): { ratio: number; r2: number; n: number } | null {
-  // the coasting part: until the flywheel is nearly stopped (friction, not water drag), and back from there as long
-  // as the intervals keep growing (an extra stroke before letting go is left out); 3 % noise allowed
-  let end = deltasUs.findIndex((d) => d > 1e6);
+  // the coasting part: while the water still brakes (intervals under SPIN_MAX_US; slower, the bearing friction
+  // takes over and 1/ω bends upwards), and back from there as long as the intervals keep growing (an extra stroke
+  // before letting go is left out; 3 % noise allowed). The first impulses are still the end of the drive.
+  let end = deltasUs.findIndex((d) => d > SPIN_MAX_US);
   if (end < 0) end = deltasUs.length;
   let i = end - 1;
   while (i > 0 && deltasUs[i - 1] <= deltasUs[i] * 1.03) i--;
+  i = Math.min(end, i + SPIN_SKIP);
   const pts: { t: number; inv: number }[] = [];
   const step = (2 * Math.PI) / impulsesPerRev;
   let t = 0;

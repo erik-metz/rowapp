@@ -816,6 +816,7 @@ const en = {
     distance: (a: number, b: number) => `Distance: RowApp ${a} m, board computer ${b} m.`,
     match: (i: string, p: number) => `Matching the board computer would set the inertia to ${i} kg·m², and all watts would be ${p} % of today's.`,
     matchNote: 'The board computer is not a physical reference: matching it earlier gave 0.328 kg·m², which showed 2–3× too little power. Recommended: keep the inertia and save only the water drag.',
+    resetInertia: (i: string) => `Back to the default inertia (${i} kg·m²)`,
     saveDrag: 'Save water drag',
     saveMatch: 'Match the board computer',
   },

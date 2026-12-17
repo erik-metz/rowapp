@@ -808,6 +808,7 @@ const es: Messages = {
     distance: (a: number, b: number) => `Distancia: RowApp ${a} m, ordenador de a bordo ${b} m.`,
     match: (i: string, p: number) => `Igualar el ordenador de a bordo pondría la inercia en ${i} kg·m², y todos los vatios serían el ${p} % de los de hoy.`,
     matchNote: 'El ordenador de a bordo no es una referencia física: igualarlo antes dio 0,328 kg·m², con lo que la app mostraba 2–3 veces menos potencia. Recomendado: mantener la inercia y guardar solo la resistencia del agua.',
+    resetInertia: (i: string) => `Volver a la inercia estándar (${i} kg·m²)`,
     saveDrag: 'Guardar resistencia del agua',
     saveMatch: 'Igualar al ordenador de a bordo',
   },

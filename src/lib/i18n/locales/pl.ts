@@ -814,6 +814,7 @@ const pl: Messages = {
     distance: (a: number, b: number) => `Dystans: RowApp ${a} m, komputer ${b} m.`,
     match: (i: string, p: number) => `Dopasowanie do komputera ustawiłoby bezwładność na ${i} kg·m², a wszystkie waty wynosiłyby ${p} % dzisiejszych.`,
     matchNote: 'Komputer wioślarza nie jest wzorcem fizycznym: dopasowanie do niego dało wcześniej 0,328 kg·m², a aplikacja pokazywała wtedy 2–3× za małą moc. Zalecane: zachować bezwładność i zapisać tylko opór wody.',
+    resetInertia: (i: string) => `Przywróć domyślną bezwładność (${i} kg·m²)`,
     saveDrag: 'Zapisz opór wody',
     saveMatch: 'Dopasuj do komputera',
   },
