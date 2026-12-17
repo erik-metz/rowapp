@@ -1,6 +1,10 @@
 # Plan 6 – Live force curve instead of after the stroke
 
-**Status:** Open. Needs a firmware patch.
+**Status:** Done (2026-12-17) with RowApp's own firmware instead of a patch: `firmware/rowapp-sensor` sends every
+impulse interval within 20 ms, `src/lib/rower/engine.ts` does the physics in the browser (same 6-impulse regression,
+so the force target stays valid), `ble/rowappSensor.ts` connects it and `ForceLive` draws the growing curve. ESP Rowing
+Monitor still works (curve after the stroke). Patching ESP Rowing Monitor was dropped: it has no licence for
+redistribution, and the app needs nothing but the impulses.
 
 ## Findings
 

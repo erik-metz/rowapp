@@ -1,6 +1,6 @@
 /** Simplified force display of the new training view (Plan 5): green target area (the ideal stroke as the sensor
  *  sees it, `targetAt`), the last stroke as one line and
- *  three fields legs | back | arms below it. Changes once per stroke. Only draws. */
+ *  three fields legs | back | arms below it. With the RowApp Sensor the line grows during the drive. Only draws. */
 import { smooth, targetAt } from '../analysis/curve';
 import type { CanvasView } from './canvas';
 import { REGIONS as SPANS } from './forceChart';
@@ -12,6 +12,9 @@ export interface ForceLiveInput {
   /** peak of the target curve in N (from target watts), null = scale to the stroke */
   targetPeak: number | null;
   fields: Record<Region, Tone>;
+  /** live curve of a drive still going on: samples the whole drive will have (the last stroke's), so the curve
+   *  grows from left to right instead of being stretched over the full width */
+  expected?: number;
   labels: Record<Region, string>;
 }
 
@@ -41,7 +44,8 @@ export function drawForceLive(o: CanvasView, f: ForceLiveInput, scale = 1) {
   if (s) {
     ctx.strokeStyle = COLORS.fg; ctx.lineWidth = Math.max(4, 4 * scale); ctx.lineJoin = 'round';
     ctx.beginPath();
-    s.forEach((v, i) => { const x = X(i / (s.length - 1)), y = Y(v); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+    const span = Math.max(2, s.length, f.expected ?? 0);
+    s.forEach((v, i) => { const x = X(Math.min(1, i / (span - 1))), y = Y(v); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
     ctx.stroke();
   }
   // legs | back | arms

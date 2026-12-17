@@ -665,7 +665,7 @@ const pl: Messages = {
     sensor: 'Czujnik i firmware',
     sensorSteps: (n: number) => [
       'Zamontuj czujnik Halla skierowany na zewnętrzną stronę pierścienia, kilka milimetrów od niej, na wysokości środka magnesów.',
-      'Podłącz go do ESP32 i wgraj ESP Rowing Monitor. Profile dla Christopeit WP1000 są w folderze firmware tego projektu.',
+      'Podłącz go do ESP32 (czujnik na GPIO 4) i wgraj firmware RowApp Sensor z folderu firmware/rowapp-sensor tego projektu: liczy tylko impulsy, a aplikacja rysuje krzywą siły na żywo. ESP Rowing Monitor też działa; jego profile dla Christopeit WP1000 są w folderze firmware.',
       `Ustaw liczbę impulsów na obrót na ${n}.`,
     ],
     firmwareFiles: 'Pliki firmware',

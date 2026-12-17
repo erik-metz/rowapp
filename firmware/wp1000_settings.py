@@ -20,7 +20,8 @@ SPROCKET_CM = float(sys.argv[1]) if len(sys.argv) > 1 else 4.9   # belt drum rad
 
 machine = bytes([21]) + struct.pack("<fBBH", INERTIA, round(MAGIC * 35), IMPULSES, round(SPROCKET_CM * 1000))
 sensor = bytes([22, 7, 7])                                   # debounce 7 ms, stop after 7 s
-drag = bytes([23, round(0.9 * 255), 6]) + struct.pack("<HHB", 2000, 12000, 1)
+# drag factor range (x1e-6): with inertia 0.72 the WP1000 measures about 13000, so the old 2000–12000 rejected it
+drag = bytes([23, round(0.9 * 255), 6]) + struct.pack("<HHB", 4000, 30000, 1)
 times = 800 | (400 << 12)                                    # min. recovery 800 ms, min. drive 400 ms
 stroke = bytes([24, (6 << 2) | 1]) + struct.pack("<hhh", 0, 0, 0) + times.to_bytes(3, "little") + bytes([200])
 

@@ -6,7 +6,8 @@ import { dev, deviceHooks } from './ble/device';
 import { currentHr, hrHooks, hrSim } from './ble/heartRate';
 import { maxHrFrom } from './training/heartRate';
 import { sim } from './ble/sim';
-import { forces, forcesIn } from './analysis/forces';
+import { forces, forcesIn, forcesLive } from './analysis/forces';
+import { sensorHooks } from './ble/rowappSensor';
 import { metro } from './audio/metronome';
 import { voice } from './audio/voice';
 import { Game } from './training/game';
@@ -101,6 +102,8 @@ export function wire() {
   syncLang(); i18n.subscribe(syncLang);
   deviceHooks.onStroke = () => game.onStroke();
   bleHooks.onForces = forcesIn;
+  sensorHooks.onForces = forcesIn;
+  sensorHooks.onLiveForce = forcesLive;
   bleHooks.onLost = () => game.banner(i18n.get().m.game.connectionLost);
   hrHooks.onLost = () => { if (game.s.active) game.banner(i18n.get().m.heartRate.lost); };
   // simulated heart rate follows the load relative to the steady power
