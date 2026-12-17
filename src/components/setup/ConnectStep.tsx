@@ -4,6 +4,8 @@
 import Link from "next/link";
 import { useEffect, useReducer, useSyncExternalStore } from "react";
 import { bleConnect } from "@/lib/ble/esp";
+import { sensor } from "@/lib/ble/rowappSensor";
+import { appState } from "@/lib/session";
 import { conn, type ConnStatus } from "@/lib/ble/conn";
 import { currentHr, hrConn, hrConnect } from "@/lib/ble/heartRate";
 import type { Messages } from "@/lib/i18n";
@@ -46,6 +48,7 @@ function RowerTile() {
       <Status s={status} id="conn-status" text={statusText(status, m, m.conn.device)} />
       <div className="st-device-actions">
         <button id="connect-btn" type="button" className="primary" onClick={() => bleConnect(m.conn.noBluetooth)}>{m.start.connect}</button>
+        {status.ok && sensor.active && <button id="calibrate-btn" type="button" onClick={() => appState.set({ view: "calibrate" })}>{m.calibration.button}</button>}
       </div>
       {!status.ok && <p className="st-link"><Link id="build-link" href="/build">{m.build.link} →</Link></p>}
     </div>

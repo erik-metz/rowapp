@@ -378,6 +378,19 @@ tr.picked td { background: #4fb3ff14; }
 .bd-add { margin: 16px 0 0; text-align: center; font-size: 14px; line-height: 1.5; }
 .bd-add a { font-weight: 600; }
 
+/* calibration round (components/CalibrationScreen.tsx) */
+.cal { max-width: 640px; margin: 0 auto; padding: 24px 16px; }
+.cal h1 { font-size: 26px; margin: 0 0 12px; }
+.cal ol { padding-left: 22px; line-height: 1.6; }
+.cal-say { font-size: 22px; font-weight: 700; }
+.cal-big { font-size: 64px; font-weight: 900; text-align: center; margin: 24px 0; font-variant-numeric: tabular-nums; }
+.cal-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 12px 0; }
+.cal-form label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
+.cal-form input { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 20px; }
+.cal-result { padding-left: 20px; line-height: 1.5; }
+.cal-result li { margin-bottom: 8px; }
+.cal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
 /* ---------- Training view, new (Plan 5, the default view) ----------
    Font sizes come from lib/ui/viewStyle.ts as --fs-<role> (set by NewTrainingScreen), --vs is the scale.
    Colors: green = on target, orange = off target, blue = recovery, purple = coach/ghost, the rest neutral. */
@@ -492,3 +505,4 @@ tr.picked td { background: #4fb3ff14; }
   #game-new .nv-bottom > .nv-hr { order: 4; }
   #game-new .nv-focus { transform-origin: 50% 85%; }
 }
+

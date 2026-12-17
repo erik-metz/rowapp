@@ -21,7 +21,10 @@ arduino-cli upload  --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc -p /dev/cu.usbmodem
 ```
 
 The machine constants live in the app (`WP1000` in `src/lib/rower/engine.ts`: 6 impulses per revolution, inertia
-0.72, drum radius 4.9 cm). Going back to ESP Rowing Monitor is just flashing it again; the app supports both.
+0.72, drum radius 4.9 cm). **Calibrate** on the rower tile of the start page (only with the RowApp Sensor) runs a
+3-minute round: 30 strokes, then let go so the flywheel coasts. It checks the stroke count against the board computer,
+measures the water drag from the spin-down (changes with the water level) and shows which inertia would match the
+board computer's distance; that one is only saved on request (`settings.calibration`, `src/lib/rower/calibration.ts`). Going back to ESP Rowing Monitor is just flashing it again; the app supports both.
 
 ## ESP Rowing Monitor
 

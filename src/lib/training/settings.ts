@@ -1,4 +1,5 @@
 /** Settings under `ruderspiel.settings`, defaults and corrections as in the prototype. */
+import type { Calibration } from '../rower/calibration';
 import { store } from '../store';
 import type { CoachStyle } from '../coach/phrases';
 import { isLocale, type Locale } from '../i18n/locales';
@@ -40,6 +41,8 @@ export interface Settings {
   hrRest?: number;
   /** for the maximum heart-rate estimate 208 − 0.7 × age */
   birthYear?: number;
+  /** RowApp Sensor calibration (rower/calibration.ts); unset = the WP1000 defaults */
+  calibration?: Calibration;
   /** reading distance of the new workout display; unset = normal */
   viewDistance?: ViewDistance;
 }
@@ -64,6 +67,12 @@ export function migrateSettings(stored: Partial<Settings> & Record<string, unkno
   // the classic training view was removed (Plan 5): drop the old choice
   delete (s as unknown as Record<string, unknown>).trainingView;
   if (s.viewDistance !== undefined && !VIEW_DISTANCES.includes(s.viewDistance)) delete s.viewDistance;
+  if (s.calibration !== undefined) {
+    const c = s.calibration as Partial<Calibration> | null;
+    const ok = (v: unknown, lo: number, hi: number) => typeof v === 'number' && v >= lo && v <= hi;
+    if (!c || typeof c !== 'object') delete s.calibration;
+    else s.calibration = { at: typeof c.at === 'string' ? c.at : '', ...(ok(c.inertia, 0.05, 5) ? { inertia: c.inertia } : {}), ...(ok(c.dragRatio, 0.006, 0.06) ? { dragRatio: c.dragRatio } : {}) };
+  }
   // The old default of 60 W was far too high for the WP1000 (calibration run: 700 m in 5:21 ≈ 29 W).
   // Only correct it if the value was never set on purpose.
   if (s.ref === 60 && !s.refSet) s.ref = 35;

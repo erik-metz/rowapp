@@ -12,6 +12,7 @@ import { useAccount, useAccountSession } from "./account/useAccount";
 import SetupScreen from "./setup/SetupScreen";
 import NewTrainingScreen from "./training/NewTrainingScreen";
 import ResultScreen from "./ResultScreen";
+import CalibrationScreen from "./CalibrationScreen";
 
 const subscribeNoop = () => () => {};
 
@@ -74,5 +75,6 @@ function ClientApp() {
   if (!ready) return null;
   if (app.view === "game" && game.s.plan) return <NewTrainingScreen key={app.run} />;
   if (app.view === "result" && app.result) return <ResultScreen result={app.result} onAgain={() => appState.set({ view: "setup" })} />;
+  if (app.view === "calibrate") return <CalibrationScreen />;
   return <SetupScreen key={settingsRev} />;
 }
