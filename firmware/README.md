@@ -9,15 +9,15 @@ drum radius) can change without reflashing. No FTMS: other rowing apps cannot us
 
 | | |
 |---|---|
-| Board | ESP32-S3 Super Mini; A3144 Hall sensor on GPIO 4 (internal pull-up), RGB LED on GPIO 48 |
+| Board | ESP32-S3 with USB-UART bridge; A3144 Hall sensor on **GPIO 1** (internal pull-up), RGB LED on GPIO 48. Note: `wp1000-s3.board-profile.h` says GPIO 4, but this machine is wired to GPIO 1 (pin scan, 2026-12-18) |
 | Bluetooth | name `RowApp Sensor`, service `8c7d0001-5a1e-4d2b-9c6a-2f0e5b3a7d10`; notify `…0002`: u32 index of the first impulse + up to 4 × u32 interval (µs) |
 | LED | short blue blink: waiting for the app; green: connected |
+| USB serial | 115200 baud, one line per second: `impulses … edges … pin … connected … sent …` (wiring check) |
 
 ```sh
 arduino-cli core install esp32:esp32
-arduino-cli compile --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc firmware/rowapp-sensor
-arduino-cli board list    # find the port, e.g. /dev/cu.usbmodem1101
-arduino-cli upload  --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc -p /dev/cu.usbmodem1101 firmware/rowapp-sensor
+arduino-cli board list    # find the port, e.g. /dev/cu.usbmodem5A790648471
+arduino-cli compile -u --fqbn esp32:esp32:esp32s3 -p /dev/cu.usbmodem5A790648471 firmware/rowapp-sensor
 ```
 
 The machine constants live in the app (`WP1000` in `src/lib/rower/engine.ts`: 6 impulses per revolution, inertia

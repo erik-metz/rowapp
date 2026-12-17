@@ -659,7 +659,7 @@ const pt: Messages = {
     sensor: 'Sensor e firmware',
     sensorSteps: (n: number) => [
       'Monte o sensor Hall virado para o exterior do anel, a poucos milímetros, à altura do centro dos ímanes.',
-      'Ligue-o ao ESP32 (sensor no GPIO 4) e instale o firmware RowApp Sensor da pasta firmware/rowapp-sensor deste projeto: ele só conta impulsos e a app desenha a curva de força ao vivo. O ESP Rowing Monitor também funciona; os perfis para o Christopeit WP1000 estão na pasta firmware.',
+      'Ligue-o ao ESP32 (sensor no GPIO 1) e instale o firmware RowApp Sensor da pasta firmware/rowapp-sensor deste projeto: ele só conta impulsos e a app desenha a curva de força ao vivo. O ESP Rowing Monitor também funciona; os perfis para o Christopeit WP1000 estão na pasta firmware.',
       `Defina os impulsos por rotação para ${n}.`,
     ],
     firmwareFiles: 'Ficheiros de firmware',
