@@ -22,10 +22,27 @@ export function rangePose(pose: Pose, range: number): Pose {
   const legs = clamp((range - 0.6) / 0.4, 0, 1);
   return { ...pose, L: 1 - legs * (1 - pose.L), B: range >= 0.5 ? pose.B : 1 };
 }
-/** Body part working in the drive for a range of motion. */
+/** Pose for a range of motion, timed so the body parts that move use the whole drive and recovery. With the full
+ *  stroke's timing the arms only start at 60 % of the drive, so in "arms only" the figure stood still for half a
+ *  second after the catch while the voice already said "drive". From the quarter slide on the legs start at the
+ *  catch anyway, so `rangePose` is enough there. */
+export function rangeStrokePose(p: number, range = 1, D = 1 / 3): Pose {
+  if (range >= 0.6) return rangePose(strokePose(p, D), range);
+  const drive = p < D, u = drive ? p / D : (p - D) / (1 - D);
+  if (range < 0.5) return { drive, u, L: 1, B: 1, A: drive ? ease(u / 0.9) : 1 - ease(u / 0.5) };
+  return drive
+    ? { drive, u, L: 1, B: ease(u / 0.55), A: ease((u - 0.45) / 0.55) }
+    : { drive, u, L: 1, A: 1 - ease(u / 0.3), B: 1 - ease((u - 0.15) / 0.45) };
+}
+/** Blend two poses (k = 0 → a, 1 → b), for a smooth change between ranges of motion. */
+export function blendPose(a: Pose, b: Pose, k: number): Pose {
+  const f = clamp(k, 0, 1), mix = (x: number, y: number) => x + (y - x) * f;
+  return { ...b, L: mix(a.L, b.L), B: mix(a.B, b.B), A: mix(a.A, b.A) };
+}
+/** Body part working in the drive for a range of motion (matches the timing of `rangeStrokePose`). */
 export function activePart(u: number, range = 1): Part {
   if (range < 0.5) return 'arms';
-  if (range < 0.6) return u < 0.5 ? 'back' : 'arms';
+  if (range < 0.6) return u < 0.45 ? 'back' : 'arms';
   return u < 0.45 ? 'legs' : u < 0.75 ? 'back' : 'arms';
 }
 /** `colors` lets the new training view (Plan 5) use its own palette; the classic pacer keeps the defaults. */

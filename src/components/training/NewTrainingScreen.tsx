@@ -1,6 +1,7 @@
 "use client";
 /** New training view (Plan 5, "readable from 3 m away"), the default; "Classic" is selectable on the start page.
  *  Layout 16:9: segment bar | (drill card) | race + force | watts, stroke rate, pacer, heart rate, time/distance.
+ *  During warm-up, cool-down and drills (`focusView`) the figure zooms in over race, force and the bottom row.
  *  Every component renders once and registers a painter; the frame loop (frameHooks.onFrame) calls them, so React
  *  never re-renders at 60 fps. Sizes come from lib/ui/viewStyle.ts (checked by tests/trainingView.test.ts). */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -11,10 +12,11 @@ import { dev, game } from "@/lib/session";
 import { frameHooks } from "@/lib/uiPrefs";
 import { drillTargets } from "@/lib/technique/engine";
 import { saveSettings, settings } from "@/lib/training/settings";
-import { segmentInfo, StrokeLatch } from "@/lib/ui/viewModel";
+import { focusView, segmentInfo, StrokeLatch } from "@/lib/ui/viewModel";
 import { cssVars, viewScale, VIEW_DISTANCES, type ViewDistance } from "@/lib/ui/viewStyle";
 import { setText, type Frame, type Painter, type Register } from "./frame";
 import DrillCard from "./DrillCard";
+import FocusStage from "./FocusStage";
 import ForceLive from "./ForceLive";
 import Gauge from "./Gauge";
 import HeartRing from "./HeartRing";
@@ -62,6 +64,8 @@ export default function NewTrainingScreen() {
         s, m, fmt, t: now(), scale: scale.current, pt, info, tg, drill, rowing,
         power: rowing ? s.pSmooth || dev.power : 0, spm: rowing ? dev.spm : 0, stroke: s.strokeLog.length,
       };
+      const focus = focusView(info.seg.kind, !!drill);
+      if (root.current && root.current.classList.contains("focus") !== focus) root.current.classList.toggle("focus", focus);
       painters.current.forEach((p) => p(f));
     };
     return () => { frameHooks.onFrame = () => {}; };
@@ -85,6 +89,7 @@ export default function NewTrainingScreen() {
         <HeartRing register={register} onShow={flag("with-hr")} />
         <TimeTiles register={register} />
       </div>
+      <FocusStage register={register} />
       <div className="nv-controls">
         <button onClick={nextDistance}>{m.view.distance}: {m.view.distances[distance]}</button>
         <button onClick={() => { if (confirm(T.endConfirm)) game.finish(true); }}>{T.end}</button>

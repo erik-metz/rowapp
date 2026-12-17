@@ -460,6 +460,19 @@ tr.picked td { background: #4fb3ff14; }
 .nv-tiles { display: flex; flex-direction: column; justify-content: space-evenly; padding: 8px 16px; }
 .nv-tiles .nv-label { font-size: var(--fs-tileLabel); }
 
+/* focus view (warm-up, cool-down, drills): only the figure, zoomed in from the small pacer and back out */
+#game-new .nv-focus { grid-row: 3 / -1; grid-column: 1 / -1; position: relative; z-index: 2; display: flex; min-height: 0;
+  opacity: 0; visibility: hidden; transform: scale(.32); transform-origin: 58% 88%; pointer-events: none;
+  transition: opacity .6s ease, transform .8s cubic-bezier(.2, .75, .25, 1), visibility 0s linear .8s; }
+#game-new.focus .nv-focus { opacity: 1; visibility: visible; transform: none; transition: opacity .6s ease, transform .8s cubic-bezier(.2, .75, .25, 1), visibility 0s; }
+#game-new .nv-focus > .nv-pacer { flex: 1 1 auto; padding: calc(10px * var(--vs)) calc(20px * var(--vs)); }
+#game-new .nv-pacer-big .nv-pacer-word { font-size: calc(var(--fs-pacer) * 1.5); }
+#game-new .nv-race, #game-new .nv-force, #game-new .nv-bottom { transition: opacity .6s ease, transform .8s ease; }
+#game-new.focus .nv-race, #game-new.focus .nv-force, #game-new.focus .nv-bottom { opacity: 0; transform: scale(1.03); }
+@media (prefers-reduced-motion: reduce) {
+  #game-new .nv-focus, #game-new.focus .nv-focus, #game-new .nv-race, #game-new .nv-force, #game-new .nv-bottom { transition: opacity .3s; transform: none; }
+}
+
 /* hover controls */
 /* hidden until the pointer reaches the bottom edge (or a tap there), so they never cover the tiles */
 .nv-controls { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 10px; padding: 24px 10px 10px;
@@ -477,4 +490,5 @@ tr.picked td { background: #4fb3ff14; }
   #game-new .nv-bottom > .nv-pacer { order: 3; grid-column: span 3; }
   #game-new.with-hr .nv-bottom > .nv-pacer { grid-column: span 2; }
   #game-new .nv-bottom > .nv-hr { order: 4; }
+  #game-new .nv-focus { transform-origin: 50% 85%; }
 }

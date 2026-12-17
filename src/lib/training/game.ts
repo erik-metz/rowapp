@@ -11,7 +11,7 @@ import type { Messages } from '../i18n/locales/en';
 import { evaluateTest, testGoal, testHr, type TestResult } from './fitnessTest';
 import type { HistoryRun } from './history';
 import { segLabel } from './labels';
-import { coachDistAt, coachTimeAtDist, finalizePlan, makePlan, planKey, segAt, TEST_COOL_SEC, type Intensity, type Mode, type Plan, type Segment } from './plan';
+import { coachDistAt, coachTimeAtDist, finalizePlan, makePlan, planKey, segAt, TECH_SCORED, TEST_COOL_SEC, type Intensity, type Mode, type Plan, type Segment } from './plan';
 import { createOpponent, OVERTAKE_BONUS, stepOpponent, TAUNT_GAP_MS, updateLead, type Aggressiveness, type OpponentLines, type OpponentState } from './opponent';
 import { computeZone, type PowerZone, type RateZone } from './zones';
 import { createTechState, drillTargets, dueSlot, techStroke, techTick, type TechEvent, type TechState } from '../technique/engine';
@@ -414,7 +414,10 @@ export class Game {
     const a = forces.analyses[forces.analyses.length - 1];
     const fresh = !!a && this.now() - forces.lastAt < 2500;
     const q = fresh ? a!.score : 0;
-    const pts = Math.round(((pz === 'ok' ? 10 : 0) + (sz === 'ok' ? 5 : 0) + q / 20) * (1 + Math.min(s.streak, 20) * 0.05));
+    const kind = s.plan!.segs[Math.max(0, s.segIdx)].kind;
+    // the force curve only counts where the stroke is rowed for real: not in warm-up and cool-down
+    const tq = TECH_SCORED(kind) ? q / 20 : 0;
+    const pts = Math.round(((pz === 'ok' ? 10 : 0) + (sz === 'ok' ? 5 : 0) + tq) * (1 + Math.min(s.streak, 20) * 0.05));
     s.score += pts;
     const st = s.segStats[Math.max(0, s.segIdx)];
     st.strokes++; st.pSum += dev.power; st.spmSum += dev.spm; if (inZone) st.inZone++; if (pz === 'ok') st.powerOk++;
@@ -442,7 +445,7 @@ export class Game {
     const fa = forces.analyses[forces.analyses.length - 1];
     const fresh = !!fa && this.now() - forces.lastAt < 2500;
     const q = fresh ? fa!.score : 0;
-    s.score += Math.round(DRILL_STROKE_POINTS + q / 20);
+    s.score += DRILL_STROKE_POINTS; // drills are about the movement, not about the force curve: no technique points
     const tg = this.currentTarget();
     s.tech!.samples.push({ p: dev.power, spm: dev.spm, dr: dev.drive, rc: dev.recovery, is: fresh ? fa!.issues : null, tw: tg.watt, ts: tg.spm });
     s.strokeLog.push({ t: s.elapsed, p: dev.power, spm: dev.spm, q: fresh ? q : null, inZone: false, dr: dev.drive, rc: dev.recovery,
