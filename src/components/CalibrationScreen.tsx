@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { sensor, sensorHooks } from "@/lib/ble/rowappSensor";
 import { useI18n } from "@/lib/i18n/useI18n";
 import { CAL_STROKES, calibratedProfile, evaluateRound, type CalResult } from "@/lib/rower/calibration";
+import { WP1000 } from "@/lib/rower/engine";
 import { appState, voice } from "@/lib/session";
 import { saveSettings, settings } from "@/lib/training/settings";
 
@@ -19,6 +20,7 @@ export default function CalibrationScreen() {
   const [count, setCount] = useState(0);
   const [form, setForm] = useState({ strokes: "", distance: "" });
   const [result, setResult] = useState<CalResult | null>(null);
+  const [, setReset] = useState(0);
   const run = useRef({ strokes0: 0, dist0: 0, strokes: 0, distance: 0, spin: [] as number[], lastImpulse: 0 });
   const profile = calibratedProfile(settings.calibration);
 
@@ -71,6 +73,15 @@ export default function CalibrationScreen() {
     appState.set({ view: "setup" });
   };
   const close = () => appState.set({ view: "setup" });
+  /** back to the default inertia (e.g. after matching the board computer); the measured water drag stays */
+  const resetInertia = () => {
+    const c = settings.calibration;
+    if (!c) return;
+    settings.calibration = { at: c.at, ...(c.dragRatio ? { dragRatio: c.dragRatio } : {}) };
+    saveSettings();
+    if (sensor.active) sensor.start();
+    setPhase("intro"); setReset((n) => n + 1);
+  };
 
   return (
     <main className="cal">
@@ -79,6 +90,7 @@ export default function CalibrationScreen() {
         {phase === "intro" && <>
           <p>{C.intro(CAL_STROKES)}</p>
           <p className="muted">{C.current(fmtNum(profile.inertia, 3), fmtNum(profile.drag / profile.inertia, 4))}</p>
+          {settings.calibration?.inertia != null && <p><button onClick={resetInertia}>{C.resetInertia(fmtNum(WP1000.inertia, 2))}</button></p>}
           <ol>{C.prepare.map((t) => <li key={t}>{t}</li>)}</ol>
           <div className="cal-actions">
             <button className="primary" onClick={start} disabled={!sensor.active}>{C.start}</button>

@@ -808,6 +808,7 @@ const it: Messages = {
     distance: (a: number, b: number) => `Distanza: RowApp ${a} m, computer di bordo ${b} m.`,
     match: (i: string, p: number) => `Allinearsi al computer di bordo porterebbe l’inerzia a ${i} kg·m², e tutti i watt sarebbero il ${p} % di quelli di oggi.`,
     matchNote: 'Il computer di bordo non è un riferimento fisico: allinearsi a esso ha dato 0,328 kg·m², e l’app mostrava 2–3 volte meno potenza. Consigliato: mantenere l’inerzia e salvare solo la resistenza dell’acqua.',
+    resetInertia: (i: string) => `Torna all’inerzia predefinita (${i} kg·m²)`,
     saveDrag: 'Salva la resistenza dell’acqua',
     saveMatch: 'Allinea al computer di bordo',
   },

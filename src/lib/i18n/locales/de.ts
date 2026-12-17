@@ -808,6 +808,7 @@ const de: Messages = {
     distance: (a: number, b: number) => `Strecke: RowApp ${a} m, Bordcomputer ${b} m.`,
     match: (i: string, p: number) => `Ein Abgleich mit dem Bordcomputer würde die Trägheit auf ${i} kg·m² setzen, alle Watt wären dann ${p} % der heutigen.`,
     matchNote: 'Der Bordcomputer ist kein physikalischer Maßstab: Ein Abgleich mit ihm ergab früher 0,328 kg·m², und damit zeigte die App 2–3× zu wenig Leistung. Empfehlung: Trägheit behalten und nur den Wasserwiderstand speichern.',
+    resetInertia: (i: string) => `Trägheit auf Standard zurücksetzen (${i} kg·m²)`,
     saveDrag: 'Wasserwiderstand speichern',
     saveMatch: 'An Bordcomputer angleichen',
   },

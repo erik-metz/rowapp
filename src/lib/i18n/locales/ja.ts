@@ -808,6 +808,7 @@ const ja: Messages = {
     distance: (a: number, b: number) => `距離：RowApp ${a} m、メーター ${b} m。`,
     match: (i: string, p: number) => `メーターに合わせると慣性モーメントは ${i} kg·m² になり、すべてのワットは現在の ${p}% になります。`,
     matchNote: 'メーターは物理的な基準ではありません。以前メーターに合わせた結果は 0.328 kg·m² で、アプリの表示パワーは 2〜3 倍低すぎました。おすすめ：慣性モーメントはそのままにし、水の抵抗だけを保存します。',
+    resetInertia: (i: string) => `慣性モーメントを標準に戻す（${i} kg·m²）`,
     saveDrag: '水の抵抗を保存',
     saveMatch: 'メーターに合わせる',
   },

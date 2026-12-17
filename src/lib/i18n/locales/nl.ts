@@ -808,6 +808,7 @@ const nl: Messages = {
     distance: (a: number, b: number) => `Afstand: RowApp ${a} m, boordcomputer ${b} m.`,
     match: (i: string, p: number) => `Gelijkzetten met de boordcomputer zou de traagheid op ${i} kg·m² zetten, en alle watts zouden ${p} % van die van vandaag zijn.`,
     matchNote: 'De boordcomputer is geen natuurkundige referentie: gelijkzetten gaf eerder 0,328 kg·m², en daarmee toonde de app 2–3× te weinig vermogen. Aanbevolen: de traagheid houden en alleen de waterweerstand opslaan.',
+    resetInertia: (i: string) => `Terug naar de standaardtraagheid (${i} kg·m²)`,
     saveDrag: 'Waterweerstand opslaan',
     saveMatch: 'Gelijkzetten met boordcomputer',
   },

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "fs";
 import { calibratedProfile, consoleInertia, evaluateRound, spinDownRatio } from "@/lib/rower/calibration";
 import { WP1000 } from "@/lib/rower/engine";
 import { migrateSettings } from "@/lib/training/settings";
@@ -21,6 +22,14 @@ describe("calibration round", () => {
     const r = spinDownRatio([...end, ...coast(0.0175)])!;
     expect(r.ratio).toBeCloseTo(0.0175, 3);
     expect(r.r2).toBeGreaterThan(0.99);
+  });
+
+  it("a full stop of the WP1000 (recording): only the part where the water brakes counts", () => {
+    const d = readFileSync("firmware/wp1000-100-strokes.txt", "utf8").split("\n").map(Number).filter((x) => x > 0);
+    const r = spinDownRatio(d.slice(5200))!; // last strokes, then let go until the flywheel stands still
+    expect(r.ratio).toBeGreaterThan(0.014);
+    expect(r.ratio).toBeLessThan(0.018);
+    expect(r.r2).toBeGreaterThan(0.95);
   });
 
   it("leaves out an extra stroke before letting go", () => {

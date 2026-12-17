@@ -808,6 +808,7 @@ const zh: Messages = {
     distance: (a: number, b: number) => `距离：RowApp ${a} 米，仪表 ${b} 米。`,
     match: (i: string, p: number) => `按仪表校准会把转动惯量设为 ${i} kg·m²，所有功率将变为现在的 ${p}%。`,
     matchNote: '仪表不是物理基准：之前按它校准得到 0.328 kg·m²，应用显示的功率低了 2–3 倍。建议：保留转动惯量，只保存水阻。',
+    resetInertia: (i: string) => `恢复默认转动惯量（${i} kg·m²）`,
     saveDrag: '保存水阻',
     saveMatch: '按仪表校准',
   },
