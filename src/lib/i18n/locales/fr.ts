@@ -659,7 +659,7 @@ const fr: Messages = {
     sensor: 'Capteur et firmware',
     sensorSteps: (n: number) => [
       'Placez le capteur Hall face à l’extérieur de la bague, à quelques millimètres, à la hauteur du centre des aimants.',
-      'Câblez-le à l’ESP32 (capteur sur GPIO 4) et installez le firmware RowApp Sensor du dossier firmware/rowapp-sensor de ce projet : il ne compte que les impulsions, et l’app dessine la courbe de force en direct. ESP Rowing Monitor fonctionne aussi ; ses profils pour le Christopeit WP1000 sont dans le dossier firmware.',
+      'Câblez-le à l’ESP32 (capteur sur GPIO 1) et installez le firmware RowApp Sensor du dossier firmware/rowapp-sensor de ce projet : il ne compte que les impulsions, et l’app dessine la courbe de force en direct. ESP Rowing Monitor fonctionne aussi ; ses profils pour le Christopeit WP1000 sont dans le dossier firmware.',
       `Réglez les impulsions par tour sur ${n}.`,
     ],
     firmwareFiles: 'Fichiers du firmware',

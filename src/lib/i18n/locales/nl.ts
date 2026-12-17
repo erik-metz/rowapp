@@ -659,7 +659,7 @@ const nl: Messages = {
     sensor: 'Sensor en firmware',
     sensorSteps: (n: number) => [
       'Monteer de hallsensor gericht op de buitenkant van de ring, een paar millimeter ervan af, op de hoogte van het magneetmidden.',
-      'Sluit hem aan op de ESP32 (sensor op GPIO 4) en flash de firmware RowApp Sensor uit de map firmware/rowapp-sensor van dit project: die telt alleen impulsen en de app tekent de krachtcurve live. ESP Rowing Monitor werkt ook; de profielen voor de Christopeit WP1000 staan in de map firmware.',
+      'Sluit hem aan op de ESP32 (sensor op GPIO 1) en flash de firmware RowApp Sensor uit de map firmware/rowapp-sensor van dit project: die telt alleen impulsen en de app tekent de krachtcurve live. ESP Rowing Monitor werkt ook; de profielen voor de Christopeit WP1000 staan in de map firmware.',
       `Stel de impulsen per omwenteling in op ${n}.`,
     ],
     firmwareFiles: 'Firmwarebestanden',

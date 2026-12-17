@@ -659,7 +659,7 @@ const zh: Messages = {
     sensor: '传感器与固件',
     sensorSteps: (n: number) => [
       '将霍尔传感器对准环的外侧，相距几毫米，高度与磁铁中心一致。',
-      '将其接到 ESP32（传感器接 GPIO 4），并刷入本项目 firmware/rowapp-sensor 文件夹中的 RowApp Sensor 固件：它只计数脉冲，应用会实时绘制力量曲线。也可以使用 ESP Rowing Monitor；Christopeit WP1000 的配置文件在 firmware 文件夹中。',
+      '将其接到 ESP32（传感器接 GPIO 1），并刷入本项目 firmware/rowapp-sensor 文件夹中的 RowApp Sensor 固件：它只计数脉冲，应用会实时绘制力量曲线。也可以使用 ESP Rowing Monitor；Christopeit WP1000 的配置文件在 firmware 文件夹中。',
       `将每转脉冲数设为 ${n}。`,
     ],
     firmwareFiles: '固件文件',

@@ -11,16 +11,17 @@
  *   info           8c7d0003-…  read    u8 protocol version, u8 sensor pin, u16 debounce (ms)
  * The index lets the browser notice lost packets (it then restarts its stroke detection).
  *
- * Board: ESP32-S3 Super Mini, A3144 Hall sensor on GPIO 4 (open collector, internal pull-up), RGB LED on GPIO 48.
- * Build:  arduino-cli compile --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc firmware/rowapp-sensor
- * Flash:  arduino-cli upload  --fqbn esp32:esp32:esp32s3:CDCOnBoot=cdc -p <port> firmware/rowapp-sensor
+ * Board: ESP32-S3 with a USB-UART bridge, A3144 Hall sensor on GPIO 1 (open collector, internal pull-up), RGB LED on GPIO 48.
+ * USB serial (115200): one diagnostics line per second (impulses, raw edges, pin level, connection).
+ * Build and flash:  arduino-cli compile -u --fqbn esp32:esp32:esp32s3 -p <port> firmware/rowapp-sensor
+ *   (the USB port is a UART bridge, so the serial output goes to UART0: no CDCOnBoot)
  *
  * Written for RowApp (no code from ESP Rowing Monitor). */
 #include <BLEDevice.h>
 #include <BLEServer.h>
 #include <BLE2902.h>
 
-static const uint8_t SENSOR_PIN = 4;
+static const uint8_t SENSOR_PIN = 1;  // the WP1000 build is wired to GPIO 1 (found with a pin scan, 2026-12-18)
 static const uint8_t LED_PIN = 48;
 /** Impulses closer than this are switch bounce (the flywheel never turns that fast). */
 static const uint32_t DEBOUNCE_US = 7000;
@@ -38,6 +39,7 @@ static volatile uint32_t ring[RING];
 static volatile uint16_t head = 0;
 static volatile uint32_t lastImpulseUs = 0;
 static volatile uint32_t impulseCount = 0;  // impulses accepted since boot
+static volatile uint32_t edgeCount = 0;     // all edges, bounces included (diagnostics)
 
 static uint16_t tail = 0;
 static uint32_t sentIndex = 0;  // index of the next delta to send
@@ -46,6 +48,7 @@ static volatile bool connected = false;
 
 void IRAM_ATTR onImpulse() {
   const uint32_t now = micros();
+  edgeCount++;
   const uint32_t dt = now - lastImpulseUs;
   if (dt < DEBOUNCE_US) return;
   lastImpulseUs = now;
@@ -65,6 +68,7 @@ class ServerCallbacks : public BLEServerCallbacks {
 static void led(uint8_t r, uint8_t g, uint8_t b) { rgbLedWrite(LED_PIN, r, g, b); }
 
 void setup() {
+  Serial.begin(115200);
   pinMode(SENSOR_PIN, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(SENSOR_PIN), onImpulse, FALLING);
   led(0, 0, 8);
@@ -116,6 +120,13 @@ void loop() {
         waiting -= n;
       }
     }
+  }
+  // diagnostics over USB, once a second: impulses, raw edges, pin level, Bluetooth
+  static uint32_t lastLog = 0;
+  if (now - lastLog >= 1000) {
+    lastLog = now;
+    Serial.printf("impulses %lu edges %lu pin %d connected %d sent %lu\n", (unsigned long)impulseCount, (unsigned long)edgeCount,
+                  digitalRead(SENSOR_PIN), connected ? 1 : 0, (unsigned long)sentIndex);
   }
   // LED: green while connected, a short blue blink every 2 s while waiting
   if (connected) led(0, 10, 0);
