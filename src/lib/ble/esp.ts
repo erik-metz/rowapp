@@ -3,6 +3,7 @@
 import { conn } from './conn';
 import { dataIn, dev } from './device';
 import { sensor, SENSOR_UUID } from './rowappSensor';
+import { setCurveModel } from '../analysis/curve';
 
 export const UUID = {
   cps: 0x1818, cpm: 0x2a63, ftms: 0x1826, rower: 0x2ad1, csc: 0x1816,
@@ -94,6 +95,7 @@ async function bleSetup() {
       conn.set('connected', true, ble.device!.name || undefined);
       return;
     } catch { /* not a RowApp Sensor: ESP Rowing Monitor */ }
+    setCurveModel('esp');
     try {
       const ch = await (await server.getPrimaryService(UUID.cps)).getCharacteristic(UUID.cpm);
       listen(ch, parseCps);

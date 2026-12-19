@@ -3,6 +3,7 @@
  *  Monitor's data; the force curve of the drive is passed on after every impulse, so it can be drawn live. */
 import { parseImpulses, RowerEngine, WP1000, type RowerProfile } from '../rower/engine';
 import { dataIn } from './device';
+import { setCurveModel } from '../analysis/curve';
 
 export const SENSOR_UUID = {
   service: '8c7d0001-5a1e-4d2b-9c6a-2f0e5b3a7d10',
@@ -23,6 +24,7 @@ export const sensor = {
   /** start fresh for a new connection */
   start(profile: RowerProfile = sensorHooks.profile()) {
     this.next = -1;
+    setCurveModel('sensor'); // its force curves start at the water resistance (analysis/curve.ts)
     // distance and strokes continue across reconnects (the workout compares with its start values)
     const prev = this.engine;
     this.engine = new RowerEngine(profile, {

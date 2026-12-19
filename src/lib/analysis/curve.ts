@@ -2,6 +2,7 @@
  *  the prototype compared it with the textbook curve, which no stroke measured through the flywheel can reach. */
 import { clamp } from '../format';
 import type { IssueKey } from '../coach/phrases';
+import { RowerEngine, WP1000 } from '../rower/engine';
 
 export const IDEAL_EXP = Math.log(0.5) / Math.log(0.4); // peak at 40 % of the drive
 export const idealAt = (x: number) => Math.sin(Math.PI * Math.pow(clamp(x, 0, 1), IDEAL_EXP));
@@ -27,13 +28,44 @@ export function seenBySensor(f: (x: number) => number, x: number, w: number): nu
   return s / (k + 1);
 }
 
+/** Which measurement the force curves come from: `esp` = ESP Rowing Monitor (its own drive detection, the curve
+ *  starts near zero), `sensor` = the RowApp Sensor, whose curves come from rower/engine.ts. Set on connect. */
+export type CurveModel = 'esp' | 'sensor';
+export const curveModel: { kind: CurveModel } = { kind: 'esp' };
+export function setCurveModel(kind: CurveModel) { curveModel.kind = kind; }
+
+/** Simulated stroke cycle for the RowApp Sensor model: 24 strokes/min, 0.85 s drive. The shape barely changes with
+ *  rate and force (the drag torque grows with the force like everything else). */
+const SIM_SPM = 24, SIM_DRIVE = 0.85, SIM_PEAK = 600, SIM_STEP = 2e-4, SIM_CYCLES = 8;
+
+/** A handle force `f` (0..1 over the real drive) rowed on the WP1000, as rower/engine.ts reports it: the flywheel is
+ *  integrated (I·dω/dt = r·F − k·ω², the handle only drives while it pulls harder than the water brakes), its sensor
+ *  impulses go through the engine, and the last stroke's force samples come back. Unlike the ESP Rowing Monitor's
+ *  curve this one starts high: the flywheel still spins at the catch, so the engine sees the drive only once the
+ *  handle force exceeds the water resistance (about 40 % of the peak), and it ends at the water resistance too. */
+export function engineSeen(f: (x: number) => number): number[] {
+  const p = WP1000, step = (2 * Math.PI) / p.impulsesPerRev, cyc = 60 / SIM_SPM;
+  let last: number[] = [];
+  const eng = new RowerEngine(p, { onStroke: (s) => { last = s.forces; } });
+  let w = 10, th = 0, t = 0, prev = 0;
+  for (let i = 0, n = Math.round((SIM_CYCLES * cyc) / SIM_STEP); i < n; i++) {
+    const tc = t % cyc;
+    const tau = tc < SIM_DRIVE ? Math.max(0, p.sprocketRadius * SIM_PEAK * f(tc / SIM_DRIVE)) : 0;
+    w += ((tau - p.drag * w * w) / p.inertia) * SIM_STEP; th += w * SIM_STEP; t += SIM_STEP;
+    if (th >= step) { th -= step; eng.push(Math.round((t - prev) * 1e6)); prev = t; }
+  }
+  return last;
+}
+
 const targets = new Map<number, number[]>();
-/** Target curve for a stroke with `n` force samples: the ideal stroke as the sensor sees it, 61 points, peak 1. */
-export function targetCurve(n = TYPICAL_SAMPLES): number[] {
-  const key = Math.round(lensWindow(n) * 1000);
+/** Target curve for a stroke with `n` force samples: the ideal stroke as the active measurement sees it, 61 points,
+ *  peak 1. */
+export function targetCurve(n = TYPICAL_SAMPLES, model: CurveModel = curveModel.kind): number[] {
+  const key = model === 'sensor' ? -1 : Math.round(lensWindow(n) * 1000);
   let y = targets.get(key);
   if (!y) {
-    const w = lensWindow(n), raw = Array.from({ length: 61 }, (_, i) => seenBySensor(idealAt, i / 60, w));
+    const w = lensWindow(n), raw = model === 'sensor' ? resample(engineSeen(idealAt), 61)
+      : Array.from({ length: 61 }, (_, i) => seenBySensor(idealAt, i / 60, w));
     const pk = Math.max(...raw);
     y = raw.map((v) => v / pk);
     targets.set(key, y);
@@ -41,8 +73,8 @@ export function targetCurve(n = TYPICAL_SAMPLES): number[] {
   return y;
 }
 /** Target curve at `x` (0..1), linear between its points. */
-export function targetAt(x: number, n = TYPICAL_SAMPLES): number {
-  const y = targetCurve(n), f = clamp(x, 0, 1) * 60, i = Math.min(59, Math.floor(f));
+export function targetAt(x: number, n = TYPICAL_SAMPLES, model: CurveModel = curveModel.kind): number {
+  const y = targetCurve(n, model), f = clamp(x, 0, 1) * 60, i = Math.min(59, Math.floor(f));
   return y[i] + (y[i + 1] - y[i]) * (f - i);
 }
 
@@ -67,7 +99,10 @@ export const meanRange = (y: number[], a: number, b: number) => {
 
 export const IDEAL_MEAN = (() => { let s = 0; for (let i = 0; i <= 200; i++) s += idealAt(i / 200); return s / 201; })();
 /** Mean of the target curve (peak 1): converts a target power into the target curve's peak force. */
-export const TARGET_MEAN = (() => { const y = targetCurve(); return y.reduce((a, b) => a + b, 0) / y.length; })();
+export function targetMean(model: CurveModel = curveModel.kind): number {
+  const y = targetCurve(TYPICAL_SAMPLES, model);
+  return y.reduce((a, b) => a + b, 0) / y.length;
+}
 
 export interface CurveAnalysis {
   score: number;
@@ -78,7 +113,7 @@ export interface CurveAnalysis {
   raw: number[];
 }
 
-export function analyzeCurve(raw: number[] | null | undefined): CurveAnalysis | null {
+export function analyzeCurve(raw: number[] | null | undefined, model: CurveModel = curveModel.kind): CurveAnalysis | null {
   if (!raw || raw.length < 4) return null;
   const peakRaw = Math.max(...raw);
   if (!(peakRaw > 1)) return null;
@@ -88,7 +123,7 @@ export function analyzeCurve(raw: number[] | null | undefined): CurveAnalysis | 
   const n = y.length;
   let pi = 0; for (let i = 1; i < n; i++) if (y[i] > y[pi]) pi = i;
   const peakPos = pi / (n - 1);
-  const T = resample(targetCurve(raw.length), n);
+  const T = resample(targetCurve(raw.length, model), n);
   let tp = 0; for (let i = 1; i < n; i++) if (T[i] > T[tp]) tp = i;
   const targetPeak = tp / (n - 1);
   let se = 0; for (let i = 0; i < n; i++) { const d = y[i] - T[i]; se += d * d; }
@@ -124,9 +159,10 @@ export function topIssue(analyses: (CurveAnalysis | null)[]): [IssueKey, number]
   return (Object.entries(cnt) as [IssueKey, number][]).sort((p, q) => q[1] - p[1])[0];
 }
 
+const simShapes = new Map<string, number[]>();
 /** Simulated force curve (for testing without a device): a handle force (good, late peak, early peak or with a
- *  dip) as the sensor reports it (`seenBySensor`). */
-export function simCurve(power: number, cyc: number, rnd: () => number = Math.random): number[] {
+ *  dip) as the active measurement reports it (`seenBySensor`, or `engineSeen` for the RowApp Sensor). */
+export function simCurve(power: number, cyc: number, rnd: () => number = Math.random, model: CurveModel = curveModel.kind): number[] {
   // energy per stroke / stroke length ≈ mean force
   const meanF = (power * cyc) / 1.2, peak = meanF / 0.62;
   const n = 22 + Math.round(rnd() * 6);
@@ -137,7 +173,21 @@ export function simCurve(power: number, cyc: number, rnd: () => number = Math.ra
     const y = Math.sin(Math.PI * Math.pow(x, exp));
     return dip ? y * (1 - 0.5 * Math.exp(-Math.pow((x - 0.55) / 0.08, 2))) : y;
   };
-  const w = lensWindow(n), seen = Array.from({ length: n }, (_, i) => seenBySensor(handle, i / (n - 1), w));
+  let seen: number[];
+  if (model === 'sensor') {
+    // the engine simulation is slow-ish: one per shape, the exponent rounded to 0.05
+    const e = Math.round(exp * 20) / 20, key = `${e}|${dip}`;
+    let c = simShapes.get(key);
+    if (!c) {
+      const h = (x: number) => { const y = Math.sin(Math.PI * Math.pow(x, e)); return dip ? y * (1 - 0.5 * Math.exp(-Math.pow((x - 0.55) / 0.08, 2))) : y; };
+      c = engineSeen(h);
+      simShapes.set(key, c);
+    }
+    seen = resample(c, n);
+  } else {
+    const w = lensWindow(n);
+    seen = Array.from({ length: n }, (_, i) => seenBySensor(handle, i / (n - 1), w));
+  }
   const top = Math.max(...seen) || 1;
   return seen.map((v) => peak * Math.max(0, v / top + (rnd() - 0.5) * 0.05));
 }
