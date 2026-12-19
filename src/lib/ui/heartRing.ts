@@ -1,6 +1,14 @@
 /** Heart-rate ring of the new training view (Plan 5): five sections, one per heart-rate zone (50 % → 100 % of the
- *  maximum, or of the reserve with a resting heart rate), each in its zone colour – faint as the track, bright up to the current heart rate. Only draws. */
+ *  maximum, or of the reserve with a resting heart rate), each in its zone colour – faint as the track, bright up to
+ *  the current heart rate. Below zone 1 a grey section starts near the resting heart rate, so the ring already moves
+ *  while the heart rate climbs from 60 to 120 in the warm-up. Only draws. */
 import { hrFraction, HR_ZONES } from '../training/heartRate';
+
+/** Where the ring starts, as a fraction (`hrFraction`): with a resting heart rate 10 % of the reserve (rest 55,
+ *  max 183 → 68 bpm), without one 40 % of the maximum (≈ 73 bpm). */
+export function ringStart(max: number, rest?: number | null): number {
+  return rest && rest > 0 && rest < max ? 0.1 : 0.4;
+}
 import type { CanvasView } from './canvas';
 import { COLORS, HR_ZONE_COLORS } from './viewStyle';
 
@@ -18,13 +26,14 @@ export function drawHeartRing(o: CanvasView, bpm: number | null, max: number | n
     ctx.beginPath(); ctx.arc(cx, cy, r - lw / 2, 0, Math.PI * 2); ctx.stroke();
     return;
   }
-  // ring from 50 % (zone 1 starts) to 100 % of the maximum
-  const lo = HR_ZONES[0][1];
+  // ring from near the resting heart rate (grey, below zone 1) through the five zones to 100 % of the maximum
+  const lo = ringStart(max, rest);
   const ang = (f: number) => a0 + ((f - lo) / (1 - lo)) * Math.PI * 2;
   const now = bpm ? Math.min(1, Math.max(lo, hrFraction(bpm, max, rest))) : lo;
-  const gap = 0.025; // small gap between the zones
-  HR_ZONES.forEach(([, from, to], i) => {
-    ctx.strokeStyle = HR_ZONE_COLORS[i];
+  const gap = 0.025; // small gap between the sections
+  const sections: [number, number, string][] = [[lo, HR_ZONES[0][1], COLORS.dim], ...HR_ZONES.map(([, from, to], i): [number, number, string] => [from, to, HR_ZONE_COLORS[i]])];
+  sections.forEach(([from, to, color]) => {
+    ctx.strokeStyle = color;
     ctx.globalAlpha = 0.22;
     ctx.beginPath(); ctx.arc(cx, cy, r - lw / 2, ang(from) + gap, ang(to) - gap); ctx.stroke();
     if (now > from) {

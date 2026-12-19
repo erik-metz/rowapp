@@ -193,3 +193,15 @@ describe("Heart-rate zones from the reserve (Karvonen)", () => {
     expect(maxHrFrom({ hrRest: 55 }, 2026)).toBeNull();
   });
 });
+
+describe("Heart-rate ring range", () => {
+  it("starts near the resting heart rate, so the warm-up already fills it", async () => {
+    const { ringStart } = await import("@/lib/ui/heartRing");
+    const { hrFraction } = await import("@/lib/training/heartRate");
+    // rest 55, max 183: the ring starts at 10 % of the reserve (≈ 68 bpm), zone 1 at 119 bpm
+    expect(55 + (183 - 55) * ringStart(183, 55)).toBeCloseTo(67.8, 1);
+    expect(hrFraction(100, 183, 55)).toBeGreaterThan(ringStart(183, 55));
+    // without a resting heart rate: 40 % of the maximum (≈ 73 bpm)
+    expect(183 * ringStart(183, null)).toBeCloseTo(73.2, 1);
+  });
+});

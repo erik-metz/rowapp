@@ -56,15 +56,17 @@ interface IntensityDef {
 /** Moderate base as a share of the steady power (prototype: 0.95). */
 export const MOD_BASE = 0.85;
 
+/** Warm-up stroke rates rise from 16 to 18 strokes/min (prototype: up to 19–22): the warm-up is about long, easy
+ *  strokes, and on a water rower a calm rate is what lets the movement settle before the main part. */
 export const INTENSITY: Record<Intensity, IntensityDef> = {
-  easy: { warm: [[0.5, 18], [0.6, 19], [0.65, 19]], cool: [[0.6, 19], [0.45, 18]],
+  easy: { warm: [[0.5, 16], [0.6, 17], [0.65, 18]], cool: [[0.6, 19], [0.45, 18]],
     block: [['base', 'base', 280, 0.75, 20], ['sprint', 'build', 20, 1.0, 24]], fill: ['base', 'base', 0.75, 20], blockLen: 300 },
   // moderate base: 85 % of the steady power (≈ 61 % of the step test's MAP, rowing's UT2/UT1 border). The prototype's
   // 95 % (≈ 68 % MAP, upper UT1) made "moderate" a tempo workout: 3½-minute blocks at 22 strokes/min that a beginner
   // could not hold on a water rower, where low stroke rates need a lot of force per stroke.
-  mod: { warm: [[0.55, 18], [0.65, 20], [0.75, 21]], cool: [[0.6, 20], [0.45, 18]],
+  mod: { warm: [[0.55, 16], [0.65, 17], [0.75, 18]], cool: [[0.6, 20], [0.45, 18]],
     block: [['base', 'base', 210, MOD_BASE, 22], ['sprint', 'sprint', 30, 1.35, 27]], fill: ['base', 'base', MOD_BASE, 22], blockLen: 240 },
-  hard: { warm: [[0.6, 18], [0.7, 20], [0.85, 22]], cool: [[0.65, 20], [0.45, 18]],
+  hard: { warm: [[0.6, 16], [0.7, 17], [0.85, 18]], cool: [[0.65, 20], [0.45, 18]],
     block: [['work', 'work', 180, 1.15, 25], ['rest', 'rest', 60, 0.65, 20], ['sprint', 'sprint', 30, 1.7, 30], ['rest', 'rest', 90, 0.65, 20]],
     fill: ['base', 'base', 0.9, 23], blockLen: 360 },
 };
@@ -132,7 +134,7 @@ export function makeTestPlan(ref: number): Plan {
   const { start, inc } = testSteps(ref);
   const segs: Segment[] = [];
   const seg = (s: Omit<Segment, 'start' | 'watt' | 'v' | 'd0'>): Segment => ({ ...s, start: 0, watt: 0, v: 0, d0: 0 });
-  ([[0.4, 18, 120], [0.5, 19, 90], [0.6, 20, 90]] as const).forEach(([pf, spm, dur], i) =>
+  ([[0.4, 16, 120], [0.5, 17, 90], [0.6, 18, 90]] as const).forEach(([pf, spm, dur], i) =>
     segs.push(seg({ kind: 'warm', name: 'warm', part: i + 1, parts: 3, dur, pf, spm })));
   for (let k = 0; k < 30; k++) {
     const watt = start + k * inc;
