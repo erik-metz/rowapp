@@ -459,6 +459,8 @@ const nl: Messages = {
     sprintMissed: 'Sprint voorbij – volgende keer meer druk!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} halen/min`,
     connectionLost: 'Verbinding met de roeitrainer verbroken – opnieuw verbinden…',
+    /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
+    testHrLost: 'Hartslagband verbroken – conditietest afgebroken. Verbind de band opnieuw en start de test nog een keer.',
     metronome: (mode: string) => `Metronoom: ${mode}`,
     tipInitial: 'De curve verschijnt na elke haal.',
     tipClean: '<span style="color:var(--ok);font-weight:700">Zuivere curve</span> – benen, rug en armen werken goed samen. Precies zo doorgaan!',
@@ -475,6 +477,7 @@ const nl: Messages = {
     suggestion: 'Advies',
     testTitle: (w: number) => `Conditietest: ${w} W`,
     testAborted: 'Conditietest afgebroken (te vroeg – pas vanaf trede 2 te beoordelen)',
+    testHrLost: 'Conditietest afgebroken: hartslagband verbroken',
     yourResult: 'Je resultaat',
     map: 'Maximaal vermogen (MAP)',
     ftp: 'Drempel (geschat)',

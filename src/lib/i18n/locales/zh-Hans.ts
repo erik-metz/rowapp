@@ -459,6 +459,8 @@ const zh: Messages = {
     sprintMissed: '冲刺结束——下次多加点力！',
     segment: (label: string, w: number, spm: number) => `${label}：${w} W · ${spm} 桨/分钟`,
     connectionLost: '与划船机的连接已断开——正在重新连接…',
+    /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
+    testHrLost: '心率带已断开——体能测试已中止。请重新连接心率带并重新开始测试。',
     metronome: (mode: string) => `节拍器：${mode}`,
     tipInitial: '每划一桨后显示曲线。',
     tipClean: '<span style="color:var(--ok);font-weight:700">曲线很干净</span>——腿、背和手臂配合得很好。就这样继续！',
@@ -475,6 +477,7 @@ const zh: Messages = {
     suggestion: '建议',
     testTitle: (w: number) => `体能测试：${w} W`,
     testAborted: '体能测试已中止（太早——从第 2 阶段起才能评估）',
+    testHrLost: '体能测试已中止：心率带已断开',
     yourResult: '你的结果',
     map: '最大功率（MAP）',
     ftp: '阈值（估算）',

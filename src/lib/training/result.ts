@@ -90,7 +90,7 @@ export function summarize(g: GameState, analyses: (CurveAnalysis | null)[], abor
   const dist = g.dispDist, secs = g.elapsed;
   let title = aborted ? m.result.ended : m.result.done;
   const tr = g.test && g.test.result;
-  if (g.test) title = tr ? m.result.testTitle(tr.map) : m.result.testAborted;
+  if (g.test) title = tr ? m.result.testTitle(tr.map) : g.test.hrLost ? m.result.testHrLost : m.result.testAborted;
   let test: RunResult['test'] = null;
   if (tr) {
     const prev = tests()[0];

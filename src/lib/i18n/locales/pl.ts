@@ -465,6 +465,8 @@ const pl: Messages = {
     sprintMissed: 'Koniec sprintu – następnym razem więcej nacisku!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} ruchów/min`,
     connectionLost: 'Utracono połączenie z ergometrem – ponowne łączenie…',
+    /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
+    testHrLost: 'Utracono pas tętna – test przerwany. Połącz ponownie pas i zacznij test od nowa.',
     metronome: (mode: string) => `Metronom: ${mode}`,
     tipInitial: 'Krzywa pojawia się po każdym ruchu.',
     tipClean: '<span style="color:var(--ok);font-weight:700">Czysta krzywa</span> – nogi, plecy i ręce dobrze ze sobą współpracują. Dokładnie tak dalej!',
@@ -481,6 +483,7 @@ const pl: Messages = {
     suggestion: 'Sugestia',
     testTitle: (w: number) => `Test wydolności: ${w} W`,
     testAborted: 'Test przerwany (za wcześnie – ocena możliwa dopiero od stopnia 2)',
+    testHrLost: 'Test przerwany: utracono pas tętna',
     yourResult: 'Twój wynik',
     map: 'Moc maksymalna (MAP)',
     ftp: 'Próg (szacunkowo)',

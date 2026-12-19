@@ -459,6 +459,8 @@ const es: Messages = {
     sprintMissed: 'Sprint terminado: ¡la próxima vez, más presión!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} paladas/min`,
     connectionLost: 'Conexión con el remoergómetro perdida: reconectando…',
+    /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
+    testHrLost: 'Banda de pulso desconectada: test interrumpido. Vuelve a conectar la banda y empieza el test de nuevo.',
     metronome: (mode: string) => `Metrónomo: ${mode}`,
     tipInitial: 'La curva aparece después de cada palada.',
     tipClean: '<span style="color:var(--ok);font-weight:700">Curva limpia</span>: piernas, espalda y brazos trabajan bien juntos. ¡Sigue exactamente así!',
@@ -475,6 +477,7 @@ const es: Messages = {
     suggestion: 'Sugerencia',
     testTitle: (w: number) => `Test de rendimiento: ${w} W`,
     testAborted: 'Test interrumpido (demasiado pronto: solo se evalúa a partir del escalón 2)',
+    testHrLost: 'Test interrumpido: se perdió la banda de pulso',
     yourResult: 'Tu resultado',
     map: 'Potencia máxima (MAP)',
     ftp: 'Umbral (estimado)',

@@ -148,7 +148,7 @@ describe("Training view – settings", () => {
 describe("step test goal line", () => {
   const steps = makeTestPlan(60).segs;
   const step = (n: number) => steps.find((x) => x.kind === "step" && x.n === n)!;
-  const T = (over: Partial<TestState> = {}): TestState => ({ lowFor: 0, lowStart: null, warned: -1, result: null, failT: null, goal: { step: 7, watt: 95 }, ...over });
+  const T = (over: Partial<TestState> = {}): TestState => ({ lowFor: 0, lowStart: null, warned: -1, result: null, failT: null, hadHr: false, hrGap: 0, hrLost: false, goal: { step: 7, watt: 95 }, ...over });
   it("intro in the warm-up, steps to go, the goal step, beyond it and the result in the cool-down", () => {
     expect(testGoalText(null, steps[0], de.view)).toBe("");
     expect(testGoalText(T(), steps[0], de.view)).toMatch(/Ziel: Stufe 7/);
@@ -170,7 +170,7 @@ describe("workout timeline", () => {
   });
   it("step test: steps up to two past the goal, further while you keep going", () => {
     const p = makeTestPlan(60);
-    const T: TestState = { lowFor: 0, lowStart: null, warned: -1, result: null, failT: null, goal: { step: 7, watt: 95 } };
+    const T: TestState = { lowFor: 0, lowStart: null, warned: -1, result: null, failT: null, hadHr: false, hrGap: 0, hrLost: false, goal: { step: 7, watt: 95 } };
     const steps = (pt: number) => timelineView(p, T, pt).segs.filter((s) => s.kind === "step").length;
     expect(steps(100)).toBe(9);
     expect(timelineView(p, T, 100).total).toBe(300 + 9 * 60);

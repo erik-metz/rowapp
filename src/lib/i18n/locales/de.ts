@@ -459,6 +459,8 @@ const de: Messages = {
     sprintMissed: 'Sprint vorbei – nächstes Mal mehr Druck!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} Züge/min`,
     connectionLost: 'Verbindung zum Rudergerät verloren – verbinde neu …',
+    /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
+    testHrLost: 'Pulsgurt getrennt – Leistungstest abgebrochen. Verbinde den Gurt neu und starte den Test noch einmal.',
     metronome: (mode: string) => `Metronom: ${mode}`,
     tipInitial: 'Die Kurve erscheint nach jedem Zug.',
     tipClean: '<span style="color:var(--ok);font-weight:700">Saubere Kurvenform</span> – Beine, Rücken und Arme arbeiten gut zusammen. Genau so weiter!',
@@ -475,6 +477,7 @@ const de: Messages = {
     suggestion: 'Empfehlung',
     testTitle: (w: number) => `Leistungstest: ${w} W`,
     testAborted: 'Leistungstest abgebrochen (zu früh – erst ab Stufe 2 auswertbar)',
+    testHrLost: 'Leistungstest abgebrochen: Pulsgurt getrennt',
     yourResult: 'Dein Ergebnis',
     map: 'Maximalleistung (MAP)',
     ftp: 'Schwelle (geschätzt)',

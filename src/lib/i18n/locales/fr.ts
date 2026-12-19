@@ -459,6 +459,8 @@ const fr: Messages = {
     sprintMissed: 'Sprint terminé – plus de pression la prochaine fois !',
     segment: (label: string, w: number, spm: number) => `${label} : ${w} W · ${spm} coups/min`,
     connectionLost: 'Connexion au rameur perdue – reconnexion…',
+    /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
+    testHrLost: 'Ceinture cardio perdue – test interrompu. Reconnecte la ceinture et relance le test.',
     metronome: (mode: string) => `Métronome : ${mode}`,
     tipInitial: 'La courbe apparaît après chaque coup.',
     tipClean: '<span style="color:var(--ok);font-weight:700">Courbe propre</span> – jambes, dos et bras travaillent bien ensemble. Continue exactement comme ça !',
@@ -475,6 +477,7 @@ const fr: Messages = {
     suggestion: 'Suggestion',
     testTitle: (w: number) => `Test de forme : ${w} W`,
     testAborted: 'Test interrompu (trop tôt – évaluable seulement à partir du palier 2)',
+    testHrLost: 'Test interrompu : ceinture cardio perdue',
     yourResult: 'Ton résultat',
     map: 'Puissance maximale (PMA)',
     ftp: 'Seuil (estimé)',
