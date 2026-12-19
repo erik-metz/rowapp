@@ -38,7 +38,17 @@ export interface TestState {
   failT: number | null;
   /** the step to reach, shown so the test is not open-ended */
   goal: { step: number; watt: number } | null;
+  /** a heart rate was seen during this test (only then does losing it stop the test) */
+  hadHr: boolean;
+  /** seconds without a heart rate so far */
+  hrGap: number;
+  /** the test was stopped because the heart rate was lost */
+  hrLost: boolean;
 }
+
+/** Seconds without a heart rate after which a step test stops: on top of the 5 s until a reading counts as stale,
+ *  this covers the strap's automatic reconnect (ble/heartRate.ts), so a short dropout does not end the test. */
+export const TEST_HR_LOST_SEC = 15;
 
 export interface GameState {
   active: boolean; finished: boolean; started: boolean; paused: boolean;
@@ -134,7 +144,7 @@ export class Game {
     s.plan = makePlan(mode, amount, s.intensity, s.ref);
     s.key = techKey(planKey(mode, amount, s.intensity), mode === 'test' ? undefined : cfg.technique);
     s.test = mode === 'test'
-      ? { lowFor: 0, lowStart: null, warned: -1, result: null, failT: null,
+      ? { lowFor: 0, lowStart: null, warned: -1, result: null, failT: null, hadHr: false, hrGap: 0, hrLost: false,
         goal: testGoal(s.plan.test!, d.lastTestMap?.() || Math.round(cfg.ref / 0.72)) }
       : null;
     s.bestGhost = cfg.best ? d.bestRun(s.key) : null;
@@ -293,6 +303,8 @@ export class Game {
       if (left <= 5) { s.sprintAnnounced = si + 1; this.banner(this.m().game.sprintSoon); this.d.voice.say(this.P().sprintSoon(next)); s.cue.at = this.now(); }
     }
     if (s.started && !s.paused) this.opponentTick(si, pt, dt, activeRowing);
+    if (s.test) this.testHrCheck(dt);
+    if (s.finished) return;
     if (s.test && s.started) this.testCheck(seg, dt);
     if (s.finished) return;
     // test cool-down: stopping rowing ends the workout
@@ -352,6 +364,19 @@ export class Game {
       if (T.lowFor > 4 && T.warned !== seg.n) { T.warned = seg.n!; this.banner(this.m().game.hold(seg.watt)); this.d.voice.say(this.P().testLow(seg)[seg.n! % 2]); }
       if (T.lowFor >= 15) this.finishTest(T.lowStart);
     } else { T.lowFor = 0; T.lowStart = null; }
+  }
+  /** Step test with a strap: the heart rate is part of the result (maximum and threshold heart rate), so a test
+   *  that loses it stops instead of running on without it. Once the result is in, the cool-down runs on. */
+  testHrCheck(dt: number) {
+    const T = this.s.test!;
+    if (T.result) return;
+    if (this.d.hr?.() != null) { T.hadHr = true; T.hrGap = 0; return; }
+    if (!T.hadHr) return;
+    T.hrGap += dt;
+    if (T.hrGap < TEST_HR_LOST_SEC) return;
+    T.hrLost = true;
+    this.banner(this.m().game.testHrLost);
+    this.finish(true);
   }
   finishTest(failT: number) {
     const s = this.s, T = s.test!;
@@ -486,7 +511,8 @@ export class Game {
       aborted = false;
       Object.assign(T.result, testHr(s.plan!, T.failT ?? s.elapsed, T.result.ftp, s.strokeLog));
     }
-    this.d.voice.say(T?.result && T.failT == null ? P.testEnd(T.result.map) : aborted ? P.aborted() : P.finish());
+    this.d.voice.say(T?.hrLost ? this.m().game.testHrLost
+      : T?.result && T.failT == null ? P.testEnd(T.result.map) : aborted ? P.aborted() : P.finish());
     this.d.onFinish(aborted);
   }
 }

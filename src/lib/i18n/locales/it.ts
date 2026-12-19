@@ -459,6 +459,8 @@ const it: Messages = {
     sprintMissed: 'Sprint finito – la prossima volta più pressione!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} colpi/min`,
     connectionLost: 'Connessione al vogatore persa – riconnessione…',
+    /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
+    testHrLost: 'Fascia cardio scollegata – test interrotto. Ricollega la fascia e ricomincia il test.',
     metronome: (mode: string) => `Metronomo: ${mode}`,
     tipInitial: 'La curva appare dopo ogni passata.',
     tipClean: '<span style="color:var(--ok);font-weight:700">Curva pulita</span> – gambe, schiena e braccia lavorano bene insieme. Continua proprio così!',
@@ -475,6 +477,7 @@ const it: Messages = {
     suggestion: 'Suggerimento',
     testTitle: (w: number) => `Test di forma: ${w} W`,
     testAborted: 'Test interrotto (troppo presto – valutabile solo dal gradino 2)',
+    testHrLost: 'Test interrotto: fascia cardio scollegata',
     yourResult: 'Il tuo risultato',
     map: 'Potenza massima (MAP)',
     ftp: 'Soglia (stimata)',

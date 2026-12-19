@@ -459,6 +459,8 @@ const pt: Messages = {
     sprintMissed: 'Sprint encerrado – da próxima vez, mais pressão!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} remadas/min`,
     connectionLost: 'Conexão com o remo ergômetro perdida – reconectando…',
+    /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
+    testHrLost: 'Cinta cardíaca desconectada – teste interrompido. Reconecte a cinta e comece o teste de novo.',
     metronome: (mode: string) => `Metrônomo: ${mode}`,
     tipInitial: 'A curva aparece depois de cada remada.',
     tipClean: '<span style="color:var(--ok);font-weight:700">Curva limpa</span> – pernas, costas e braços trabalham bem juntos. Continue exatamente assim!',
@@ -475,6 +477,7 @@ const pt: Messages = {
     suggestion: 'Sugestão',
     testTitle: (w: number) => `Teste de desempenho: ${w} W`,
     testAborted: 'Teste interrompido (cedo demais – só pode ser avaliado a partir do estágio 2)',
+    testHrLost: 'Teste interrompido: cinta cardíaca desconectada',
     yourResult: 'Seu resultado',
     map: 'Potência máxima (MAP)',
     ftp: 'Limiar (estimado)',

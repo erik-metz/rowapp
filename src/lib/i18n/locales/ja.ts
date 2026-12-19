@@ -459,6 +459,8 @@ const ja: Messages = {
     sprintMissed: 'スプリント終了――次はもっと力を！',
     segment: (label: string, w: number, spm: number) => `${label}：${w} W · ${spm} 回/分`,
     connectionLost: 'ローイングマシンとの接続が切れました。再接続中…',
+    /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
+    testHrLost: '心拍ベルトの接続が切れたため、体力テストを中止しました。ベルトを再接続して、テストをやり直してください。',
     metronome: (mode: string) => `メトロノーム：${mode}`,
     tipInitial: 'ストロークごとにカーブが表示されます。',
     tipClean: '<span style="color:var(--ok);font-weight:700">きれいなカーブ</span>――脚、背中、腕がうまく連動しています。この調子で！',
@@ -475,6 +477,7 @@ const ja: Messages = {
     suggestion: 'おすすめ',
     testTitle: (w: number) => `体力テスト：${w} W`,
     testAborted: '体力テストを中断しました（早すぎます――ステージ 2 以降から評価できます）',
+    testHrLost: '体力テストを中止しました：心拍ベルトの接続が切れました',
     yourResult: 'あなたの結果',
     map: '最大パワー（MAP）',
     ftp: '閾値（推定）',

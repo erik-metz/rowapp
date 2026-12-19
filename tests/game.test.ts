@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Game } from "@/lib/training/game";
+import { Game, TEST_HR_LOST_SEC } from "@/lib/training/game";
 import { dataIn, dev, deviceHooks } from "@/lib/ble/device";
 import { forces, forcesIn } from "@/lib/analysis/forces";
 import { simCurve } from "@/lib/analysis/curve";
@@ -110,6 +110,29 @@ describe("Game flow (simulation)", () => {
     const res = summarize(s, forces.analyses, false, 40, de, makeFmt("de-DE"));
     expect(res.test?.map).toBe(tr.map);
     expect(res.rows.at(-1)!.label).toMatch(/Cooldown/);
+  });
+
+  it("step test: a heart-rate strap that stays lost stops the test without a result", () => {
+    // strap works for 7 min, then no reading any more (steps start at 5:00)
+    const { game, said, finished } = run("test", 0, () => 1.02, de, { hr: () => (clock < 7 * 60000 ? 130 : null) });
+    expect(finished).toBe(true);
+    const s = game.s;
+    expect(s.test!.hrLost).toBe(true);
+    expect(s.test!.result).toBeNull();
+    expect(s.elapsed).toBeGreaterThan(7 * 60 + TEST_HR_LOST_SEC - 1);
+    expect(s.elapsed).toBeLessThan(7 * 60 + TEST_HR_LOST_SEC + 2);
+    expect(said.at(-1)).toBe(de.game.testHrLost);
+    expect(summarize(s, forces.analyses, true, 40, de, makeFmt("de-DE")).title).toBe(de.result.testHrLost);
+  });
+
+  it("step test: a short heart-rate dropout or no strap at all does not stop the test", () => {
+    const gap = run("test", 0, (t) => (t < 540 ? 1.02 : 0.7), de,
+      { hr: () => (clock > 7 * 60000 && clock < 7 * 60000 + (TEST_HR_LOST_SEC - 3) * 1000 ? null : 130) });
+    expect(gap.finished).toBe(false);
+    expect(gap.game.s.test!.result).not.toBeNull();
+    const none = run("test", 0, (t) => (t < 540 ? 1.02 : 0.7), de, { hr: () => null });
+    expect(none.finished).toBe(false);
+    expect(none.game.s.test!.result).not.toBeNull();
   });
 
   it("step test: stopping to row in the cool-down ends the workout (the test still counts)", () => {

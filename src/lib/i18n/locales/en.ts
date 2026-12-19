@@ -461,6 +461,8 @@ const en = {
     sprintMissed: 'Sprint over – more pressure next time!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} strokes/min`,
     connectionLost: 'Connection to the rowing machine lost – reconnecting …',
+    /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
+    testHrLost: 'Heart-rate strap lost – fitness test stopped. Reconnect the strap and start the test again.',
     metronome: (mode: string) => `Metronome: ${mode}`,
     tipInitial: 'The curve appears after every stroke.',
     tipClean: '<span style="color:var(--ok);font-weight:700">Clean curve shape</span> – legs, back and arms work well together. Keep it exactly like that!',
@@ -477,6 +479,7 @@ const en = {
     suggestion: 'Suggestion',
     testTitle: (w: number) => `Fitness test: ${w} W`,
     testAborted: 'Fitness test stopped (too early – it can be evaluated from step 2 on)',
+    testHrLost: 'Fitness test stopped: the heart-rate strap was lost',
     yourResult: 'Your result',
     map: 'Maximum power (MAP)',
     ftp: 'Threshold (estimated)',
