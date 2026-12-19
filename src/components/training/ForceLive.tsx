@@ -3,7 +3,7 @@
  *  colored fields (orange = the fault, green = clean), the technique score and at most one short cue.
  *  Redrawn when a new stroke curve arrives, and after every impulse of the drive with the RowApp Sensor (live). */
 import { useEffect, useRef } from "react";
-import { TARGET_MEAN } from "@/lib/analysis/curve";
+import { targetMean } from "@/lib/analysis/curve";
 import { forces } from "@/lib/session";
 import { targetPeakFor } from "@/lib/ui/forceChart";
 import { drawForceLive } from "@/lib/ui/forceLive";
@@ -22,7 +22,7 @@ export default function ForceLive({ register }: { register: Register }) {
     const view = canvas.current;
     const done = forces.list[forces.list.length - 1] ?? null, live = forces.live;
     const curve = live && live.length >= 2 ? live : done;
-    const tp = f.tg.power ? Math.round(targetPeakFor(f.tg.watt, f.tg.spm, f.s.strokeLen, TARGET_MEAN)) : null;
+    const tp = f.tg.power ? Math.round(targetPeakFor(f.tg.watt, f.tg.spm, f.s.strokeLen, targetMean())) : null;
     const key = `${tp}|${f.scale}`;
     if (!view.dirty && curve === last.current.curve && key === last.current.key) return;
     last.current = { curve, key };

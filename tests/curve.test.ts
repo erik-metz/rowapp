@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { analyzeCurve, idealAt, lensWindow, seenBySensor, simCurve, targetAt, TARGET_MEAN } from "@/lib/analysis/curve";
+import { analyzeCurve, engineSeen, idealAt, lensWindow, seenBySensor, setCurveModel, simCurve, targetAt, targetMean } from "@/lib/analysis/curve";
 import { loadPrototype, plain, rng } from "./prototype";
 
 const proto = loadPrototype();
@@ -26,7 +26,7 @@ describe("Force-curve analysis – the sensor's view", () => {
     expect(targetAt(0)).toBeLessThan(0.05);
     expect(targetAt(0.2)).toBeLessThan(0.4);
     expect(targetAt(1)).toBeGreaterThan(0.4);
-    expect(TARGET_MEAN).toBeGreaterThan(0.5);
+    expect(targetMean("esp")).toBeGreaterThan(0.5);
   });
   it("a measured stroke like the WP1000's (2026-12-17) scores about 70–80 instead of about 50", () => {
     const c = [6, 17, 34, 54, 74, 93, 112, 130, 146, 157, 162, 158, 152, 144, 137, 129, 119, 111, 106, 101, 96, 93, 89, 85];
@@ -63,5 +63,40 @@ describe("Force-curve analysis – findings", () => {
   it("jagged curve", () => {
     const a = analyzeCurve(curve((x) => targetAt(x) * (1 + 0.4 * Math.sin(x * 60)), 40))!;
     expect(a.issues).toContain("jagged");
+  });
+});
+
+describe("Force-curve analysis – RowApp Sensor (curves from rower/engine.ts)", () => {
+  it("the ideal stroke rowed through the simulated flywheel and the engine scores full marks", () => {
+    const c = engineSeen(idealAt);
+    expect(c.length).toBeGreaterThan(10);
+    // the engine sees the drive once the handle pulls harder than the water brakes: the curve starts high
+    expect(c[0] / Math.max(...c)).toBeGreaterThan(0.25);
+    const a = analyzeCurve(c, "sensor")!;
+    expect(a.score).toBeGreaterThanOrEqual(95);
+    expect(a.issues).toEqual([]);
+    // the ESP Rowing Monitor target (starting near zero) would mark that same stroke down
+    expect(analyzeCurve(c, "esp")!.score).toBeLessThan(50);
+  });
+  it("a measured stroke from the step test (2026-12-19): early leg peak, sag, arm bump → middling score with a dip", () => {
+    const c = [290, 377, 460, 539, 545, 521, 460, 452, 451, 449, 434, 416, 400, 365, 323, 282, 282, 303, 339, 338, 309, 245, 176, 102];
+    const a = analyzeCurve(c, "sensor")!;
+    expect(a.score).toBeGreaterThanOrEqual(45);
+    expect(a.score).toBeLessThan(80);
+    expect(a.issues).toContain("dip");
+  });
+  it("faulty strokes score lower than clean ones", () => {
+    const late = analyzeCurve(engineSeen((x) => Math.sin(Math.PI * Math.pow(x, 2.2))), "sensor")!;
+    expect(late.score).toBeLessThan(75);
+    expect(late.issues.some((k) => k === "latePeak" || k === "armsEarly")).toBe(true);
+  });
+  it("simulated strokes follow the active model", () => {
+    setCurveModel("sensor");
+    try {
+      const r = rng(7), scores: number[] = [];
+      for (let i = 0; i < 200; i++) scores.push(analyzeCurve(simCurve(20 + r() * 150, 1.8 + r() * 2, r))!.score);
+      const sorted = scores.sort((a, b) => a - b);
+      expect(sorted[Math.floor(sorted.length * 0.8)]).toBeGreaterThanOrEqual(85);
+    } finally { setCurveModel("esp"); }
   });
 });

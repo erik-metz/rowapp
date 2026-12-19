@@ -19,6 +19,11 @@ redistribution, and the app needs nothing but the impulses.
   stroke seen through the sensor; compared with the textbook curve, good strokes scored only 45–67 (workout of
   2026-12-17: median 47, best 67; with the sensor target: median 78, best 93). The live curve of step 2 must use
   the same regression, so the target stays valid.
+- RowApp Sensor (2026-12-19): its curves come from `rower/engine.ts`, where the drive starts only once the handle
+  pulls harder than the water brakes, so even a perfect stroke starts at about 40 % of its peak. The lens target above
+  (starting near zero) scored the step test's strokes at a median of 19 and a perfect stroke at about 30. With the
+  sensor, the target is the ideal handle force rowed through a simulated flywheel and the engine itself
+  (`engineSeen`, `setCurveModel('sensor')` on connect). The same strokes now score a median of 62, and a perfect stroke 99.
 
 ## Solution
 
