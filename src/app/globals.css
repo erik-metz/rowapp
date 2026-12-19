@@ -480,6 +480,9 @@ tr.picked td { background: #4fb3ff14; }
 #game-new.focus .nv-focus { opacity: 1; visibility: visible; transform: none; transition: opacity .6s ease, transform .8s cubic-bezier(.2, .75, .25, 1), visibility 0s; }
 #game-new .nv-focus > .nv-pacer { flex: 1 1 auto; padding: calc(10px * var(--vs)) calc(20px * var(--vs)); }
 #game-new .nv-pacer-big .nv-pacer-word { font-size: calc(var(--fs-pacer) * 1.5); }
+#game-new .nv-focus-side { flex: 0 0 26%; display: flex; flex-direction: column; gap: calc(10px * var(--vs)); min-height: 0; }
+#game-new .nv-focus-side > .nv-panel { flex: 1 1 0; }
+#game-new .nv-focus:not([data-kind="cool"]) .nv-focus-side > .nv-hr { display: none; }
 #game-new .nv-race, #game-new .nv-force, #game-new .nv-bottom { transition: opacity .6s ease, transform .8s ease; }
 #game-new.focus .nv-race, #game-new.focus .nv-force, #game-new.focus .nv-bottom { opacity: 0; transform: scale(1.03); }
 @media (prefers-reduced-motion: reduce) {
@@ -503,6 +506,7 @@ tr.picked td { background: #4fb3ff14; }
   #game-new .nv-bottom > .nv-pacer { order: 3; grid-column: span 3; }
   #game-new.with-hr .nv-bottom > .nv-pacer { grid-column: span 2; }
   #game-new .nv-bottom > .nv-hr { order: 4; }
-  #game-new .nv-focus { transform-origin: 50% 85%; }
+  #game-new .nv-focus { transform-origin: 50% 85%; flex-direction: column; }
+  #game-new .nv-focus-side { flex: 0 0 34%; flex-direction: row; }
 }
 

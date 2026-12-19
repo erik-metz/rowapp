@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildPlan, coachDistAt, coachTimeAtDist, makePlan, makeTestPlan, MOD_BASE, segAt, TEST_MAX_SPM, testSteps, type Intensity, type Plan } from "@/lib/training/plan";
+import { buildPlan, coachDistAt, coachTimeAtDist, makePlan, makeTestPlan, INTENSITY, MOD_BASE, segAt, TEST_MAX_SPM, testSteps, type Intensity, type Plan } from "@/lib/training/plan";
 import { planLabel, runLabel, segLabel } from "@/lib/training/labels";
 import { makeFmt } from "@/lib/format";
 import de from "@/lib/i18n/locales/de";
@@ -18,8 +18,18 @@ const germanLabels = (plan: Plan) => ({
 describe("Plan generation – identical to the prototype (German labels)", () => {
   // deliberate change: the moderate base is 85 % of the steady power instead of 95 % (MOD_BASE)
   const modBlock = proto.INTENSITY.mod.block[0], modFill = proto.INTENSITY.mod.fill;
-  beforeAll(() => { modBlock[3] = MOD_BASE; modFill[2] = MOD_BASE; });
-  afterAll(() => { modBlock[3] = 0.95; modFill[2] = 0.95; });
+  // deliberate change: the warm-up stroke rate rises from 16 to 18 strokes/min (prototype: up to 19–22)
+  const protoWarm = () => (["easy", "mod", "hard"] as const).flatMap((k) => proto.INTENSITY[k].warm.map((w: number[], i: number) => [w, INTENSITY[k].warm[i][1]] as const));
+  let warmBefore: number[] = [];
+  beforeAll(() => {
+    modBlock[3] = MOD_BASE; modFill[2] = MOD_BASE;
+    warmBefore = protoWarm().map(([w]) => w[1]);
+    protoWarm().forEach(([w, spm]) => { w[1] = spm; });
+  });
+  afterAll(() => {
+    modBlock[3] = 0.95; modFill[2] = 0.95;
+    protoWarm().forEach(([w], i) => { w[1] = warmBefore[i]; });
+  });
   for (const ref of [20, 35, 60, 120]) {
     for (const int of INTS) {
       for (const min of [3, 10, 15, 20, 30, 45, 60, 90, 240]) {
@@ -37,6 +47,8 @@ describe("Plan generation – identical to the prototype (German labels)", () =>
       // deliberate change: the step stroke rate rises half as fast and stops at TEST_MAX_SPM (prototype: up to 34)
       const want = plain(proto.makePlan("test", 0, "mod", ref));
       want.segs.forEach((s: { kind: string; n?: number; spm: number }) => { if (s.kind === "step") s.spm = Math.min(TEST_MAX_SPM, 20 + Math.floor((s.n! - 1) / 2)); });
+      // and its warm-up rises from 16 to 18 strokes/min (prototype: 18–20)
+      want.segs.filter((s: { kind: string }) => s.kind === "warm").forEach((s: { spm: number }, i: number) => { s.spm = 16 + i; });
       expect(plain(germanLabels(makePlan("test", 0, "mod", ref)))).toEqual(want);
     });
   }
