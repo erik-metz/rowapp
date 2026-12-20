@@ -15,6 +15,8 @@ declare class HrPeripheralModule extends NativeModule<HrPeripheralModuleEvents> 
   startWatchWorkout(): Promise<void>;
   /** Ask for HealthKit access (iOS), so the browser can start the watch workout later in the background. */
   requestHealthAuthorization(): Promise<void>;
+  /** "Connect Apple Watch": ask for HealthKit access and refresh the paired / installed state (iOS). */
+  connectWatch(): Promise<void>;
   /** Ask the watch to end and save the workout. */
   endWatchWorkout(): void;
 }
