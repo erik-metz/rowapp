@@ -5,7 +5,14 @@
   <key>method</key><string>app-store-connect</string>
   <key>destination</key><string>upload</string>
   <key>teamID</key><string>GS338K2H7M</string>
-  <key>signingStyle</key><string>automatic</string>
+  <!-- Manual signing: the API key (role App Manager) may not use cloud-managed distribution certificates.
+       Uses the local "Apple Distribution" certificate and the App Store profile "RowApp App Store". -->
+  <key>signingStyle</key><string>manual</string>
+  <key>signingCertificate</key><string>Apple Distribution</string>
+  <key>provisioningProfiles</key>
+  <dict>
+    <key>app.openrowapp</key><string>RowApp App Store</string>
+  </dict>
   <key>manageAppVersionAndBuildNumber</key><false/>
 </dict>
 </plist>
