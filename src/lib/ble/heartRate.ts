@@ -123,6 +123,7 @@ async function setup() {
       companion.control = await (await server.getPrimaryService(COMPANION_UUID.service)).getCharacteristic(COMPANION_UUID.control);
     } catch { /* a normal strap */ }
     hr.source = 'ble'; hr.connected = true;
+    if (companion.control && companion.pendingEnd) void companionCommand('end');
     hrConn.set('connected', true, device.name || undefined);
   } catch (e) {
     console.error(e);
@@ -130,16 +131,28 @@ async function setup() {
   }
 }
 
-/** Control channel to the RowApp companion app, if the connected "strap" is one. */
-const companion: { control: BleChar | null } = { control: null };
+/** Control channel to the RowApp companion app, if the connected "strap" is one.
+ *  `pendingEnd`: an "end" that could not be delivered (connection lost at that moment); sent after the reconnect,
+ *  so the watch workout never keeps running after the rowing workout. */
+const companion: { control: BleChar | null; pendingEnd: boolean } = { control: null, pendingEnd: false };
+
+async function writeCommand(c: BleChar, cmd: 'start' | 'end') {
+  await c.writeValue(new TextEncoder().encode(JSON.stringify({ cmd })));
+}
 
 /** Send a command to the companion app (no-op for normal straps). `start`/`end` run the Apple Watch workout. */
 export async function companionCommand(cmd: 'start' | 'end') {
+  if (cmd === 'start') companion.pendingEnd = false;
   const c = companion.control;
-  if (!c || !hr.connected || hr.source !== 'ble') return;
+  if (!c || !hr.connected || hr.source !== 'ble') {
+    if (cmd === 'end' && hr.source === 'ble' && strap.wanted) companion.pendingEnd = true;
+    return;
+  }
   try {
-    await c.writeValue(new TextEncoder().encode(JSON.stringify({ cmd })));
+    await writeCommand(c, cmd);
+    if (cmd === 'end') companion.pendingEnd = false;
   } catch (e) {
+    if (cmd === 'end') companion.pendingEnd = true;
     console.warn('companion command failed', cmd, e);
   }
 }

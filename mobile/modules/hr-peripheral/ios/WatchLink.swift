@@ -30,6 +30,15 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate {
   private var session: HKWorkoutSession?
   private var installed = false
   private(set) var heartRate = 0
+  /// The RowApp browser started this watch workout (so it also owns the end).
+  private var startedByBrowser = false
+  /// "start" was sent to the watch, the mirrored session has not arrived yet.
+  private var startPending = false
+  /// "end" arrived while the watch workout was still starting: end it as soon as it is mirrored.
+  private var pendingEnd = false
+  /// Ends a browser-started watch workout when the browser stays disconnected (tab closed, laptop asleep).
+  private var orphanTimer: DispatchWorkItem?
+  static let orphanTimeout: TimeInterval = 180
 
   var active: Bool { session != nil }
 
@@ -42,6 +51,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate {
     installed = true
     // The RowApp browser starts the watch workout with the first strokes and ends it with the workout.
     HrPeripheral.shared.onCommand = { [weak self] cmd in self?.handle(cmd) }
+    HrPeripheral.shared.onSubscriberCount = { [weak self] n in self?.subscribersChanged(n) }
     store.workoutSessionMirroringStartHandler = { [weak self] mirrored in
       DispatchQueue.main.async { self?.attach(mirrored) }
     }
@@ -60,14 +70,31 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate {
   private func handle(_ cmd: String) {
     switch cmd {
     case "start":
-      guard !active else { return }
+      pendingEnd = false
+      guard !active, !startPending else { return }
+      startedByBrowser = true
+      startPending = true
       Task {
-        do { try await self.startOnWatch() } catch {
-          DispatchQueue.main.async { self.emit?("onError", ["message": error.localizedDescription]) }
+        do {
+          try await self.startOnWatch()
+          // The watch did not pick it up (e.g. out of range): allow the next "start".
+          DispatchQueue.main.asyncAfter(deadline: .now() + 60) {
+            if self.startPending && !self.active {
+              self.startPending = false
+              self.startedByBrowser = false
+              self.pendingEnd = false
+            }
+          }
+        } catch {
+          DispatchQueue.main.async {
+            self.startPending = false
+            self.startedByBrowser = false
+            self.emit?("onError", ["message": error.localizedDescription])
+          }
         }
       }
     case "end":
-      endOnWatch()
+      if active { endOnWatch() } else if startPending { pendingEnd = true }
     default:
       break
     }
@@ -92,11 +119,32 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate {
     // Start broadcasting even if nobody pressed "Start" in the app.
     let ble = HrPeripheral.shared
     if !ble.isRunning { ble.start(name: HrPeripheral.defaultName) }
+    startPending = false
     emitState()
+    if pendingEnd {
+      pendingEnd = false
+      endOnWatch()
+    }
+  }
+
+  private func subscribersChanged(_ count: Int) {
+    orphanTimer?.cancel()
+    orphanTimer = nil
+    guard count == 0, active, startedByBrowser else { return }
+    let work = DispatchWorkItem { [weak self] in
+      guard let self, self.active, self.startedByBrowser else { return }
+      self.endOnWatch()
+    }
+    orphanTimer = work
+    DispatchQueue.main.asyncAfter(deadline: .now() + WatchLink.orphanTimeout, execute: work)
   }
 
   private func detach() {
     session = nil
+    startedByBrowser = false
+    startPending = false
+    orphanTimer?.cancel()
+    orphanTimer = nil
     heartRate = 0
     emitState()
   }
