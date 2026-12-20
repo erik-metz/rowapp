@@ -1,5 +1,6 @@
 import ExpoModulesCore
 import HealthKit
+import WatchConnectivity
 
 /// Messages between the watch and the iPhone over the mirrored workout session.
 /// Keep in sync with targets/watch/WorkoutManager.swift.
@@ -21,7 +22,7 @@ public class CompanionAppDelegate: BaseExpoAppDelegateSubscriber, ExpoAppDelegat
 
 /// iPhone side of the watch workout (Plan 11.2): receives the mirrored HKWorkoutSession and forwards each
 /// heart rate natively to the Bluetooth heart-rate service, so it keeps flowing while the app is in the background.
-final class WatchLink: NSObject, HKWorkoutSessionDelegate {
+final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
   static let shared = WatchLink()
 
   var emit: ((String, [String: Any]) -> Void)?
@@ -43,7 +44,23 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate {
   var active: Bool { session != nil }
 
   func snapshot() -> [String: Any] {
-    ["available": HKHealthStore.isHealthDataAvailable(), "active": active, "bpm": heartRate]
+    let wc = WCSession.isSupported() && WCSession.default.activationState == .activated ? WCSession.default : nil
+    return [
+      "available": HKHealthStore.isHealthDataAvailable(),
+      "active": active,
+      "bpm": heartRate,
+      "paired": wc?.isPaired ?? false,
+      "installed": wc?.isWatchAppInstalled ?? false,
+      // Only the share status of workouts is visible to the app (read access stays private by design).
+      "authorized": store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized,
+    ]
+  }
+
+  /** "Connect Apple Watch": HealthKit access plus a fresh paired / installed check. */
+  func connect() async throws {
+    install()
+    try await requestAuthorization()
+    DispatchQueue.main.async { self.emitState() }
   }
 
   func install() {
@@ -54,6 +71,11 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate {
     HrPeripheral.shared.onSubscriberCount = { [weak self] n in self?.subscribersChanged(n) }
     store.workoutSessionMirroringStartHandler = { [weak self] mirrored in
       DispatchQueue.main.async { self?.attach(mirrored) }
+    }
+    // Only to learn whether a watch is paired and RowApp is installed on it.
+    if WCSession.isSupported() {
+      WCSession.default.delegate = self
+      WCSession.default.activate()
     }
   }
 
@@ -176,5 +198,22 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate {
 
   func workoutSession(_ workoutSession: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: Error?) {
     DispatchQueue.main.async { self.detach() }
+  }
+
+  // MARK: WCSessionDelegate
+
+  func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+    DispatchQueue.main.async { self.emitState() }
+  }
+
+  func sessionWatchStateDidChange(_ session: WCSession) {
+    DispatchQueue.main.async { self.emitState() }
+  }
+
+  func sessionDidBecomeInactive(_ session: WCSession) {}
+
+  func sessionDidDeactivate(_ session: WCSession) {
+    // The user switched to another watch: activate again for the new one.
+    session.activate()
   }
 }

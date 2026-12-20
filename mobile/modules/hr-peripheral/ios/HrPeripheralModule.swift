@@ -49,6 +49,10 @@ public class HrPeripheralModule: Module {
       try await self.watch.requestAuthorization()
     }
 
+    AsyncFunction("connectWatch") { () async throws in
+      try await self.watch.connect()
+    }
+
     Function("endWatchWorkout") {
       self.watch.endOnWatch()
     }

@@ -17,6 +17,12 @@ export type WatchState = {
   active: boolean;
   /** last heart rate from the watch, 0 if none yet */
   bpm: number;
+  /** an Apple Watch is paired with this iPhone */
+  paired: boolean;
+  /** the RowApp watch app is installed on the paired watch */
+  installed: boolean;
+  /** the user allowed RowApp to save workouts to Apple Health */
+  authorized: boolean;
 };
 
 export type HrPeripheralModuleEvents = {

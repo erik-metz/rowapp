@@ -62,13 +62,17 @@ class HrPeripheralModule : Module() {
     Function("setHeartRate") { bpm: Int, rr: List<Int>? -> setHeartRate(bpm, rr ?: emptyList()) }
 
     // No Apple Watch on Android; a Wear OS app is a later stage (Plan 11).
-    Function("getWatchState") { mapOf("available" to false, "active" to false, "bpm" to 0) }
+    Function("getWatchState") {
+      mapOf("available" to false, "active" to false, "bpm" to 0, "paired" to false, "installed" to false, "authorized" to false)
+    }
 
     AsyncFunction("startWatchWorkout") { throw UnsupportedOperationException("No Apple Watch on Android") }
 
     Function("endWatchWorkout") { }
 
     AsyncFunction("requestHealthAuthorization") { }
+
+    AsyncFunction("connectWatch") { }
 
     OnDestroy { stop() }
   }

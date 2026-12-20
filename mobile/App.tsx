@@ -1,7 +1,6 @@
-import { useKeepAwake } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Linking, PermissionsAndroid, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import HrPeripheral, { type PeripheralState, type WatchState } from './modules/hr-peripheral';
 import { messages } from './src/i18n';
@@ -22,14 +21,11 @@ async function ensurePermissions(): Promise<boolean> {
 }
 
 export default function App() {
-  useKeepAwake();
   const m = useMemo(messages, []);
   const [state, setState] = useState<PeripheralState>(() => HrPeripheral.getState());
   const [watch, setWatch] = useState<WatchState>(() => HrPeripheral.getWatchState());
   const [error, setError] = useState<string | null>(null);
-  const [simOn, setSimOn] = useState(false);
-  const [baseBpm, setBaseBpm] = useState(120);
-  const [simBpm, setSimBpm] = useState(120);
+  const [connecting, setConnecting] = useState(false);
 
   useEffect(() => {
     const subs = [
@@ -44,35 +40,13 @@ export default function App() {
     return () => subs.forEach((s) => s.remove());
   }, []);
 
-  // Broadcast as a heart-rate strap right away, so the browser can pair at any time. On iOS also ask for HealthKit
-  // access now: later the browser starts the watch workout while this app may be in the background.
+  // Broadcast as a heart-rate strap right away, so the browser can pair at any time.
   useEffect(() => {
     void start();
-    if (Platform.OS === 'ios' && HrPeripheral.getWatchState().available) {
-      HrPeripheral.requestHealthAuthorization().catch((e) => setError(e instanceof Error ? e.message : String(e)));
-    }
     void checkForUpdate();
   }, []);
 
-  // Simulated heart rate (testing only): the chosen value with a little drift, once per second.
-  // The native side ignores it while a watch workout runs.
   const advertising = state.advertising;
-  useEffect(() => {
-    if (!simOn || !advertising || watch.active) return;
-    const id = setInterval(() => {
-      const value = Math.round(baseBpm + (Math.random() * 4 - 2));
-      setSimBpm(value);
-      HrPeripheral.setHeartRate(value, [Math.round(60000 / value)]);
-    }, 1000);
-    return () => clearInterval(id);
-  }, [simOn, advertising, baseBpm, watch.active]);
-
-  // When the watch workout ends, switch the simulation off so it cannot end up in the next workout.
-  const watchWasActive = useRef(watch.active);
-  useEffect(() => {
-    if (!watch.active && watchWasActive.current) setSimOn(false);
-    watchWasActive.current = watch.active;
-  }, [watch.active]);
 
   async function start() {
     setError(null);
@@ -85,7 +59,21 @@ export default function App() {
 
   function stop() {
     HrPeripheral.stop();
-    setSimOn(false);
+  }
+
+  /** HealthKit access (the browser later starts the watch workout while this app may be in the background)
+   *  and a fresh check that a watch is paired and RowApp is installed on it. */
+  async function connectWatch() {
+    setError(null);
+    setConnecting(true);
+    try {
+      await HrPeripheral.connectWatch();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setWatch(HrPeripheral.getWatchState());
+      setConnecting(false);
+    }
   }
 
   const problem =
@@ -97,7 +85,13 @@ export default function App() {
   const connected = state.subscribers > 0;
   const statusText = connected ? m.status.connected(state.subscribers) : advertising ? m.status.advertising : m.status.idle;
   const statusColor = connected ? colors.ok : advertising ? colors.accent : colors.muted;
-  const shownBpm = watch.active ? (watch.bpm > 0 ? watch.bpm : null) : simOn ? simBpm : null;
+  const watchReady = watch.paired && watch.installed && watch.authorized;
+  const watchText =
+    watch.active ? m.watch.running
+    : watchReady ? m.watch.ready
+    : !watch.paired ? m.watch.notPaired
+    : !watch.installed ? m.watch.install
+    : m.watch.connectHint;
 
   return (
     <View style={styles.root}>
@@ -111,9 +105,9 @@ export default function App() {
             <View style={[styles.dot, { backgroundColor: statusColor }]} />
             <Text style={styles.status}>{statusText}</Text>
           </View>
-          {advertising && (watch.active || simOn) && (
+          {advertising && watch.active && (
             <Text style={styles.bpm}>
-              {shownBpm ?? '--'} <Text style={styles.unit}>{m.bpm}</Text>
+              {watch.bpm > 0 ? watch.bpm : '--'} <Text style={styles.unit}>{m.bpm}</Text>
             </Text>
           )}
         </View>
@@ -133,10 +127,18 @@ export default function App() {
         <Text style={styles.text}>{m.howTo(Platform.OS === 'ios' ? BLE_NAME : 'RowApp')}</Text>
 
         {Platform.OS === 'ios' && watch.available && (
-          <View style={[styles.card, watch.active && { borderColor: colors.ok }]}>
-            <Text style={styles.label}>{m.watch.title}</Text>
+          <View style={[styles.card, (watch.active || watchReady) && { borderColor: colors.ok }]}>
+            <View style={styles.row}>
+              <View style={[styles.dot, { backgroundColor: watch.active || watchReady ? colors.ok : colors.muted }]} />
+              <Text style={styles.label}>{watchReady || watch.active ? m.watch.connected : m.watch.title}</Text>
+            </View>
             {/* Start and end come from the RowApp browser (first stroke / end of the workout), not from here. */}
-            <Text style={styles.text}>{watch.active ? m.watch.running : m.watch.auto}</Text>
+            <Text style={styles.text}>{watchText}</Text>
+            {!watchReady && !watch.active && (
+              <Pressable style={[styles.button, styles.primary]} onPress={connectWatch} disabled={connecting}>
+                <Text style={[styles.buttonText, styles.primaryText]}>{m.watch.connect}</Text>
+              </Pressable>
+            )}
           </View>
         )}
 
@@ -152,26 +154,6 @@ export default function App() {
           </Pressable>
         )}
 
-        {!watch.active && (
-          <View style={styles.card}>
-            <View style={[styles.row, styles.between]}>
-              <Text style={styles.label}>{m.testHr}</Text>
-              <Switch value={simOn} onValueChange={setSimOn} trackColor={{ true: colors.accent }} />
-            </View>
-            {simOn && (
-              <View style={styles.row}>
-                <Pressable style={styles.step} onPress={() => setBaseBpm((b) => Math.max(40, b - 5))}>
-                  <Text style={styles.buttonText}>−5</Text>
-                </Pressable>
-                <Text style={styles.stepValue}>{baseBpm}</Text>
-                <Pressable style={styles.step} onPress={() => setBaseBpm((b) => Math.min(220, b + 5))}>
-                  <Text style={styles.buttonText}>+5</Text>
-                </Pressable>
-              </View>
-            )}
-            <Text style={[styles.muted, styles.note]}>{m.simNote}</Text>
-          </View>
-        )}
       </ScrollView>
     </View>
   );
@@ -183,11 +165,9 @@ const styles = StyleSheet.create({
   title: { color: colors.fg, fontSize: 28, fontWeight: '700' },
   text: { color: colors.fg, fontSize: 16, lineHeight: 22 },
   muted: { color: colors.muted, fontSize: 15, lineHeight: 21 },
-  note: { fontSize: 13 },
   label: { color: colors.muted, fontSize: 13, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
   card: { backgroundColor: colors.panel, borderColor: colors.line, borderWidth: 1, borderRadius: 18, padding: 18, gap: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  between: { justifyContent: 'space-between' },
   dot: { width: 12, height: 12, borderRadius: 6 },
   status: { color: colors.fg, fontSize: 18, fontWeight: '600', flexShrink: 1 },
   bpm: { color: colors.fg, fontSize: 56, fontWeight: '700', fontVariant: ['tabular-nums'] },
@@ -196,6 +176,4 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: colors.accent },
   buttonText: { color: colors.fg, fontSize: 17, fontWeight: '600' },
   primaryText: { color: '#04121f' },
-  step: { backgroundColor: colors.panel2, borderRadius: 12, minWidth: 64, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  stepValue: { color: colors.fg, fontSize: 28, fontWeight: '700', minWidth: 64, textAlign: 'center', fontVariant: ['tabular-nums'] },
 });
