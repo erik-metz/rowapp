@@ -51,7 +51,7 @@ const en: Messages = {
     hint: 'Or open RowApp on the watch and tap Start workout. The workout is saved to Apple Health.',
     auto: 'The watch workout starts automatically with your first strokes in RowApp and ends with the workout. It is saved to Apple Health.',
   },
-  error: (msg) => `Bluetooth error: ${msg}`,
+  error: (msg) => `Error: ${msg}`,
 };
 
 const de: Messages = {
@@ -84,7 +84,7 @@ const de: Messages = {
     hint: 'Oder öffne RowApp auf der Uhr und tippe auf Training starten. Das Training wird in Apple Health gespeichert.',
     auto: 'Das Training auf der Uhr startet automatisch mit deinen ersten Schlägen in RowApp und endet mit dem Training. Es wird in Apple Health gespeichert.',
   },
-  error: (msg) => `Bluetooth-Fehler: ${msg}`,
+  error: (msg) => `Fehler: ${msg}`,
 };
 
 const es: Messages = {
@@ -117,7 +117,7 @@ const es: Messages = {
     hint: 'O abre RowApp en el reloj y toca Iniciar entrenamiento. El entrenamiento se guarda en Apple Salud.',
     auto: 'El entrenamiento en el reloj empieza automáticamente con tus primeras paladas en RowApp y termina con el entrenamiento. Se guarda en Apple Salud.',
   },
-  error: (msg) => `Error de Bluetooth: ${msg}`,
+  error: (msg) => `Error: ${msg}`,
 };
 
 const fr: Messages = {
@@ -150,7 +150,7 @@ const fr: Messages = {
     hint: 'Ou ouvre RowApp sur la montre et touche Démarrer l’entraînement. L’entraînement est enregistré dans Apple Santé.',
     auto: 'L’entraînement sur la montre démarre automatiquement avec tes premiers coups dans RowApp et se termine avec la séance. Il est enregistré dans Apple Santé.',
   },
-  error: (msg) => `Erreur Bluetooth : ${msg}`,
+  error: (msg) => `Erreur : ${msg}`,
 };
 
 const it: Messages = {
@@ -183,7 +183,7 @@ const it: Messages = {
     hint: 'Oppure apri RowApp sull’orologio e tocca Avvia allenamento. L’allenamento viene salvato in Apple Salute.',
     auto: 'L’allenamento sull’orologio parte automaticamente con le prime palate in RowApp e termina con l’allenamento. Viene salvato in Apple Salute.',
   },
-  error: (msg) => `Errore Bluetooth: ${msg}`,
+  error: (msg) => `Errore: ${msg}`,
 };
 
 const pt: Messages = {
@@ -216,7 +216,7 @@ const pt: Messages = {
     hint: 'Ou abra a RowApp no relógio e toque em Iniciar treino. O treino é guardado no Apple Saúde.',
     auto: 'O treino no relógio começa automaticamente com as primeiras remadas na RowApp e termina com o treino. É guardado no Apple Saúde.',
   },
-  error: (msg) => `Erro de Bluetooth: ${msg}`,
+  error: (msg) => `Erro: ${msg}`,
 };
 
 const nl: Messages = {
@@ -249,7 +249,7 @@ const nl: Messages = {
     hint: 'Of open RowApp op het horloge en tik op Training starten. De training wordt bewaard in Apple Gezondheid.',
     auto: 'De training op het horloge start automatisch met je eerste halen in RowApp en stopt met de training. Ze wordt bewaard in Apple Gezondheid.',
   },
-  error: (msg) => `Bluetooth-fout: ${msg}`,
+  error: (msg) => `Fout: ${msg}`,
 };
 
 const pl: Messages = {
@@ -282,7 +282,7 @@ const pl: Messages = {
     hint: 'Albo otwórz RowApp na zegarku i dotknij Rozpocznij trening. Trening zostanie zapisany w aplikacji Zdrowie.',
     auto: 'Trening na zegarku zaczyna się automatycznie z pierwszymi pociągnięciami w RowApp i kończy razem z treningiem. Zostaje zapisany w aplikacji Zdrowie.',
   },
-  error: (msg) => `Błąd Bluetooth: ${msg}`,
+  error: (msg) => `Błąd: ${msg}`,
 };
 
 const zhHans: Messages = {
@@ -315,7 +315,7 @@ const zhHans: Messages = {
     hint: '或在手表上打开 RowApp 并点击“开始训练”。训练会保存到 Apple 健康。',
     auto: '手表上的训练会在你于 RowApp 中划出第一桨时自动开始，并随训练结束。训练会保存到 Apple 健康。',
   },
-  error: (msg) => `蓝牙错误：${msg}`,
+  error: (msg) => `错误：${msg}`,
 };
 
 const ja: Messages = {
@@ -348,7 +348,7 @@ const ja: Messages = {
     hint: 'または、ウォッチで RowApp を開いて「トレーニングを開始」をタップします。ワークアウトは Apple ヘルスケアに保存されます。',
     auto: 'ウォッチのワークアウトは RowApp での最初のストロークで自動的に始まり、トレーニングの終了とともに終わります。Apple ヘルスケアに保存されます。',
   },
-  error: (msg) => `Bluetooth エラー：${msg}`,
+  error: (msg) => `エラー：${msg}`,
 };
 
 export const MESSAGES: Record<Locale, Messages> = { en, de, es, fr, it, pt, nl, pl, 'zh-Hans': zhHans, ja };

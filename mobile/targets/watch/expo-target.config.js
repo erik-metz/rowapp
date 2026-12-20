@@ -7,7 +7,8 @@ module.exports = () => ({
   bundleIdentifier: '.watchkitapp',
   icon: '../../assets/icon.png',
   colors: { $accent: '#3fb6ff' },
-  deploymentTarget: '11.0',
+  // watchOS 10 is the oldest with workout mirroring (Series 4/5 stop at 10.x).
+  deploymentTarget: '10.0',
   frameworks: ['HealthKit'],
   entitlements: { 'com.apple.developer.healthkit': true },
 });
