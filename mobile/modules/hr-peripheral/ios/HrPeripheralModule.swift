@@ -4,15 +4,18 @@ import ExpoModulesCore
 /// Makes the phone look like a standard Bluetooth heart-rate strap (GATT Heart Rate service 0x180D),
 /// so the RowApp browser can connect to it with its normal "connect heart rate" button.
 public class HrPeripheralModule: Module {
-  private let ble = HrPeripheral()
+  private var ble: HrPeripheral { HrPeripheral.shared }
+  private var watch: WatchLink { WatchLink.shared }
 
   public func definition() -> ModuleDefinition {
     Name("HrPeripheral")
 
-    Events("onState", "onSubscribers", "onError")
+    Events("onState", "onSubscribers", "onError", "onWatch", "onCommand")
 
     OnCreate {
-      self.ble.emit = { [weak self] name, body in self?.sendEvent(name, body) }
+      let emit: (String, [String: Any]) -> Void = { [weak self] name, body in self?.sendEvent(name, body) }
+      self.ble.emit = emit
+      self.watch.emit = emit
     }
 
     Function("getState") { () -> [String: Any] in
@@ -28,7 +31,26 @@ public class HrPeripheralModule: Module {
     }
 
     Function("setHeartRate") { (bpm: Int, rr: [Int]?) in
+      // While the watch workout runs, its heart rate wins over values from JS (e.g. the simulation).
+      if self.watch.active { return }
       self.ble.setHeartRate(bpm: bpm, rr: rr ?? [])
+    }
+
+    Function("getWatchState") { () -> [String: Any] in
+      self.watch.snapshot()
+    }
+
+    AsyncFunction("startWatchWorkout") { () async throws in
+      try await self.watch.startOnWatch()
+    }
+
+    AsyncFunction("requestHealthAuthorization") { () async throws in
+      self.watch.install()
+      try await self.watch.requestAuthorization()
+    }
+
+    Function("endWatchWorkout") {
+      self.watch.endOnWatch()
     }
   }
 }
@@ -36,15 +58,25 @@ public class HrPeripheralModule: Module {
 private let hrService = CBUUID(string: "180D")
 private let hrMeasurement = CBUUID(string: "2A37")
 private let bodySensorLocation = CBUUID(string: "2A38")
+/// RowApp companion service: the browser writes JSON commands ({"cmd":"start"} / {"cmd":"end"}).
+/// Keep in sync with COMPANION_UUID in src/lib/ble/heartRate.ts (web app).
+private let companionService = CBUUID(string: "FBD74837-DB3D-4D39-BAAE-B76BC721E8DA")
+private let companionControl = CBUUID(string: "BE670192-7469-4D4F-BD20-9E54C4106BDE")
 
 final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
+  /// One instance for the JS module and the watch link (which may start it while the app runs in the background).
+  static let shared = HrPeripheral()
+  static let defaultName = "RowApp HR"
+
   var emit: ((String, [String: Any]) -> Void)?
+  /// Commands written by the browser to the companion service ("start", "end").
+  var onCommand: ((String) -> Void)?
 
   private var manager: CBPeripheralManager?
   private var measurement: CBMutableCharacteristic?
   private var subscribers = Set<UUID>()
   private var wanted = false
-  private var name = "RowApp HR"
+  private var name = HrPeripheral.defaultName
   private var serviceAdded = false
   /// Last packet that could not be sent because the transmit queue was full.
   private var pending: Data?
@@ -56,6 +88,8 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
       "subscribers": subscribers.count,
     ]
   }
+
+  var isRunning: Bool { wanted }
 
   func start(name: String) {
     self.name = name
@@ -116,8 +150,12 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
       let loc = CBMutableCharacteristic(type: bodySensorLocation, properties: [.read], value: Data([0x02]), permissions: [.readable])
       let service = CBMutableService(type: hrService, primary: true)
       service.characteristics = [c, loc]
+      let control = CBMutableCharacteristic(type: companionControl, properties: [.write, .writeWithoutResponse], value: nil, permissions: [.writeable])
+      let companion = CBMutableService(type: companionService, primary: true)
+      companion.characteristics = [control]
       measurement = c
       serviceAdded = true
+      m.add(companion)
       m.add(service) // advertising starts in didAdd
       return
     }
@@ -162,7 +200,19 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
       emit?("onError", ["message": error.localizedDescription])
       return
     }
-    publish(m)
+    if service.uuid == hrService { publish(m) }
+  }
+
+  func peripheralManager(_ m: CBPeripheralManager, didReceiveWrite requests: [CBATTRequest]) {
+    for r in requests where r.characteristic.uuid == companionControl {
+      if let data = r.value,
+         let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+         let cmd = obj["cmd"] as? String {
+        onCommand?(cmd)
+        emit?("onCommand", ["cmd": cmd])
+      }
+    }
+    if let first = requests.first { m.respond(to: first, withResult: .success) }
   }
 
   func peripheralManagerDidStartAdvertising(_ m: CBPeripheralManager, error: Error?) {

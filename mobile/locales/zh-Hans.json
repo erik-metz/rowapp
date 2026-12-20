@@ -1,6 +1,8 @@
 {
   "ios": {
     "NSBluetoothAlwaysUsageDescription": "RowApp 使用蓝牙将你的心率发送到浏览器中的 RowApp 训练。",
-    "CFBundleDisplayName": "RowApp"
+    "CFBundleDisplayName": "RowApp",
+    "NSHealthShareUsageDescription": "RowApp 在划船训练期间读取你的心率并发送到 RowApp 训练。",
+    "NSHealthUpdateUsageDescription": "RowApp 将你的划船训练保存到 Apple 健康。"
   }
 }

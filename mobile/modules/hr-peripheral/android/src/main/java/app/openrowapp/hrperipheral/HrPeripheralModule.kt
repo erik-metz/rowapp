@@ -26,6 +26,10 @@ private val HR_SERVICE = uuid16("180d")
 private val HR_MEASUREMENT = uuid16("2a37")
 private val BODY_SENSOR_LOCATION = uuid16("2a38")
 private val CCCD = uuid16("2902")
+/** RowApp companion service: the browser writes JSON commands ({"cmd":"start"} / {"cmd":"end"}).
+ *  Keep in sync with COMPANION_UUID in src/lib/ble/heartRate.ts (web app). */
+private val COMPANION_SERVICE = UUID.fromString("fbd74837-db3d-4d39-baae-b76bc721e8da")
+private val COMPANION_CONTROL = UUID.fromString("be670192-7469-4d4f-bd20-9e54c4106bde")
 
 /**
  * Makes the phone look like a standard Bluetooth heart-rate strap (GATT Heart Rate service 0x180D).
@@ -47,7 +51,7 @@ class HrPeripheralModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("HrPeripheral")
 
-    Events("onState", "onSubscribers", "onError")
+    Events("onState", "onSubscribers", "onError", "onWatch", "onCommand")
 
     Function("getState") { snapshot() }
 
@@ -56,6 +60,15 @@ class HrPeripheralModule : Module() {
     Function("stop") { stop() }
 
     Function("setHeartRate") { bpm: Int, rr: List<Int>? -> setHeartRate(bpm, rr ?: emptyList()) }
+
+    // No Apple Watch on Android; a Wear OS app is a later stage (Plan 11).
+    Function("getWatchState") { mapOf("available" to false, "active" to false, "bpm" to 0) }
+
+    AsyncFunction("startWatchWorkout") { throw UnsupportedOperationException("No Apple Watch on Android") }
+
+    Function("endWatchWorkout") { }
+
+    AsyncFunction("requestHealthAuthorization") { }
 
     OnDestroy { stop() }
   }
@@ -95,6 +108,7 @@ class HrPeripheralModule : Module() {
       val service = BluetoothGattService(HR_SERVICE, BluetoothGattService.SERVICE_TYPE_PRIMARY)
       service.addCharacteristic(c)
       service.addCharacteristic(loc)
+      // Android allows only one pending addService; the companion service is added in onServiceAdded.
       s.addService(service)
       server = s
       measurement = c
@@ -156,7 +170,31 @@ class HrPeripheralModule : Module() {
     }
   }
 
+  private fun companionService(): BluetoothGattService {
+    val control = BluetoothGattCharacteristic(
+      COMPANION_CONTROL,
+      BluetoothGattCharacteristic.PROPERTY_WRITE or BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE,
+      BluetoothGattCharacteristic.PERMISSION_WRITE,
+    )
+    return BluetoothGattService(COMPANION_SERVICE, BluetoothGattService.SERVICE_TYPE_PRIMARY).apply { addCharacteristic(control) }
+  }
+
   private val callback = object : BluetoothGattServerCallback() {
+    override fun onServiceAdded(status: Int, service: BluetoothGattService) {
+      if (service.uuid == HR_SERVICE) server?.addService(companionService())
+    }
+
+    override fun onCharacteristicWriteRequest(
+      device: BluetoothDevice, requestId: Int, characteristic: BluetoothGattCharacteristic,
+      preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray?,
+    ) {
+      if (characteristic.uuid == COMPANION_CONTROL && value != null) {
+        val cmd = Regex("\"cmd\"\\s*:\\s*\"(\\w+)\"").find(String(value, Charsets.UTF_8))?.groupValues?.get(1)
+        if (cmd != null) sendEvent("onCommand", mapOf("cmd" to cmd))
+      }
+      if (responseNeeded) server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, 0, null)
+    }
+
     override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {
       if (newState == BluetoothProfile.STATE_DISCONNECTED && subscribers.remove(device)) {
         sendEvent("onSubscribers", mapOf("subscribers" to subscribers.size))

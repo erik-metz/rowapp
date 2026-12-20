@@ -1,6 +1,6 @@
 import { NativeModule, requireNativeModule } from 'expo';
 
-import type { HrPeripheralModuleEvents, PeripheralState } from './HrPeripheral.types';
+import type { HrPeripheralModuleEvents, PeripheralState, WatchState } from './HrPeripheral.types';
 
 declare class HrPeripheralModule extends NativeModule<HrPeripheralModuleEvents> {
   getState(): PeripheralState;
@@ -8,7 +8,15 @@ declare class HrPeripheralModule extends NativeModule<HrPeripheralModuleEvents> 
   start(name: string): void;
   stop(): void;
   /** Send one Heart Rate Measurement to all subscribers. RR intervals in ms are optional. */
+  /** Ignored while a watch workout is mirrored: then the watch heart rate is sent natively. */
   setHeartRate(bpm: number, rr?: number[] | null): void;
+  getWatchState(): WatchState;
+  /** Ask for HealthKit access and start the indoor rowing workout on the paired Apple Watch (iOS). */
+  startWatchWorkout(): Promise<void>;
+  /** Ask for HealthKit access (iOS), so the browser can start the watch workout later in the background. */
+  requestHealthAuthorization(): Promise<void>;
+  /** Ask the watch to end and save the workout. */
+  endWatchWorkout(): void;
 }
 
 export default requireNativeModule<HrPeripheralModule>('HrPeripheral');

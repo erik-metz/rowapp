@@ -1,6 +1,8 @@
 {
   "ios": {
     "NSBluetoothAlwaysUsageDescription": "RowApp gebruikt Bluetooth om je hartslag naar de RowApp-training in je browser te sturen.",
-    "CFBundleDisplayName": "RowApp"
+    "CFBundleDisplayName": "RowApp",
+    "NSHealthShareUsageDescription": "RowApp leest je hartslag tijdens de roeitraining en stuurt die naar de RowApp-training.",
+    "NSHealthUpdateUsageDescription": "RowApp bewaart je roeitraining in Apple Gezondheid."
   }
 }

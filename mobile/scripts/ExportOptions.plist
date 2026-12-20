@@ -12,6 +12,7 @@
   <key>provisioningProfiles</key>
   <dict>
     <key>app.openrowapp</key><string>RowApp App Store</string>
+    <key>app.openrowapp.watchkitapp</key><string>RowApp Watch App Store</string>
   </dict>
   <key>manageAppVersionAndBuildNumber</key><false/>
 </dict>

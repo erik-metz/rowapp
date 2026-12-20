@@ -1,6 +1,8 @@
 {
   "ios": {
     "NSBluetoothAlwaysUsageDescription": "RowApp uses Bluetooth to send your heart rate to the RowApp training game in your browser.",
-    "CFBundleDisplayName": "RowApp"
+    "CFBundleDisplayName": "RowApp",
+    "NSHealthShareUsageDescription": "RowApp reads your heart rate from the Apple Watch during the rowing workout and sends it to the RowApp training game.",
+    "NSHealthUpdateUsageDescription": "RowApp saves your rowing workout to Apple Health."
   }
 }

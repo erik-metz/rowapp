@@ -90,6 +90,8 @@ export interface GameDeps {
   onStart(): void;
   /** workout ends: stop metronome/keep-awake, show the result */
   onFinish(aborted: boolean): void;
+  /** the first strokes were rowed and the workout clock starts (e.g. start the Apple Watch workout) */
+  onRowing?(): void;
   /** current heart rate in bpm, null if none (no strap or no recent reading) */
   hr?: () => number | null;
   now?: () => number;
@@ -268,6 +270,7 @@ export class Game {
     if (!s.started && activeRowing && dev.lastActivity > 0 && this.dist() > 0.5) {
       s.started = true; s.paused = false;
       this.d.voice.say(this.P().go(plan.segs[0]));
+      this.d.onRowing?.();
     }
     if (s.started) {
       const shouldPause = !activeRowing;
