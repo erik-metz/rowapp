@@ -88,15 +88,6 @@ export default function App() {
     setSimOn(false);
   }
 
-  async function startWatch() {
-    setError(null);
-    try {
-      await HrPeripheral.startWatchWorkout();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  }
-
   const problem =
     state.bluetooth === 'off' ? m.bluetooth.off
     : state.bluetooth === 'unauthorized' ? m.bluetooth.unauthorized
@@ -144,21 +135,8 @@ export default function App() {
         {Platform.OS === 'ios' && watch.available && (
           <View style={[styles.card, watch.active && { borderColor: colors.ok }]}>
             <Text style={styles.label}>{m.watch.title}</Text>
-            {watch.active ? (
-              <>
-                <Text style={styles.text}>{m.watch.running}</Text>
-                <Pressable style={styles.button} onPress={() => HrPeripheral.endWatchWorkout()}>
-                  <Text style={styles.buttonText}>{m.watch.end}</Text>
-                </Pressable>
-              </>
-            ) : (
-              <>
-                <Text style={styles.text}>{m.watch.auto}</Text>
-                <Pressable style={styles.button} onPress={startWatch}>
-                  <Text style={styles.buttonText}>{m.watch.start}</Text>
-                </Pressable>
-              </>
-            )}
+            {/* Start and end come from the RowApp browser (first stroke / end of the workout), not from here. */}
+            <Text style={styles.text}>{watch.active ? m.watch.running : m.watch.auto}</Text>
           </View>
         )}
 
