@@ -20,7 +20,7 @@ async function ensurePermissions(): Promise<boolean> {
   return Object.values(res).every((r) => r === PermissionsAndroid.RESULTS.GRANTED);
 }
 
-/** One screen: Connect, then the heart rate and Stop. The RowApp browser starts and ends the watch workout. */
+/** One screen: Connect, then the heart rate and Stop. The RowApp browser ends the watch workout. */
 export default function App() {
   const m = useMemo(messages, []);
   const [state, setState] = useState<PeripheralState>(() => HrPeripheral.getState());
@@ -42,7 +42,7 @@ export default function App() {
     return () => subs.forEach((s) => s.remove());
   }, []);
 
-  /** Broadcast as a heart-rate strap and, on iOS, get HealthKit access so the browser can start the watch workout. */
+  /** Broadcast as a heart-rate strap and, on iOS, start the watch workout so the heart rate flows right away. */
   async function connect() {
     setError(null);
     setBusy(true);
@@ -55,6 +55,9 @@ export default function App() {
         setWatch(w);
         if (!w.paired) setError(m.watch.notPaired);
         else if (!w.installed) setError(m.watch.install);
+        // The watch only measures the heart rate during a workout, so start it now. The browser's first stroke
+        // then finds it running; the end still comes from the browser (or Stop).
+        else if (!w.active) await HrPeripheral.startWatchWorkout();
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
