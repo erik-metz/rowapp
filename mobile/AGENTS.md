@@ -28,8 +28,9 @@ Run lint and typecheck before declaring any task done.
 See [../docs/plans/11-mobile-app.md](../docs/plans/11-mobile-app.md). The phone broadcasts the Apple Watch heart
 rate as a standard Bluetooth heart-rate strap (GATT 0x180D) so the RowApp web app can connect to it. The phone app
 is one screen: Connect (start broadcasting + HealthKit access + check that a watch is paired and RowApp is installed
-on it via WatchConnectivity), then the heart rate and Stop. The browser starts and ends the watch workout; the app does
-not keep the screen on.
+on it via WatchConnectivity + start the watch workout, since the watch only measures the heart rate during one), then
+the heart rate and Stop. The browser's first stroke starts the watch workout only if none runs (e.g. after the last one
+ended); the browser ends it. The app does not keep the screen on.
 
 - `targets/watch/`: Apple Watch app (SwiftUI, via `@bacons/apple-targets`): indoor rowing workout, heart rate
   mirrored to the iPhone (`WorkoutManager.swift`). `modules/hr-peripheral/ios/WatchLink.swift` receives it on the
