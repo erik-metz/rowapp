@@ -21,6 +21,8 @@ const eslintConfig = defineConfig([
     // the prototype stays unchanged (reference implementation)
     "prototype/**",
     "src/generated/**",
+    // the companion app has its own toolchain (Expo)
+    "mobile/**",
   ]),
 ]);
 

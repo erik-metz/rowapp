@@ -39,6 +39,7 @@ The repo is public and the app is non-commercial.
 | `tests/` | Vitest, including golden tests against `prototype/app.js` |
 | `docs/plans/` | Implementation plans |
 | `firmware/` | Rower/board profiles, calibration script, pulse test |
+| `mobile/` | Companion app (Expo): phone as Bluetooth heart-rate strap, later Apple Watch and Apple Health ([Plan 11](docs/plans/11-mobile-app.md)); own `package.json`, see `mobile/AGENTS.md` |
 | `hardware/` | 3D-printable parts (magnet ring for the Hall sensor); the browser generator is `src/lib/hardware/` |
 | `prototype/` | Frozen German reference prototype |
 

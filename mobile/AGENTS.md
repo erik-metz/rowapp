@@ -1,0 +1,53 @@
+This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+
+## Expo has changed — do not trust your training data
+
+Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+
+1. Read the major version of the `expo` package in `package.json`.
+2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
+3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
+
+## Commands
+
+Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+
+```bash
+npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
+npx expo start              # start the dev server
+npx expo lint               # lint
+npx tsc --noEmit            # typecheck
+npx expo-doctor             # diagnose dependency and config issues
+npx expo install --fix      # fix incompatible package versions
+```
+
+Run lint and typecheck before declaring any task done.
+
+## RowApp companion app
+
+See [../docs/plans/11-mobile-app.md](../docs/plans/11-mobile-app.md). Stage 11.1: the phone broadcasts a (simulated)
+heart rate as a standard Bluetooth heart-rate strap (GATT 0x180D) so the RowApp web app can connect to it.
+
+- `App.tsx`: the single screen. If more screens are added, switch to Expo Router (`src/app/`).
+- `modules/hr-peripheral/`: local Expo module, Swift (`CBPeripheralManager`) and Kotlin (GATT server + advertiser).
+- `src/i18n.ts`: UI strings in the same 10 languages as the web app; `locales/*.json`: iOS permission texts.
+- `scripts/icon.swift`: draws the app icons (`swift scripts/icon.swift assets`).
+- Bundle id / package: `app.openrowapp` (Apple team `GS338K2H7M`).
+
+## Building
+
+Builds are local (no EAS account). Native code changes need a new build; Expo Go cannot run this app.
+
+```bash
+npm run typecheck
+scripts/ios-testflight.sh   # prebuild, archive, upload to TestFlight (App Store Connect API key, see global notes)
+```
+
+Bump `ios.buildNumber` / `android.versionCode` in `app.json` before each upload.
+Bluetooth peripheral mode does not work in the iOS Simulator; test on a phone via TestFlight.
+
+## Rules
+
+- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
+- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
+- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md

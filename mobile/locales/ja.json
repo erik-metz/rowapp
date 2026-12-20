@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSBluetoothAlwaysUsageDescription": "RowApp は Bluetooth を使って、ブラウザの RowApp トレーニングに心拍数を送信します。",
+    "CFBundleDisplayName": "RowApp"
+  }
+}
