@@ -1,6 +1,6 @@
 # Plan 3 – Live heart rate, smartwatch, Apple Health / Health Connect
 
-**Status:** Open. Stage 1 can start now; stage 2 depends on Plans 1 (done) and 4.
+**Status:** Stage 1 done (chest strap). Stage 2 (watch + phone app) is now [Plan 11](11-mobile-app.md), built with Expo.
 
 ## The core problem
 
