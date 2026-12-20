@@ -107,7 +107,8 @@ Health Connect (Android) is better here: `ExerciseSessionRecord` with `EXERCISE_
 ## Decisions (2026-12-20)
 
 - **kcal:** ours, computed from watts, is written to Health (not the watch estimate).
-- **Minimum versions:** iOS 18 / watchOS 11 (needed for `distanceRowing`).
+- **Minimum versions:** iOS 18 / watchOS 10. watchOS 10 is the oldest with workout mirroring and the last for
+  Series 4/5; `distanceRowing` (watchOS 11) is only written when available.
 
 ## Open
 

@@ -34,7 +34,9 @@ final class WorkoutManager: NSObject, ObservableObject {
   }
 
   func requestAuthorization() async {
-    let share: Set<HKSampleType> = [HKObjectType.workoutType(), HKQuantityType(.activeEnergyBurned), HKQuantityType(.distanceRowing)]
+    var share: Set<HKSampleType> = [HKObjectType.workoutType(), HKQuantityType(.activeEnergyBurned)]
+    // Rowing distance exists from watchOS 11; on watchOS 10 the workout is saved without it.
+    if #available(watchOS 11.0, *) { share.insert(HKQuantityType(.distanceRowing)) }
     let read: Set<HKObjectType> = [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned), HKObjectType.workoutType()]
     do {
       try await store.requestAuthorization(toShare: share, read: read)
