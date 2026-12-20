@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSBluetoothAlwaysUsageDescription": "RowApp 使用蓝牙将你的心率发送到浏览器中的 RowApp 训练。",
+    "CFBundleDisplayName": "RowApp"
+  }
+}

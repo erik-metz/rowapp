@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "RowApp",
+    "slug": "rowapp",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0b1420",
+    "ios": {
+      "bundleIdentifier": "app.openrowapp",
+      "buildNumber": "1",
+      "deploymentTarget": "18.0",
+      "supportsTablet": true,
+      "appleTeamId": "GS338K2H7M",
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "RowApp uses Bluetooth to send your heart rate to the RowApp training game in your browser.",
+        "UIBackgroundModes": [
+          "bluetooth-peripheral"
+        ],
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true
+      }
+    },
+    "android": {
+      "package": "app.openrowapp",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#0b1420",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.BLUETOOTH_ADVERTISE",
+        "android.permission.BLUETOOTH_CONNECT"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "locales": {
+      "en": "./locales/en.json",
+      "de": "./locales/de.json",
+      "es": "./locales/es.json",
+      "fr": "./locales/fr.json",
+      "it": "./locales/it.json",
+      "pt": "./locales/pt.json",
+      "nl": "./locales/nl.json",
+      "pl": "./locales/pl.json",
+      "zh-Hans": "./locales/zh-Hans.json",
+      "ja": "./locales/ja.json"
+    },
+    "plugins": [
+      "expo-localization",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "backgroundColor": "#0b1420"
+        }
+      ]
+    ]
+  }
+}

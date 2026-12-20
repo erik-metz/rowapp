@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSBluetoothAlwaysUsageDescription": "RowApp uses Bluetooth to send your heart rate to the RowApp training game in your browser.",
+    "CFBundleDisplayName": "RowApp"
+  }
+}

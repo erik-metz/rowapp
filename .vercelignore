@@ -5,3 +5,4 @@ node_modules
 .next
 src/generated
 prototype/tts
+mobile

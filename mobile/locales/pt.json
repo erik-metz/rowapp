@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSBluetoothAlwaysUsageDescription": "A RowApp usa o Bluetooth para enviar o seu pulso para o treino RowApp no navegador.",
+    "CFBundleDisplayName": "RowApp"
+  }
+}

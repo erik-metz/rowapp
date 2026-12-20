@@ -1,0 +1,187 @@
+import CoreBluetooth
+import ExpoModulesCore
+
+/// Makes the phone look like a standard Bluetooth heart-rate strap (GATT Heart Rate service 0x180D),
+/// so the RowApp browser can connect to it with its normal "connect heart rate" button.
+public class HrPeripheralModule: Module {
+  private let ble = HrPeripheral()
+
+  public func definition() -> ModuleDefinition {
+    Name("HrPeripheral")
+
+    Events("onState", "onSubscribers", "onError")
+
+    OnCreate {
+      self.ble.emit = { [weak self] name, body in self?.sendEvent(name, body) }
+    }
+
+    Function("getState") { () -> [String: Any] in
+      self.ble.snapshot()
+    }
+
+    Function("start") { (name: String) in
+      self.ble.start(name: name)
+    }
+
+    Function("stop") {
+      self.ble.stop()
+    }
+
+    Function("setHeartRate") { (bpm: Int, rr: [Int]?) in
+      self.ble.setHeartRate(bpm: bpm, rr: rr ?? [])
+    }
+  }
+}
+
+private let hrService = CBUUID(string: "180D")
+private let hrMeasurement = CBUUID(string: "2A37")
+private let bodySensorLocation = CBUUID(string: "2A38")
+
+final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
+  var emit: ((String, [String: Any]) -> Void)?
+
+  private var manager: CBPeripheralManager?
+  private var measurement: CBMutableCharacteristic?
+  private var subscribers = Set<UUID>()
+  private var wanted = false
+  private var name = "RowApp HR"
+  private var serviceAdded = false
+  /// Last packet that could not be sent because the transmit queue was full.
+  private var pending: Data?
+
+  func snapshot() -> [String: Any] {
+    [
+      "bluetooth": stateName(manager?.state ?? .unknown),
+      "advertising": manager?.isAdvertising ?? false,
+      "subscribers": subscribers.count,
+    ]
+  }
+
+  func start(name: String) {
+    self.name = name
+    wanted = true
+    if let m = manager {
+      if m.state == .poweredOn { publish(m) }
+    } else {
+      // The manager powers on asynchronously; publishing continues in peripheralManagerDidUpdateState.
+      manager = CBPeripheralManager(delegate: self, queue: nil)
+    }
+  }
+
+  func stop() {
+    wanted = false
+    guard let m = manager else { return }
+    m.stopAdvertising()
+    m.removeAllServices()
+    serviceAdded = false
+    measurement = nil
+    subscribers.removeAll()
+    emit?("onSubscribers", ["subscribers": 0])
+    emitState()
+  }
+
+  func setHeartRate(bpm: Int, rr: [Int]) {
+    guard let m = manager, let c = measurement, !subscribers.isEmpty else { return }
+    let data = Self.packet(bpm: bpm, rr: rr)
+    if !m.updateValue(data, for: c, onSubscribedCentrals: nil) { pending = data }
+  }
+
+  /// Heart Rate Measurement (0x2A37): flags, bpm (uint8 or uint16), RR intervals in 1/1024 s.
+  /// Flags: bits 1–2 = skin contact supported and detected, bit 4 = RR present.
+  static func packet(bpm: Int, rr: [Int]) -> Data {
+    var flags: UInt8 = 0x06
+    var body = [UInt8]()
+    let value = max(0, bpm)
+    if value > 255 {
+      flags |= 0x01
+      body += [UInt8(value & 0xFF), UInt8((value >> 8) & 0xFF)]
+    } else {
+      body.append(UInt8(value))
+    }
+    if !rr.isEmpty {
+      flags |= 0x10
+      for ms in rr.prefix(8) {
+        let v = min(65535, max(0, (ms * 1024 + 500) / 1000))
+        body += [UInt8(v & 0xFF), UInt8((v >> 8) & 0xFF)]
+      }
+    }
+    return Data([flags] + body)
+  }
+
+  private func publish(_ m: CBPeripheralManager) {
+    guard wanted else { return }
+    if !serviceAdded {
+      let c = CBMutableCharacteristic(type: hrMeasurement, properties: [.notify], value: nil, permissions: [])
+      // 0x02 = wrist: the heart rate comes from the watch.
+      let loc = CBMutableCharacteristic(type: bodySensorLocation, properties: [.read], value: Data([0x02]), permissions: [.readable])
+      let service = CBMutableService(type: hrService, primary: true)
+      service.characteristics = [c, loc]
+      measurement = c
+      serviceAdded = true
+      m.add(service) // advertising starts in didAdd
+      return
+    }
+    if !m.isAdvertising {
+      m.startAdvertising([
+        CBAdvertisementDataServiceUUIDsKey: [hrService],
+        CBAdvertisementDataLocalNameKey: name,
+      ])
+    }
+  }
+
+  private func emitState() { emit?("onState", snapshot()) }
+
+  private func stateName(_ s: CBManagerState) -> String {
+    switch s {
+    case .poweredOn: return "on"
+    case .poweredOff: return "off"
+    case .unauthorized: return "unauthorized"
+    case .unsupported: return "unsupported"
+    case .resetting: return "resetting"
+    default: return "unknown"
+    }
+  }
+
+  // MARK: CBPeripheralManagerDelegate
+
+  func peripheralManagerDidUpdateState(_ m: CBPeripheralManager) {
+    if m.state == .poweredOn {
+      publish(m)
+    } else {
+      // Bluetooth off or reset: services are gone and must be added again.
+      serviceAdded = false
+      measurement = nil
+      subscribers.removeAll()
+    }
+    emitState()
+  }
+
+  func peripheralManager(_ m: CBPeripheralManager, didAdd service: CBService, error: Error?) {
+    if let error {
+      serviceAdded = false
+      emit?("onError", ["message": error.localizedDescription])
+      return
+    }
+    publish(m)
+  }
+
+  func peripheralManagerDidStartAdvertising(_ m: CBPeripheralManager, error: Error?) {
+    if let error { emit?("onError", ["message": error.localizedDescription]) }
+    emitState()
+  }
+
+  func peripheralManager(_ m: CBPeripheralManager, central: CBCentral, didSubscribeTo characteristic: CBCharacteristic) {
+    subscribers.insert(central.identifier)
+    emit?("onSubscribers", ["subscribers": subscribers.count])
+  }
+
+  func peripheralManager(_ m: CBPeripheralManager, central: CBCentral, didUnsubscribeFrom characteristic: CBCharacteristic) {
+    subscribers.remove(central.identifier)
+    emit?("onSubscribers", ["subscribers": subscribers.count])
+  }
+
+  func peripheralManagerIsReady(toUpdateSubscribers m: CBPeripheralManager) {
+    guard let data = pending, let c = measurement else { return }
+    if m.updateValue(data, for: c, onSubscribedCentrals: nil) { pending = nil }
+  }
+}
