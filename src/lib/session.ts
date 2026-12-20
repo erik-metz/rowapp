@@ -3,7 +3,7 @@
 import { awake } from './training/awake';
 import { ble, bleHooks } from './ble/esp';
 import { dev, deviceHooks } from './ble/device';
-import { currentHr, hrHooks, hrSim } from './ble/heartRate';
+import { companionCommand, currentHr, hrHooks, hrSim } from './ble/heartRate';
 import { maxHrFrom } from './training/heartRate';
 import { sim } from './ble/sim';
 import { forces, forcesIn, forcesLive } from './analysis/forces';
@@ -58,8 +58,11 @@ export const game = new Game({
     metro.init(settings.metro).then(() => metro.start());
     awake.on();
   },
+  // Apple Watch workout via the companion app: starts with the first strokes, ends with the workout
+  onRowing: () => { if (!simRun) void companionCommand('start'); },
   onFinish: (aborted) => {
     metro.stop(); awake.off();
+    if (!simRun) void companionCommand('end');
     const { m, fmt } = i18n.get();
     const meta = liveMeta();
     const result = summarize(game.s, forces.analyses, aborted, settings.ref, m, fmt, simRun ? {} : meta, simRun, maxHrFrom(settings)?.value ?? null, maxHrFrom(settings)?.rest ?? null);

@@ -40,6 +40,8 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate {
   func install() {
     guard !installed, HKHealthStore.isHealthDataAvailable() else { return }
     installed = true
+    // The RowApp browser starts the watch workout with the first strokes and ends it with the workout.
+    HrPeripheral.shared.onCommand = { [weak self] cmd in self?.handle(cmd) }
     store.workoutSessionMirroringStartHandler = { [weak self] mirrored in
       DispatchQueue.main.async { self?.attach(mirrored) }
     }
@@ -48,13 +50,34 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate {
   /// Ask for HealthKit access (the iPhone app shares the watch workout) and start the workout on the watch.
   func startOnWatch() async throws {
     install()
-    let share: Set<HKSampleType> = [HKObjectType.workoutType()]
-    let read: Set<HKObjectType> = [HKQuantityType(.heartRate), HKObjectType.workoutType()]
-    try await store.requestAuthorization(toShare: share, read: read)
+    try await requestAuthorization()
     let c = HKWorkoutConfiguration()
     c.activityType = .rowing
     c.locationType = .indoor
     try await store.startWatchApp(toHandle: c)
+  }
+
+  private func handle(_ cmd: String) {
+    switch cmd {
+    case "start":
+      guard !active else { return }
+      Task {
+        do { try await self.startOnWatch() } catch {
+          DispatchQueue.main.async { self.emit?("onError", ["message": error.localizedDescription]) }
+        }
+      }
+    case "end":
+      endOnWatch()
+    default:
+      break
+    }
+  }
+
+  /// Ask for HealthKit access while the app is in the foreground, so the browser can start the watch later.
+  func requestAuthorization() async throws {
+    let share: Set<HKSampleType> = [HKObjectType.workoutType()]
+    let read: Set<HKObjectType> = [HKQuantityType(.heartRate), HKObjectType.workoutType()]
+    try await store.requestAuthorization(toShare: share, read: read)
   }
 
   func endOnWatch() {

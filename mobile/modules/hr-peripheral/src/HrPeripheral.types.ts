@@ -24,4 +24,6 @@ export type HrPeripheralModuleEvents = {
   onState: (state: PeripheralState) => void;
   onSubscribers: (e: { subscribers: number }) => void;
   onError: (e: { message: string }) => void;
+  /** a command written by the RowApp browser to the companion service */
+  onCommand: (e: { cmd: string }) => void;
 };

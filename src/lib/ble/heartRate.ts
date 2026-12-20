@@ -5,6 +5,14 @@ import { makeConnStore } from './conn';
 
 export const HR_UUID = { service: 0x180d, measurement: 0x2a37 };
 
+/** Extra service of the RowApp companion app (iPhone/Android acting as the heart-rate strap, Plan 11).
+ *  `control`: the browser writes JSON commands, e.g. {"cmd":"start"} on the first strokes and {"cmd":"end"} at the end,
+ *  so the Apple Watch workout runs exactly as long as the rowing workout. Normal straps don't have it. */
+export const COMPANION_UUID = {
+  service: 'fbd74837-db3d-4d39-baae-b76bc721e8da',
+  control: 'be670192-7469-4d4f-bd20-9e54c4106bde',
+};
+
 export interface HrMeasurement {
   /** beats per minute; 0 when the strap reports no value */
   bpm: number;
@@ -62,7 +70,7 @@ export function currentHr(state: HrState = hr, t: number = now()): number | null
 }
 
 /* Minimal types for Web Bluetooth (not part of lib.dom). */
-interface BleChar extends EventTarget { value: DataView; startNotifications(): Promise<BleChar> }
+interface BleChar extends EventTarget { value: DataView; startNotifications(): Promise<BleChar>; writeValue(v: BufferSource): Promise<void> }
 interface BleService { getCharacteristic(u: number | string): Promise<BleChar> }
 interface BleServer { getPrimaryService(u: number | string): Promise<BleService> }
 interface BleDevice extends EventTarget { name?: string; gatt: { connect(): Promise<BleServer>; disconnect?(): void } }
@@ -81,7 +89,7 @@ export async function hrConnect(noBluetooth: string) {
   hrConn.set('searching');
   let device: BleDevice;
   try {
-    device = await nav.bluetooth.requestDevice({ filters: [{ services: [HR_UUID.service] }] });
+    device = await nav.bluetooth.requestDevice({ filters: [{ services: [HR_UUID.service] }], optionalServices: [COMPANION_UUID.service] });
   } catch {
     hrConn.set(prev.state, prev.ok, prev.name);
     return;
@@ -110,6 +118,10 @@ async function setup() {
     ch.removeEventListener('characteristicvaluechanged', onMeasurement);
     ch.addEventListener('characteristicvaluechanged', onMeasurement);
     await ch.startNotifications();
+    companion.control = null;
+    try {
+      companion.control = await (await server.getPrimaryService(COMPANION_UUID.service)).getCharacteristic(COMPANION_UUID.control);
+    } catch { /* a normal strap */ }
     hr.source = 'ble'; hr.connected = true;
     hrConn.set('connected', true, device.name || undefined);
   } catch (e) {
@@ -118,8 +130,23 @@ async function setup() {
   }
 }
 
+/** Control channel to the RowApp companion app, if the connected "strap" is one. */
+const companion: { control: BleChar | null } = { control: null };
+
+/** Send a command to the companion app (no-op for normal straps). `start`/`end` run the Apple Watch workout. */
+export async function companionCommand(cmd: 'start' | 'end') {
+  const c = companion.control;
+  if (!c || !hr.connected || hr.source !== 'ble') return;
+  try {
+    await c.writeValue(new TextEncoder().encode(JSON.stringify({ cmd })));
+  } catch (e) {
+    console.warn('companion command failed', cmd, e);
+  }
+}
+
 async function onDisconnect() {
   hr.connected = false;
+  companion.control = null;
   hrConn.set('lost');
   hrHooks.onLost();
   for (let i = 0; i < 10 && strap.wanted && !hr.connected; i++) {
