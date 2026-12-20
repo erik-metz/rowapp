@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import WatchConnectivity
 
 /// Messages between the watch and the iPhone over the mirrored workout session.
 /// Keep in sync with modules/hr-peripheral/ios/WatchLink.swift.
@@ -12,6 +13,12 @@ struct WatchMessage: Codable {
 
 /// Runs the indoor rowing workout on the watch: heart rate from the watch sensor, mirrored to the iPhone,
 /// which forwards it to the RowApp browser as a Bluetooth heart-rate strap. Saved to Apple Health at the end.
+///
+/// The watch has no end button, so every way the iPhone can end the workout is handled here:
+/// - the mirrored session is stopped or ended from the iPhone (state `.stopped` / `.ended`),
+/// - an "end" message over the mirrored session,
+/// - an "end" message over WatchConnectivity (also when mirroring never came up or broke),
+/// - safety net: the workout ends itself when the iPhone stays unreachable for `orphanTimeout`.
 @MainActor
 final class WorkoutManager: NSObject, ObservableObject {
   static let shared = WorkoutManager()
@@ -21,10 +28,24 @@ final class WorkoutManager: NSObject, ObservableObject {
   @Published private(set) var heartRate: Int = 0
   @Published private(set) var startDate: Date?
   @Published private(set) var phoneConnected = false
+  /// When the last workout ended (shown briefly instead of the idle screen).
+  @Published private(set) var finishedAt: Date?
   @Published var errorText: String?
 
   private var session: HKWorkoutSession?
   private var builder: HKLiveWorkoutBuilder?
+  private var ending = false
+  private var orphanTimer: Task<Void, Never>?
+  /// Ends the workout when the iPhone (and with it the browser) stays unreachable this long.
+  static let orphanTimeout: Duration = .seconds(300)
+
+  override init() {
+    super.init()
+    if WCSession.isSupported() {
+      WCSession.default.delegate = self
+      WCSession.default.activate()
+    }
+  }
 
   nonisolated static func configuration() -> HKWorkoutConfiguration {
     let c = HKWorkoutConfiguration()
@@ -56,6 +77,8 @@ final class WorkoutManager: NSObject, ObservableObject {
       b.delegate = self
       session = s
       builder = b
+      ending = false
+      finishedAt = nil
       let now = Date()
       s.startActivity(with: now)
       try await b.beginCollection(at: now)
@@ -64,24 +87,35 @@ final class WorkoutManager: NSObject, ObservableObject {
       errorText = nil
       do {
         try await s.startMirroringToCompanionDevice()
-        phoneConnected = true
+        setPhoneConnected(true)
       } catch {
         // The workout still runs on the watch; the heart rate just doesn't reach the iPhone.
-        phoneConnected = false
+        setPhoneConnected(false)
         errorText = error.localizedDescription
       }
     } catch {
       errorText = error.localizedDescription
+      // Do not leave a half-started session running (it would keep the watch in workout mode).
+      session?.end()
       reset()
     }
   }
 
+  /// End and save the workout. Safe to call repeatedly and from any end path.
   func end() {
-    session?.end()
+    guard let s = session, !ending else { return }
+    ending = true
+    switch s.state {
+    case .ended:
+      Task { await finish(at: Date()) }
+    default:
+      s.end()
+    }
   }
 
   private func finish(at date: Date) async {
     guard let b = builder else { return reset() }
+    builder = nil  // finish only once, even if .ended arrives twice
     do {
       try await b.endCollection(at: date)
       _ = try await b.finishWorkout()
@@ -89,15 +123,32 @@ final class WorkoutManager: NSObject, ObservableObject {
       errorText = error.localizedDescription
     }
     reset()
+    finishedAt = Date()
   }
 
   private func reset() {
     session = nil
     builder = nil
     running = false
-    phoneConnected = false
+    ending = false
+    setPhoneConnected(false)
+    orphanTimer?.cancel()
+    orphanTimer = nil
     startDate = nil
     heartRate = 0
+  }
+
+  /// Track the link to the iPhone and arm the safety end while it is gone.
+  private func setPhoneConnected(_ connected: Bool) {
+    phoneConnected = connected
+    orphanTimer?.cancel()
+    orphanTimer = nil
+    guard !connected, running else { return }
+    orphanTimer = Task { [weak self] in
+      try? await Task.sleep(for: WorkoutManager.orphanTimeout)
+      guard !Task.isCancelled, let self, self.running, !self.phoneConnected else { return }
+      self.end()
+    }
   }
 
   private func send(_ message: WatchMessage) {
@@ -122,8 +173,25 @@ final class WorkoutManager: NSObject, ObservableObject {
     }
   }
 
+  /// "end" over WatchConnectivity. `at` is when the iPhone sent it: a queued message from an earlier
+  /// workout must not end the current one.
+  fileprivate func receivedCommand(_ info: [String: Any]) {
+    guard info["cmd"] as? String == "end", running else { return }
+    if let at = info["at"] as? TimeInterval, let start = startDate, Date(timeIntervalSince1970: at) < start { return }
+    end()
+  }
+
   fileprivate func stateChanged(_ state: HKWorkoutSessionState, date: Date) {
-    if state == .ended { Task { await finish(at: date) } }
+    switch state {
+    case .stopped:
+      // The iPhone stopped the mirrored session: end it here so the workout is saved.
+      ending = false
+      end()
+    case .ended:
+      Task { await finish(at: date) }
+    default:
+      break
+    }
   }
 }
 
@@ -141,7 +209,7 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
   }
 
   nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: Error?) {
-    Task { @MainActor in self.phoneConnected = false }
+    Task { @MainActor in self.setPhoneConnected(false) }
   }
 }
 
@@ -151,4 +219,16 @@ extension WorkoutManager: HKLiveWorkoutBuilderDelegate {
   }
 
   nonisolated func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
+}
+
+extension WorkoutManager: WCSessionDelegate {
+  nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
+
+  nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    Task { @MainActor in self.receivedCommand(message) }
+  }
+
+  nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+    Task { @MainActor in self.receivedCommand(userInfo) }
+  }
 }

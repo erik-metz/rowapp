@@ -10,7 +10,7 @@ export interface Messages {
   stop: string;
   bpm: string;
   /** after Connect, when the Apple Watch part is missing */
-  watch: { notPaired: string; install: string };
+  watch: { notPaired: string; install: string; endFailed: string };
 }
 
 const en: Messages = {
@@ -28,6 +28,7 @@ const en: Messages = {
   watch: {
     notPaired: 'No Apple Watch is paired with this iPhone.',
     install: 'Install RowApp on the watch: Watch app → My Watch → Available Apps. Then tap Connect again.',
+    endFailed: 'The Apple Watch did not confirm the end. Keep it near the iPhone and tap Stop again.',
   },
 };
 
@@ -46,6 +47,7 @@ const de: Messages = {
   watch: {
     notPaired: 'Mit diesem iPhone ist keine Apple Watch gekoppelt.',
     install: 'Installiere RowApp auf der Uhr: Watch-App → Meine Watch → Verfügbare Apps. Tippe danach nochmal auf Verbinden.',
+    endFailed: 'Die Apple Watch hat das Ende nicht bestätigt. Halte sie in die Nähe des iPhones und tippe nochmal auf Stopp.',
   },
 };
 
@@ -64,6 +66,7 @@ const es: Messages = {
   watch: {
     notPaired: 'No hay ningún Apple Watch enlazado con este iPhone.',
     install: 'Instala RowApp en el reloj: app Watch → Mi reloj → Apps disponibles. Después toca Conectar de nuevo.',
+    endFailed: 'El Apple Watch no confirmó el final. Acércalo al iPhone y toca Detener de nuevo.',
   },
 };
 
@@ -82,6 +85,7 @@ const fr: Messages = {
   watch: {
     notPaired: 'Aucune Apple Watch n’est jumelée avec cet iPhone.',
     install: 'Installe RowApp sur la montre : app Watch → Ma montre → Apps disponibles. Touche ensuite à nouveau Connecter.',
+    endFailed: 'L’Apple Watch n’a pas confirmé la fin. Approche-la de l’iPhone et touche Arrêter à nouveau.',
   },
 };
 
@@ -100,6 +104,7 @@ const it: Messages = {
   watch: {
     notPaired: 'Nessun Apple Watch è abbinato a questo iPhone.',
     install: 'Installa RowApp sull’orologio: app Watch → Il mio orologio → App disponibili. Poi tocca di nuovo Collega.',
+    endFailed: 'L’Apple Watch non ha confermato la fine. Avvicinalo all’iPhone e tocca di nuovo Ferma.',
   },
 };
 
@@ -118,6 +123,7 @@ const pt: Messages = {
   watch: {
     notPaired: 'Nenhum Apple Watch está emparelhado com este iPhone.',
     install: 'Instala o RowApp no relógio: app Watch → O meu relógio → Apps disponíveis. Depois toca de novo em Ligar.',
+    endFailed: 'O Apple Watch não confirmou o fim. Aproxima-o do iPhone e toca novamente em Parar.',
   },
 };
 
@@ -136,6 +142,7 @@ const nl: Messages = {
   watch: {
     notPaired: 'Er is geen Apple Watch met deze iPhone gekoppeld.',
     install: 'Installeer RowApp op het horloge: Watch-app → Mijn horloge → Beschikbare apps. Tik daarna opnieuw op Verbinden.',
+    endFailed: 'De Apple Watch heeft het einde niet bevestigd. Houd hem bij de iPhone en tik nogmaals op Stoppen.',
   },
 };
 
@@ -154,6 +161,7 @@ const pl: Messages = {
   watch: {
     notPaired: 'Z tym iPhone’em nie jest sparowany żaden Apple Watch.',
     install: 'Zainstaluj RowApp na zegarku: aplikacja Watch → Mój zegarek → Dostępne aplikacje. Potem dotknij ponownie Połącz.',
+    endFailed: 'Apple Watch nie potwierdził zakończenia. Zbliż go do iPhone’a i ponownie stuknij Zatrzymaj.',
   },
 };
 
@@ -172,6 +180,7 @@ const zhHans: Messages = {
   watch: {
     notPaired: '此 iPhone 未配对 Apple Watch。',
     install: '请在手表上安装 RowApp：Watch App → 我的手表 → 可用的 App。然后再次轻点“连接”。',
+    endFailed: 'Apple Watch 未确认结束。请将其靠近 iPhone，然后再次轻点停止。',
   },
 };
 
@@ -190,6 +199,7 @@ const ja: Messages = {
   watch: {
     notPaired: 'この iPhone にペアリングされた Apple Watch はありません。',
     install: 'ウォッチに RowApp をインストールしてください：Watch アプリ → マイウォッチ → 利用可能な App。その後もう一度「接続」をタップしてください。',
+    endFailed: 'Apple Watch が終了を確認しませんでした。iPhone の近くに置いて、もう一度停止をタップしてください。',
   },
 };
 
