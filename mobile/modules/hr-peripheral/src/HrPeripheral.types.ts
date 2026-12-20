@@ -9,7 +9,18 @@ export type PeripheralState = {
   subscribers: number;
 };
 
+/** Apple Watch workout mirrored to this iPhone (iOS only; always inactive on Android). */
+export type WatchState = {
+  /** HealthKit exists on this device (false on iPad and Android) */
+  available: boolean;
+  /** a workout runs on the watch and is mirrored to the phone */
+  active: boolean;
+  /** last heart rate from the watch, 0 if none yet */
+  bpm: number;
+};
+
 export type HrPeripheralModuleEvents = {
+  onWatch: (state: WatchState) => void;
   onState: (state: PeripheralState) => void;
   onSubscribers: (e: { subscribers: number }) => void;
   onError: (e: { message: string }) => void;

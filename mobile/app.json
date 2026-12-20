@@ -9,7 +9,7 @@
     "backgroundColor": "#0b1420",
     "ios": {
       "bundleIdentifier": "app.openrowapp",
-      "buildNumber": "1",
+      "buildNumber": "2",
       "deploymentTarget": "18.0",
       "supportsTablet": true,
       "appleTeamId": "GS338K2H7M",
@@ -19,7 +19,12 @@
           "bluetooth-peripheral"
         ],
         "ITSAppUsesNonExemptEncryption": false,
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "NSHealthShareUsageDescription": "RowApp reads your heart rate from the Apple Watch during the rowing workout and sends it to the RowApp training game.",
+        "NSHealthUpdateUsageDescription": "RowApp saves your rowing workout to Apple Health."
+      },
+      "entitlements": {
+        "com.apple.developer.healthkit": true
       }
     },
     "android": {
@@ -58,7 +63,8 @@
           "imageWidth": 160,
           "backgroundColor": "#0b1420"
         }
-      ]
+      ],
+      "@bacons/apple-targets"
     ]
   }
 }

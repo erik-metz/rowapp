@@ -4,15 +4,18 @@ import ExpoModulesCore
 /// Makes the phone look like a standard Bluetooth heart-rate strap (GATT Heart Rate service 0x180D),
 /// so the RowApp browser can connect to it with its normal "connect heart rate" button.
 public class HrPeripheralModule: Module {
-  private let ble = HrPeripheral()
+  private var ble: HrPeripheral { HrPeripheral.shared }
+  private var watch: WatchLink { WatchLink.shared }
 
   public func definition() -> ModuleDefinition {
     Name("HrPeripheral")
 
-    Events("onState", "onSubscribers", "onError")
+    Events("onState", "onSubscribers", "onError", "onWatch")
 
     OnCreate {
-      self.ble.emit = { [weak self] name, body in self?.sendEvent(name, body) }
+      let emit: (String, [String: Any]) -> Void = { [weak self] name, body in self?.sendEvent(name, body) }
+      self.ble.emit = emit
+      self.watch.emit = emit
     }
 
     Function("getState") { () -> [String: Any] in
@@ -28,7 +31,21 @@ public class HrPeripheralModule: Module {
     }
 
     Function("setHeartRate") { (bpm: Int, rr: [Int]?) in
+      // While the watch workout runs, its heart rate wins over values from JS (e.g. the simulation).
+      if self.watch.active { return }
       self.ble.setHeartRate(bpm: bpm, rr: rr ?? [])
+    }
+
+    Function("getWatchState") { () -> [String: Any] in
+      self.watch.snapshot()
+    }
+
+    AsyncFunction("startWatchWorkout") { () async throws in
+      try await self.watch.startOnWatch()
+    }
+
+    Function("endWatchWorkout") {
+      self.watch.endOnWatch()
     }
   }
 }
@@ -38,13 +55,17 @@ private let hrMeasurement = CBUUID(string: "2A37")
 private let bodySensorLocation = CBUUID(string: "2A38")
 
 final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
+  /// One instance for the JS module and the watch link (which may start it while the app runs in the background).
+  static let shared = HrPeripheral()
+  static let defaultName = "RowApp HR"
+
   var emit: ((String, [String: Any]) -> Void)?
 
   private var manager: CBPeripheralManager?
   private var measurement: CBMutableCharacteristic?
   private var subscribers = Set<UUID>()
   private var wanted = false
-  private var name = "RowApp HR"
+  private var name = HrPeripheral.defaultName
   private var serviceAdded = false
   /// Last packet that could not be sent because the transmit queue was full.
   private var pending: Data?
@@ -56,6 +77,8 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
       "subscribers": subscribers.count,
     ]
   }
+
+  var isRunning: Bool { wanted }
 
   func start(name: String) {
     self.name = name

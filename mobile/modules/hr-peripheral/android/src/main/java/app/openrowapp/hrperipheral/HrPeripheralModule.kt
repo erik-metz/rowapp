@@ -47,7 +47,7 @@ class HrPeripheralModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("HrPeripheral")
 
-    Events("onState", "onSubscribers", "onError")
+    Events("onState", "onSubscribers", "onError", "onWatch")
 
     Function("getState") { snapshot() }
 
@@ -56,6 +56,13 @@ class HrPeripheralModule : Module() {
     Function("stop") { stop() }
 
     Function("setHeartRate") { bpm: Int, rr: List<Int>? -> setHeartRate(bpm, rr ?: emptyList()) }
+
+    // No Apple Watch on Android; a Wear OS app is a later stage (Plan 11).
+    Function("getWatchState") { mapOf("available" to false, "active" to false, "bpm" to 0) }
+
+    AsyncFunction("startWatchWorkout") { throw UnsupportedOperationException("No Apple Watch on Android") }
+
+    Function("endWatchWorkout") { }
 
     OnDestroy { stop() }
   }

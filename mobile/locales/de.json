@@ -1,6 +1,8 @@
 {
   "ios": {
     "NSBluetoothAlwaysUsageDescription": "RowApp nutzt Bluetooth, um deinen Puls an das RowApp-Training im Browser zu senden.",
-    "CFBundleDisplayName": "RowApp"
+    "CFBundleDisplayName": "RowApp",
+    "NSHealthShareUsageDescription": "RowApp liest während des Rudertrainings deinen Puls und sendet ihn an das RowApp-Training.",
+    "NSHealthUpdateUsageDescription": "RowApp speichert dein Rudertraining in Apple Health."
   }
 }

@@ -15,7 +15,9 @@ export interface Messages {
   /** how to connect from the RowApp web app; `name` is the name the browser shows */
   howTo: (name: string) => string;
   keepOpen: string;
-  spikeNote: string;
+  /** shown with the test heart rate controls */
+  simNote: string;
+  watch: { title: string; start: string; end: string; running: string; hint: string };
   error: (msg: string) => string;
 }
 
@@ -40,7 +42,14 @@ const en: Messages = {
   bpm: 'bpm',
   howTo: (name) => `In RowApp in Chrome, tap Connect on the Heart rate card and choose “${name}”.`,
   keepOpen: 'Keep this app open during the workout.',
-  spikeNote: 'Test version: sends a simulated heart rate. Apple Watch support comes next.',
+  simNote: 'Without a watch, the app sends this test heart rate.',
+  watch: {
+    title: 'Apple Watch',
+    start: 'Start on Apple Watch',
+    end: 'End workout',
+    running: 'Workout running on the watch',
+    hint: 'Or open RowApp on the watch and tap Start workout. The workout is saved to Apple Health.',
+  },
   error: (msg) => `Bluetooth error: ${msg}`,
 };
 
@@ -65,7 +74,14 @@ const de: Messages = {
   bpm: 'S/min',
   howTo: (name) => `Tippe in RowApp in Chrome auf der Karte Herzfrequenz auf Verbinden und wähle „${name}“.`,
   keepOpen: 'Lass diese App während des Trainings geöffnet.',
-  spikeNote: 'Testversion: sendet einen simulierten Puls. Die Apple Watch kommt als Nächstes.',
+  simNote: 'Ohne Uhr sendet die App diesen Test-Puls.',
+  watch: {
+    title: 'Apple Watch',
+    start: 'Auf der Apple Watch starten',
+    end: 'Training beenden',
+    running: 'Training läuft auf der Uhr',
+    hint: 'Oder öffne RowApp auf der Uhr und tippe auf Training starten. Das Training wird in Apple Health gespeichert.',
+  },
   error: (msg) => `Bluetooth-Fehler: ${msg}`,
 };
 
@@ -90,7 +106,14 @@ const es: Messages = {
   bpm: 'ppm',
   howTo: (name) => `En RowApp en Chrome, toca Conectar en la tarjeta Frecuencia cardíaca y elige «${name}».`,
   keepOpen: 'Mantén esta app abierta durante el entrenamiento.',
-  spikeNote: 'Versión de prueba: envía un pulso simulado. El Apple Watch llegará después.',
+  simNote: 'Sin reloj, la app envía este pulso de prueba.',
+  watch: {
+    title: 'Apple Watch',
+    start: 'Iniciar en el Apple Watch',
+    end: 'Terminar entrenamiento',
+    running: 'Entrenamiento en curso en el reloj',
+    hint: 'O abre RowApp en el reloj y toca Iniciar entrenamiento. El entrenamiento se guarda en Apple Salud.',
+  },
   error: (msg) => `Error de Bluetooth: ${msg}`,
 };
 
@@ -115,7 +138,14 @@ const fr: Messages = {
   bpm: 'bpm',
   howTo: (name) => `Dans RowApp sous Chrome, touche Connecter sur la carte Fréquence cardiaque et choisis « ${name} ».`,
   keepOpen: 'Garde cette app ouverte pendant l’entraînement.',
-  spikeNote: 'Version de test : envoie un pouls simulé. L’Apple Watch arrive ensuite.',
+  simNote: 'Sans montre, l’app envoie ce pouls de test.',
+  watch: {
+    title: 'Apple Watch',
+    start: 'Démarrer sur l’Apple Watch',
+    end: 'Terminer l’entraînement',
+    running: 'Entraînement en cours sur la montre',
+    hint: 'Ou ouvre RowApp sur la montre et touche Démarrer l’entraînement. L’entraînement est enregistré dans Apple Santé.',
+  },
   error: (msg) => `Erreur Bluetooth : ${msg}`,
 };
 
@@ -140,7 +170,14 @@ const it: Messages = {
   bpm: 'bpm',
   howTo: (name) => `In RowApp su Chrome, tocca Connetti nella scheda Frequenza cardiaca e scegli «${name}».`,
   keepOpen: 'Tieni aperta questa app durante l’allenamento.',
-  spikeNote: 'Versione di prova: invia un battito simulato. L’Apple Watch arriverà dopo.',
+  simNote: 'Senza orologio, l’app invia questo battito di prova.',
+  watch: {
+    title: 'Apple Watch',
+    start: 'Avvia su Apple Watch',
+    end: 'Termina allenamento',
+    running: 'Allenamento in corso sull’orologio',
+    hint: 'Oppure apri RowApp sull’orologio e tocca Avvia allenamento. L’allenamento viene salvato in Apple Salute.',
+  },
   error: (msg) => `Errore Bluetooth: ${msg}`,
 };
 
@@ -165,7 +202,14 @@ const pt: Messages = {
   bpm: 'bpm',
   howTo: (name) => `Na RowApp no Chrome, toque em Conectar no cartão Frequência cardíaca e escolha “${name}”.`,
   keepOpen: 'Mantenha esta app aberta durante o treino.',
-  spikeNote: 'Versão de teste: envia um pulso simulado. O Apple Watch vem a seguir.',
+  simNote: 'Sem relógio, a app envia este pulso de teste.',
+  watch: {
+    title: 'Apple Watch',
+    start: 'Iniciar no Apple Watch',
+    end: 'Terminar treino',
+    running: 'Treino a decorrer no relógio',
+    hint: 'Ou abra a RowApp no relógio e toque em Iniciar treino. O treino é guardado no Apple Saúde.',
+  },
   error: (msg) => `Erro de Bluetooth: ${msg}`,
 };
 
@@ -190,7 +234,14 @@ const nl: Messages = {
   bpm: 'spm',
   howTo: (name) => `Tik in RowApp in Chrome op de kaart Hartslag op Verbinden en kies ‘${name}’.`,
   keepOpen: 'Houd deze app open tijdens de training.',
-  spikeNote: 'Testversie: stuurt een gesimuleerde hartslag. De Apple Watch volgt hierna.',
+  simNote: 'Zonder horloge stuurt de app deze testhartslag.',
+  watch: {
+    title: 'Apple Watch',
+    start: 'Starten op Apple Watch',
+    end: 'Training beëindigen',
+    running: 'Training loopt op het horloge',
+    hint: 'Of open RowApp op het horloge en tik op Training starten. De training wordt bewaard in Apple Gezondheid.',
+  },
   error: (msg) => `Bluetooth-fout: ${msg}`,
 };
 
@@ -215,7 +266,14 @@ const pl: Messages = {
   bpm: 'ud./min',
   howTo: (name) => `W RowApp w Chrome dotknij Połącz na karcie Tętno i wybierz „${name}”.`,
   keepOpen: 'Nie zamykaj tej aplikacji podczas treningu.',
-  spikeNote: 'Wersja testowa: wysyła symulowane tętno. Apple Watch będzie następny.',
+  simNote: 'Bez zegarka aplikacja wysyła to tętno testowe.',
+  watch: {
+    title: 'Apple Watch',
+    start: 'Uruchom na Apple Watch',
+    end: 'Zakończ trening',
+    running: 'Trening trwa na zegarku',
+    hint: 'Albo otwórz RowApp na zegarku i dotknij Rozpocznij trening. Trening zostanie zapisany w aplikacji Zdrowie.',
+  },
   error: (msg) => `Błąd Bluetooth: ${msg}`,
 };
 
@@ -240,7 +298,14 @@ const zhHans: Messages = {
   bpm: '次/分',
   howTo: (name) => `在 Chrome 中的 RowApp 里，点击“心率”卡片上的“连接”，然后选择“${name}”。`,
   keepOpen: '训练期间请保持此应用打开。',
-  spikeNote: '测试版：发送模拟心率。接下来将支持 Apple Watch。',
+  simNote: '没有手表时，应用会发送此测试心率。',
+  watch: {
+    title: 'Apple Watch',
+    start: '在 Apple Watch 上开始',
+    end: '结束训练',
+    running: '手表上的训练进行中',
+    hint: '或在手表上打开 RowApp 并点击“开始训练”。训练会保存到 Apple 健康。',
+  },
   error: (msg) => `蓝牙错误：${msg}`,
 };
 
@@ -265,7 +330,14 @@ const ja: Messages = {
   bpm: 'bpm',
   howTo: (name) => `Chrome の RowApp で「心拍数」カードの「接続」をタップし、「${name}」を選んでください。`,
   keepOpen: 'トレーニング中はこのアプリを開いたままにしてください。',
-  spikeNote: 'テスト版：シミュレーションの心拍数を送信します。次は Apple Watch に対応します。',
+  simNote: 'ウォッチがない場合、アプリはこのテスト心拍数を送信します。',
+  watch: {
+    title: 'Apple Watch',
+    start: 'Apple Watch で開始',
+    end: 'トレーニングを終了',
+    running: 'ウォッチでトレーニング中',
+    hint: 'または、ウォッチで RowApp を開いて「トレーニングを開始」をタップします。ワークアウトは Apple ヘルスケアに保存されます。',
+  },
   error: (msg) => `Bluetooth エラー：${msg}`,
 };
 

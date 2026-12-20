@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build the iOS app and upload it to TestFlight with the App Store Connect API key.
 # Needs: Xcode, CocoaPods, the key at ~/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8, the local
-# "Apple Distribution" certificate and the App Store profile "RowApp App Store" (see scripts/ExportOptions.plist).
+# "Apple Distribution" certificate and the App Store profiles from scripts/ExportOptions.plist.
 # Bump "ios.buildNumber" in app.json before every upload.
 set -eu
 cd "$(dirname "$0")/.."

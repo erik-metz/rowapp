@@ -1,0 +1,122 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSHealthShareUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp liest während des Rudertrainings deinen Puls und sendet ihn an das RowApp-Training."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp lee tu pulso durante el entrenamiento de remo y lo envía al entrenamiento de RowApp."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp lit ton pouls pendant l’entraînement d’aviron et l’envoie à l’entraînement RowApp."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp legge il tuo battito durante l’allenamento di voga e lo invia all’allenamento RowApp."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A RowApp lê o seu pulso durante o treino de remo e envia-o para o treino RowApp."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp leest je hartslag tijdens de roeitraining en stuurt die naar de RowApp-training."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp odczytuje tętno podczas treningu wioślarskiego i wysyła je do treningu RowApp."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp 在划船训练期间读取你的心率并发送到 RowApp 训练。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp はローイング中に心拍数を読み取り、RowApp トレーニングに送信します。"
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp speichert dein Rudertraining in Apple Health."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp guarda tu entrenamiento de remo en Apple Salud."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp enregistre ton entraînement d’aviron dans Apple Santé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp salva il tuo allenamento di voga in Apple Salute."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A RowApp guarda o seu treino de remo no Apple Saúde."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp bewaart je roeitraining in Apple Gezondheid."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp zapisuje trening wioślarski w aplikacji Zdrowie."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp 将你的划船训练保存到 Apple 健康。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RowApp はローイングのワークアウトを Apple ヘルスケアに保存します。"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

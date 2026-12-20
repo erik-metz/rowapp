@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSHealthShareUsageDescription</key>
+  <string>RowApp reads your heart rate during the rowing workout and sends it to the RowApp training game.</string>
+  <key>NSHealthUpdateUsageDescription</key>
+  <string>RowApp saves your rowing workout to Apple Health.</string>
+  <key>WKBackgroundModes</key>
+  <array>
+    <string>workout-processing</string>
+  </array>
+  <key>CFBundleAllowMixedLocalizations</key>
+  <true/>
+</dict>
+</plist>

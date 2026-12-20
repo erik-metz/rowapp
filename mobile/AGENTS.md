@@ -28,6 +28,9 @@ Run lint and typecheck before declaring any task done.
 See [../docs/plans/11-mobile-app.md](../docs/plans/11-mobile-app.md). Stage 11.1: the phone broadcasts a (simulated)
 heart rate as a standard Bluetooth heart-rate strap (GATT 0x180D) so the RowApp web app can connect to it.
 
+- `targets/watch/`: Apple Watch app (SwiftUI, via `@bacons/apple-targets`): indoor rowing workout, heart rate
+  mirrored to the iPhone (`WorkoutManager.swift`). `modules/hr-peripheral/ios/WatchLink.swift` receives it on the
+  phone and forwards it natively to the Bluetooth service, also with the app in the background.
 - `App.tsx`: the single screen. If more screens are added, switch to Expo Router (`src/app/`).
 - `modules/hr-peripheral/`: local Expo module, Swift (`CBPeripheralManager`) and Kotlin (GATT server + advertiser).
 - `src/i18n.ts`: UI strings in the same 10 languages as the web app; `locales/*.json`: iOS permission texts.
@@ -42,6 +45,11 @@ Builds are local (no EAS account). Native code changes need a new build; Expo Go
 npm run typecheck
 scripts/ios-testflight.sh   # prebuild, archive, upload to TestFlight (App Store Connect API key, see global notes)
 ```
+
+Export uses manual signing (the API key, role App Manager, may not use cloud signing): the local "Apple Distribution"
+certificate and the App Store profiles "RowApp App Store" and "RowApp Watch App Store". When a capability changes
+(entitlements), those profiles become invalid: delete and recreate them with `scripts/asc.mjs` (`/v1/profiles`,
+type `IOS_APP_STORE`) and copy `profileContent` to `~/Library/Developer/Xcode/UserData/Provisioning Profiles/<uuid>.mobileprovision`.
 
 Bump `ios.buildNumber` / `android.versionCode` in `app.json` before each upload.
 Bluetooth peripheral mode does not work in the iOS Simulator; test on a phone via TestFlight.
