@@ -1,11 +1,14 @@
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, useState } from 'react';
-import { Linking, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Linking, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import HrPeripheral, { type PeripheralState, type WatchState } from './modules/hr-peripheral';
 import { messages } from './src/i18n';
 import { colors } from './src/theme';
 import { checkForUpdate } from './src/updates';
+
+/** How long Stop waits for the watch to confirm the end before it says so. */
+const STOP_TIMEOUT_MS = 20_000;
 
 /** Name the browser shows in its device picker (iOS; Android shows the phone's Bluetooth name). */
 const BLE_NAME = 'RowApp HR';
@@ -27,6 +30,8 @@ export default function App() {
   const [watch, setWatch] = useState<WatchState>(() => HrPeripheral.getWatchState());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Stop was pressed and the watch has not confirmed the end yet: show the idle screen already. */
+  const [stopping, setStopping] = useState(false);
 
   useEffect(() => {
     const subs = [
@@ -35,16 +40,45 @@ export default function App() {
       HrPeripheral.addListener('onError', ({ message }) => setError(message)),
       HrPeripheral.addListener('onWatch', (w) => setWatch(w)),
     ];
-    // The watch may have started the workout (and the broadcast) before the screen was shown.
-    setState(HrPeripheral.getState());
-    setWatch(HrPeripheral.getWatchState());
+    // The watch may have started the workout (and the broadcast) before the screen was shown, and events
+    // sent while the app was in the background can be missed: read the native state again on every return.
+    const refresh = () => {
+      setState(HrPeripheral.getState());
+      setWatch(HrPeripheral.getWatchState());
+    };
+    refresh();
+    const appState = AppState.addEventListener('change', (s) => {
+      if (s === 'active') refresh();
+    });
     void checkForUpdate();
-    return () => subs.forEach((s) => s.remove());
+    return () => {
+      subs.forEach((s) => s.remove());
+      appState.remove();
+    };
   }, []);
+
+  // Stop is done once the broadcast is off and the watch workout has ended.
+  useEffect(() => {
+    if (stopping && !state.advertising && !watch.active) setStopping(false);
+  }, [stopping, state.advertising, watch.active]);
+
+  // The watch did not confirm the end (out of range, switched off): say so and offer Stop again.
+  useEffect(() => {
+    if (!stopping) return;
+    const t = setTimeout(() => {
+      const w = HrPeripheral.getWatchState();
+      setWatch(w);
+      setState(HrPeripheral.getState());
+      if (w.active) setError(m.watch.endFailed);
+      setStopping(false);
+    }, STOP_TIMEOUT_MS);
+    return () => clearTimeout(t);
+  }, [stopping, m]);
 
   /** Broadcast as a heart-rate strap and, on iOS, start the watch workout so the heart rate flows right away. */
   async function connect() {
     setError(null);
+    setStopping(false);
     setBusy(true);
     try {
       if (!(await ensurePermissions())) throw new Error(m.bluetooth.denied);
@@ -66,9 +100,13 @@ export default function App() {
     }
   }
 
+  /** End the watch workout (natively over every channel, also if this screen's state is stale) and stop broadcasting. */
   function stop() {
-    if (watch.active) HrPeripheral.endWatchWorkout();
-    HrPeripheral.stop();
+    setError(null);
+    setStopping(true);
+    HrPeripheral.stopAll();
+    setState(HrPeripheral.getState());
+    setWatch(HrPeripheral.getWatchState());
   }
 
   const problem =
@@ -76,7 +114,7 @@ export default function App() {
     : state.bluetooth === 'unauthorized' ? m.bluetooth.unauthorized
     : state.bluetooth === 'unsupported' ? m.bluetooth.unsupported
     : null;
-  const connected = state.advertising || watch.active;
+  const connected = !stopping && (state.advertising || watch.active);
 
   return (
     <View style={styles.root}>

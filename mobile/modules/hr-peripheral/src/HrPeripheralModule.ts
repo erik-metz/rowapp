@@ -19,6 +19,8 @@ declare class HrPeripheralModule extends NativeModule<HrPeripheralModuleEvents> 
   connectWatch(): Promise<void>;
   /** Ask the watch to end and save the workout. */
   endWatchWorkout(): void;
+  /** "Stop": end the watch workout over every channel and stop broadcasting (iOS; Android only stops). */
+  stopAll(): void;
 }
 
 export default requireNativeModule<HrPeripheralModule>('HrPeripheral');

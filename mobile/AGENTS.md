@@ -44,6 +44,13 @@ ended); the browser ends it. The app does not keep the screen on.
   `{"cmd":"end"}` when the workout finishes or is ended (also on closing the tab); the phone then starts/ends the
   Apple Watch workout. An undelivered "end" is resent after the reconnect, and the phone ends a browser-started
   watch workout itself when no browser is connected for 3 minutes (`WatchLink.orphanTimeout`).
+- Stop in the phone app (`stopAll`) ends the watch workout over every channel, because the watch has no end button:
+  it stops the mirrored session, sends "end" over it and sends "end" over WatchConnectivity (with a timestamp, so a
+  queued message cannot end a later workout). The screen returns to Connect at once; if the watch has not confirmed
+  the end after 20 s it shows `watch.endFailed`. The watch ends a workout itself when the iPhone stays unreachable for
+  5 minutes (`WorkoutManager.orphanTimeout`) and then shows "Workout saved"; watchOS returns to the clock face per
+  its Return to Clock setting (apps cannot close themselves). The phone re-reads the native state whenever it
+  returns to the foreground, since events sent in the background can be missed.
 - Bundle id / package: `app.openrowapp` (Apple team `GS338K2H7M`).
 
 ## Building

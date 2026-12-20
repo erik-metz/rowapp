@@ -56,6 +56,15 @@ public class HrPeripheralModule: Module {
     Function("endWatchWorkout") {
       self.watch.endOnWatch()
     }
+
+    /// "Stop" in the app: end the watch workout (every channel) and stop broadcasting.
+    Function("stopAll") {
+      // Main queue: the watch link and Bluetooth state are changed there by their delegates too.
+      DispatchQueue.main.async {
+        self.watch.stopAll()
+        self.ble.stop()
+      }
+    }
   }
 }
 
@@ -90,7 +99,8 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
   func snapshot() -> [String: Any] {
     [
       "bluetooth": stateName(manager?.state ?? .unknown),
-      "advertising": manager?.isAdvertising ?? false,
+      // After stop() isAdvertising may still read true for a moment; what we asked for decides.
+      "advertising": wanted && (manager?.isAdvertising ?? false),
       "subscribers": subscribers.count,
     ]
   }
