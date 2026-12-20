@@ -59,7 +59,7 @@ it is present – a normal chest strap keeps working unchanged.
 | Distance | `distanceRowing` (iOS 18 / watchOS 11) | cumulative, m |
 | Speed | `rowingSpeed` (iOS 18 / watchOS 11) | m/s, from the split |
 | Heart rate | `heartRate` | collected by the watch itself |
-| Active energy | `activeEnergyBurned` | ours from watts is more accurate than the watch estimate; decide which one wins |
+| Active energy | `activeEnergyBurned` | ours, computed from watts (decision below); the watch estimate is not used |
 | **Power** | **no rowing type** | only `runningPower` and `cyclingPower` exist. Test whether `cyclingPower` samples on a rowing workout are accepted and shown; otherwise only metadata (`avg/max watts`, custom keys) that the Fitness app does not display |
 | Stroke rate / count | no type | metadata only |
 
@@ -104,8 +104,11 @@ Health Connect (Android) is better here: `ExerciseSessionRecord` with `EXERCISE_
 5. **11.5 Android:** same peripheral module in Kotlin, Health Connect with `PowerRecord`.
 6. **11.6 Release:** TestFlight / Play internal testing, store listings in the 10 UI languages, privacy policy page.
 
-## Decisions to make
+## Decisions (2026-12-20)
 
-- Which kcal wins in Health: ours (from watts) or the watch estimate?
+- **kcal:** ours, computed from watts, is written to Health (not the watch estimate).
+- **Minimum versions:** iOS 18 / watchOS 11 (needed for `distanceRowing`).
+
+## Open
+
 - Does the app need an account at all? (Not for the stages above.)
-- Minimum versions: iOS 18 / watchOS 11 (for `distanceRowing`) seems reasonable.
