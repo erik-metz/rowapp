@@ -71,6 +71,8 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
   var emit: ((String, [String: Any]) -> Void)?
   /// Commands written by the browser to the companion service ("start", "end").
   var onCommand: ((String) -> Void)?
+  /// Number of connected browsers changed (the watch link ends an orphaned watch workout).
+  var onSubscriberCount: ((Int) -> Void)?
 
   private var manager: CBPeripheralManager?
   private var measurement: CBMutableCharacteristic?
@@ -111,6 +113,7 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
     measurement = nil
     subscribers.removeAll()
     emit?("onSubscribers", ["subscribers": 0])
+    onSubscriberCount?(0)
     emitState()
   }
 
@@ -223,11 +226,13 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
   func peripheralManager(_ m: CBPeripheralManager, central: CBCentral, didSubscribeTo characteristic: CBCharacteristic) {
     subscribers.insert(central.identifier)
     emit?("onSubscribers", ["subscribers": subscribers.count])
+    onSubscriberCount?(subscribers.count)
   }
 
   func peripheralManager(_ m: CBPeripheralManager, central: CBCentral, didUnsubscribeFrom characteristic: CBCharacteristic) {
     subscribers.remove(central.identifier)
     emit?("onSubscribers", ["subscribers": subscribers.count])
+    onSubscriberCount?(subscribers.count)
   }
 
   func peripheralManagerIsReady(toUpdateSubscribers m: CBPeripheralManager) {

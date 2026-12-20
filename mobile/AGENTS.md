@@ -37,7 +37,9 @@ heart rate as a standard Bluetooth heart-rate strap (GATT 0x180D) so the RowApp 
 - `scripts/icon.swift`: draws the app icons (`swift scripts/icon.swift assets`).
 - Browser link: besides 0x180D the phone offers the RowApp companion service (`COMPANION_UUID` in
   `src/lib/ble/heartRate.ts` of the web app). The web app writes `{"cmd":"start"}` on the first strokes and
-  `{"cmd":"end"}` when the workout finishes; the phone then starts/ends the Apple Watch workout.
+  `{"cmd":"end"}` when the workout finishes or is ended (also on closing the tab); the phone then starts/ends the
+  Apple Watch workout. An undelivered "end" is resent after the reconnect, and the phone ends a browser-started
+  watch workout itself when no browser is connected for 3 minutes (`WatchLink.orphanTimeout`).
 - Bundle id / package: `app.openrowapp` (Apple team `GS338K2H7M`).
 
 ## Building
