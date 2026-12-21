@@ -167,7 +167,19 @@ final class WorkoutManager: NSObject, ObservableObject {
     }
     let following = next
     reset()
-    if let following { await start(following) }
+    if let following { await start(following) } else { closeApp() }
+  }
+
+  /// Nothing runs any more (Stop in the phone app, the browser's end, a safety net): leave the watch on its clock
+  /// face instead of the idle "Indoor rowing" screen. watchOS has no API for this and would otherwise keep showing
+  /// the app on wrist raise for its "Return to Clock" time, so the app quits itself. The workout is saved by then.
+  /// Not with an error to show; the next startWatchApp from the iPhone launches the app again as usual.
+  private func closeApp() {
+    Task {
+      try? await Task.sleep(for: .seconds(1))
+      guard self.mode == nil, !self.starting, self.errorText == nil else { return }
+      exit(0)
+    }
   }
 
   private func reset() {

@@ -53,8 +53,9 @@ buttons. The app does not keep the screen on.
   gone: the phone ends the watch workout after 3 minutes without a connected browser
   (`WatchLink.workoutOrphanTimeout`, also after Stop in the app) and stops a pulse session after 20 minutes without
   one (`pulseOrphanTimeout`, like Stop); the watch ends either after 5 minutes without the iPhone
-  (`WorkoutManager.orphanTimeout`). After the end the watch shows its idle screen; watchOS returns to the
-  clock face per its Return to Clock setting (apps cannot close themselves). The phone re-reads the native state
+  (`WorkoutManager.orphanTimeout`). When nothing follows (no pulse session after a workout) the watch app
+  quits itself (`exit(0)` in `WorkoutManager.closeApp`, watchOS has no API to close an app), so the clock face
+  shows instead of the idle screen. The phone re-reads the native state
   whenever it returns to the foreground, since events sent in the background can be missed.
 - Bundle id / package: `app.openrowapp` (Apple team `GS338K2H7M`).
 
