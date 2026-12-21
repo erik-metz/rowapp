@@ -22,7 +22,8 @@
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "testflight": "scripts/ios-testflight.sh",
-    "update": "npx eas-cli@latest update --channel production --non-interactive --message"
+    "update": "npx eas-cli@latest update --channel production --non-interactive --message",
+    "lint": "expo lint"
   },
   "private": true
 }

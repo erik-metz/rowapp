@@ -31,13 +31,12 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
   private var session: HKWorkoutSession?
   private var installed = false
   private(set) var heartRate = 0
-  /// The RowApp browser started this watch workout (so it also owns the end).
-  private var startedByBrowser = false
   /// "start" was sent to the watch, the mirrored session has not arrived yet.
   private var startPending = false
   /// "end" arrived while the watch workout was still starting: end it as soon as it is mirrored.
   private var pendingEnd = false
-  /// Ends a browser-started watch workout when the browser stays disconnected (tab closed, laptop asleep).
+  /// Ends the watch workout when no browser is connected for this long (tab closed, laptop asleep, Stop in the
+  /// phone app): only the browser ends workouts, this is the safety net when it is gone.
   private var orphanTimer: DispatchWorkItem?
   static let orphanTimeout: TimeInterval = 180
 
@@ -79,16 +78,15 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
     }
   }
 
-  /// Start the workout on the watch: Connect in the phone app, or the browser's first strokes (`byBrowser`).
-  /// Both go through here, so the start is always tracked as pending until the watch hands over the mirrored
-  /// session; a Stop or "end" in that window ends the workout as soon as it arrives (see `attach`).
-  func startOnWatch(byBrowser: Bool = false) async throws {
+  /// Start the workout on the watch. Only the browser does this ({"cmd":"start"} on the first strokes); the phone
+  /// app never starts, ends or saves a workout. The start stays pending until the watch hands over the mirrored
+  /// session; an "end" in that window ends the workout as soon as it arrives (see `attach`).
+  private func startOnWatch() async throws {
     install()
     let proceed: Bool = await MainActor.run {
       if self.active || self.startPending { return false }
       self.pendingEnd = false
       self.startPending = true
-      self.startedByBrowser = byBrowser
       return true
     }
     guard proceed else { return }
@@ -99,19 +97,13 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
       c.locationType = .indoor
       try await store.startWatchApp(toHandle: c)
     } catch {
-      await MainActor.run {
-        self.startPending = false
-        self.startedByBrowser = false
-      }
+      await MainActor.run { self.startPending = false }
       throw error
     }
     // The watch did not pick it up (e.g. out of range): allow the next start. A pending end stays set, so a
     // very late hand-over after Stop still ends at once; the next start clears it.
     DispatchQueue.main.asyncAfter(deadline: .now() + 60) {
-      if self.startPending && !self.active {
-        self.startPending = false
-        self.startedByBrowser = false
-      }
+      if self.startPending && !self.active { self.startPending = false }
     }
   }
 
@@ -121,13 +113,14 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
       // Already running (e.g. started by Connect) or starting: nothing to do.
       Task {
         do {
-          try await self.startOnWatch(byBrowser: true)
+          try await self.startOnWatch()
         } catch {
           DispatchQueue.main.async { self.emit?("onError", ["message": error.localizedDescription]) }
         }
       }
     case "end":
-      if active { endOnWatch() } else if startPending { pendingEnd = true }
+      // Always: also when the mirroring broke (no session here), the WatchConnectivity "end" still reaches the watch.
+      endOnWatch()
     default:
       break
     }
@@ -143,7 +136,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
   /// End the watch workout over every channel there is, so it ends even when one of them is broken:
   /// stop the mirrored session (the watch ends and saves it), an "end" message over the mirrored session,
   /// and an "end" over WatchConnectivity (reaches the watch app also without mirroring; queued if not reachable).
-  func endOnWatch() {
+  private func endOnWatch() {
     if startPending && !active { pendingEnd = true }
     if let s = session {
       s.stopActivity(with: Date())
@@ -167,14 +160,6 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
     }
   }
 
-  /// "Stop" in the phone app: end the watch workout, also one that is still starting (it is ended as soon as
-  /// the watch hands it over, without broadcasting again).
-  func stopAll() {
-    endOnWatch()
-    startedByBrowser = false
-    emitState()
-  }
-
   private func attach(_ mirrored: HKWorkoutSession) {
     // A session that already ended (e.g. handed over late) must not make the app look busy.
     guard mirrored.state != .ended, mirrored.state != .stopped else { return }
@@ -183,24 +168,27 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
     heartRate = 0
     startPending = false
     if pendingEnd {
-      // Stop / "end" came while the watch was still starting: end it now and do not broadcast again.
+      // "end" came while the watch was still starting: end it now.
       pendingEnd = false
       emitState()
       endOnWatch()
       return
     }
-    // Broadcast even if the app was not opened (the watch workout launched it in the background).
+    // iOS relaunched the app in the background for this workout: broadcast again so the browser can reconnect,
+    // but never against a Stop in the app.
     let ble = HrPeripheral.shared
-    if !ble.isRunning { ble.start(name: HrPeripheral.defaultName) }
+    if !ble.isRunning && !ble.stoppedByUser { ble.start(name: HrPeripheral.defaultName) }
     emitState()
+    // No browser connected right now (e.g. Stop in the app while the watch was starting): arm the safety net.
+    subscribersChanged(ble.subscriberCount)
   }
 
   private func subscribersChanged(_ count: Int) {
     orphanTimer?.cancel()
     orphanTimer = nil
-    guard count == 0, active, startedByBrowser else { return }
+    guard count == 0, active else { return }
     let work = DispatchWorkItem { [weak self] in
-      guard let self, self.active, self.startedByBrowser else { return }
+      guard let self, self.active else { return }
       self.endOnWatch()
     }
     orphanTimer = work
@@ -209,7 +197,6 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
 
   private func detach() {
     session = nil
-    startedByBrowser = false
     startPending = false
     orphanTimer?.cancel()
     orphanTimer = nil

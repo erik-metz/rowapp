@@ -22,12 +22,15 @@ public class HrPeripheralModule: Module {
       self.ble.snapshot()
     }
 
+    // Main queue: Bluetooth and watch state are also changed there by their delegates. The result arrives as onState.
     Function("start") { (name: String) in
-      self.ble.start(name: name)
+      DispatchQueue.main.async { self.ble.start(name: name) }
     }
 
+    /// Stop broadcasting only. A running watch workout is not ended here: the browser ends it, and if it stays
+    /// disconnected, WatchLink's safety net does after a few minutes.
     Function("stop") {
-      self.ble.stop()
+      DispatchQueue.main.async { self.ble.stop() }
     }
 
     Function("setHeartRate") { (bpm: Int, rr: [Int]?) in
@@ -40,10 +43,6 @@ public class HrPeripheralModule: Module {
       self.watch.snapshot()
     }
 
-    AsyncFunction("startWatchWorkout") { () async throws in
-      try await self.watch.startOnWatch()
-    }
-
     AsyncFunction("requestHealthAuthorization") { () async throws in
       self.watch.install()
       try await self.watch.requestAuthorization()
@@ -53,18 +52,6 @@ public class HrPeripheralModule: Module {
       try await self.watch.connect()
     }
 
-    Function("endWatchWorkout") {
-      self.watch.endOnWatch()
-    }
-
-    /// "Stop" in the app: end the watch workout (every channel) and stop broadcasting.
-    Function("stopAll") {
-      // Main queue: the watch link and Bluetooth state are changed there by their delegates too.
-      DispatchQueue.main.async {
-        self.watch.stopAll()
-        self.ble.stop()
-      }
-    }
   }
 }
 
@@ -106,10 +93,14 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
   }
 
   var isRunning: Bool { wanted }
+  /// Stop was pressed in the app: nothing may start broadcasting again until Connect.
+  private(set) var stoppedByUser = false
+  var subscriberCount: Int { subscribers.count }
 
   func start(name: String) {
     self.name = name
     wanted = true
+    stoppedByUser = false
     if let m = manager {
       if m.state == .poweredOn { publish(m) }
     } else {
@@ -118,8 +109,10 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
     }
   }
 
+  /// Stop broadcasting (Stop in the app). Does not end a watch workout: only the browser does that.
   func stop() {
     wanted = false
+    stoppedByUser = true
     guard let m = manager else { return }
     m.stopAdvertising()
     m.removeAllServices()
