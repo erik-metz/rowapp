@@ -7,9 +7,6 @@ import { messages } from './src/i18n';
 import { colors } from './src/theme';
 import { checkForUpdate } from './src/updates';
 
-/** How long Stop waits for the watch to confirm the end before it says so. */
-const STOP_TIMEOUT_MS = 20_000;
-
 /** Name the browser shows in its device picker (iOS; Android shows the phone's Bluetooth name). */
 const BLE_NAME = 'RowApp HR';
 
@@ -23,15 +20,14 @@ async function ensurePermissions(): Promise<boolean> {
   return Object.values(res).every((r) => r === PermissionsAndroid.RESULTS.GRANTED);
 }
 
-/** One screen: Connect, then the heart rate and Stop. The RowApp browser ends the watch workout. */
+/** One screen: Connect, then the heart rate and Stop. Connect and Stop only switch the Bluetooth broadcast: the
+ *  RowApp browser starts and ends the watch workout (first strokes / end of the workout), never this app. */
 export default function App() {
   const m = useMemo(messages, []);
   const [state, setState] = useState<PeripheralState>(() => HrPeripheral.getState());
   const [watch, setWatch] = useState<WatchState>(() => HrPeripheral.getWatchState());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  /** Stop was pressed and the watch has not confirmed the end yet: show the idle screen already. */
-  const [stopping, setStopping] = useState(false);
 
   useEffect(() => {
     const subs = [
@@ -57,28 +53,10 @@ export default function App() {
     };
   }, []);
 
-  // Stop is done once the broadcast is off and the watch workout has ended.
-  useEffect(() => {
-    if (stopping && !state.advertising && !watch.active) setStopping(false);
-  }, [stopping, state.advertising, watch.active]);
-
-  // The watch did not confirm the end (out of range, switched off): say so and offer Stop again.
-  useEffect(() => {
-    if (!stopping) return;
-    const t = setTimeout(() => {
-      const w = HrPeripheral.getWatchState();
-      setWatch(w);
-      setState(HrPeripheral.getState());
-      if (w.active) setError(m.watch.endFailed);
-      setStopping(false);
-    }, STOP_TIMEOUT_MS);
-    return () => clearTimeout(t);
-  }, [stopping, m]);
-
-  /** Broadcast as a heart-rate strap and, on iOS, start the watch workout so the heart rate flows right away. */
+  /** Broadcast as a heart-rate strap; on iOS also HealthKit access and a check that the watch is ready, so the
+   *  browser can start the watch workout later. The heart rate flows once the browser has started it. */
   async function connect() {
     setError(null);
-    setStopping(false);
     setBusy(true);
     try {
       if (!(await ensurePermissions())) throw new Error(m.bluetooth.denied);
@@ -89,9 +67,6 @@ export default function App() {
         setWatch(w);
         if (!w.paired) setError(m.watch.notPaired);
         else if (!w.installed) setError(m.watch.install);
-        // The watch only measures the heart rate during a workout, so start it now. The browser's first stroke
-        // then finds it running; the end still comes from the browser (or Stop).
-        else if (!w.active) await HrPeripheral.startWatchWorkout();
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -100,13 +75,10 @@ export default function App() {
     }
   }
 
-  /** End the watch workout (natively over every channel, also if this screen's state is stale) and stop broadcasting. */
+  /** Stop broadcasting. The screen follows the native onState event. */
   function stop() {
     setError(null);
-    setStopping(true);
-    HrPeripheral.stopAll();
-    setState(HrPeripheral.getState());
-    setWatch(HrPeripheral.getWatchState());
+    HrPeripheral.stop();
   }
 
   const problem =
@@ -114,7 +86,7 @@ export default function App() {
     : state.bluetooth === 'unauthorized' ? m.bluetooth.unauthorized
     : state.bluetooth === 'unsupported' ? m.bluetooth.unsupported
     : null;
-  const connected = !stopping && (state.advertising || watch.active);
+  const connected = state.advertising;
 
   return (
     <View style={styles.root}>

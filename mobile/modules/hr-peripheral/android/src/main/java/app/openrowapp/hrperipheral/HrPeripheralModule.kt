@@ -66,10 +66,6 @@ class HrPeripheralModule : Module() {
       mapOf("available" to false, "active" to false, "bpm" to 0, "paired" to false, "installed" to false, "authorized" to false)
     }
 
-    AsyncFunction("startWatchWorkout") { throw UnsupportedOperationException("No Apple Watch on Android") }
-
-    Function("endWatchWorkout") { }
-    Function("stopAll") { stop() }
 
     AsyncFunction("requestHealthAuthorization") { }
 

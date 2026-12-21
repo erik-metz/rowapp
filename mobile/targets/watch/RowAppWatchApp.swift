@@ -44,10 +44,6 @@ struct ContentView: View {
         if !workout.phoneConnected {
           Image(systemName: "iphone.slash").foregroundStyle(.orange)
         }
-      } else if workout.finishedAt != nil {
-        // The iPhone or the browser ended the workout; watchOS returns to the clock face on its own.
-        Image(systemName: "checkmark.circle.fill").font(.largeTitle).foregroundStyle(.green)
-        Text("Workout saved").font(.headline)
       } else {
         Image(systemName: "figure.indoor.rowing").font(.largeTitle).foregroundStyle(.tint)
         Text("Indoor rowing").font(.headline)

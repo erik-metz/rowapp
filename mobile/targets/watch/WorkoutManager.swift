@@ -14,7 +14,8 @@ struct WatchMessage: Codable {
 /// Runs the indoor rowing workout on the watch: heart rate from the watch sensor, mirrored to the iPhone,
 /// which forwards it to the RowApp browser as a Bluetooth heart-rate strap. Saved to Apple Health at the end.
 ///
-/// The watch has no end button, so every way the iPhone can end the workout is handled here:
+/// Only the RowApp browser starts and ends workouts (via the iPhone); the watch has no buttons for it. Every way the
+/// browser's end can arrive is handled here:
 /// - the mirrored session is stopped or ended from the iPhone (state `.stopped` / `.ended`),
 /// - an "end" message over the mirrored session,
 /// - an "end" message over WatchConnectivity (also when mirroring never came up or broke),
@@ -28,8 +29,6 @@ final class WorkoutManager: NSObject, ObservableObject {
   @Published private(set) var heartRate: Int = 0
   @Published private(set) var startDate: Date?
   @Published private(set) var phoneConnected = false
-  /// When the last workout ended (shown briefly instead of the idle screen).
-  @Published private(set) var finishedAt: Date?
   @Published var errorText: String?
 
   private var session: HKWorkoutSession?
@@ -78,7 +77,6 @@ final class WorkoutManager: NSObject, ObservableObject {
       session = s
       builder = b
       ending = false
-      finishedAt = nil
       let now = Date()
       s.startActivity(with: now)
       try await b.beginCollection(at: now)
@@ -123,7 +121,6 @@ final class WorkoutManager: NSObject, ObservableObject {
       errorText = error.localizedDescription
     }
     reset()
-    finishedAt = Date()
   }
 
   private func reset() {
