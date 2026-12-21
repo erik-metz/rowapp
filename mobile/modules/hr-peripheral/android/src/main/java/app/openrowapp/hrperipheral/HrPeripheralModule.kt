@@ -63,7 +63,7 @@ class HrPeripheralModule : Module() {
 
     // No Apple Watch on Android; a Wear OS app is a later stage (Plan 11).
     Function("getWatchState") {
-      mapOf("available" to false, "active" to false, "bpm" to 0, "paired" to false, "installed" to false, "authorized" to false)
+      mapOf("available" to false, "active" to false, "mode" to "", "bpm" to 0, "paired" to false, "installed" to false, "authorized" to false)
     }
 
 

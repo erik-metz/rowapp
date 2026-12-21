@@ -28,9 +28,13 @@ Run lint and typecheck before declaring any task done.
 See [../docs/plans/11-mobile-app.md](../docs/plans/11-mobile-app.md). The phone broadcasts the Apple Watch heart
 rate as a standard Bluetooth heart-rate strap (GATT 0x180D) so the RowApp web app can connect to it. **Only the RowApp browser starts and ends workouts.** The phone app
 is one screen: Connect (start broadcasting + HealthKit access + check that a watch is paired and RowApp is installed
-on it via WatchConnectivity), then the heart rate and Stop (stop broadcasting). Neither starts, ends or saves a
-workout; the heart rate flows once the browser's first strokes have started the watch workout. The watch app has no
-workout buttons either. The app does not keep the screen on.
+on it via WatchConnectivity + a heart-rate-only **pulse session** on the watch), then the heart rate and Stop (stop
+broadcasting, end the pulse session). Watch apps only get a continuous heart rate during an HKWorkoutSession, so the
+pulse session is one too, but it is always discarded, never saved. Neither button starts, ends or saves a workout.
+The browser's "start" replaces the pulse session with the **workout session** (a session's start date is fixed);
+its "end" saves the workout, and while Connect is on the watch goes back to the pulse session. The mode travels in
+the configuration's location type (`WatchMode`: `.unknown` = pulse, `.indoor` = workout). The watch app has no
+buttons. The app does not keep the screen on.
 
 - `targets/watch/`: Apple Watch app (SwiftUI, via `@bacons/apple-targets`): indoor rowing workout, heart rate
   mirrored to the iPhone (`WorkoutManager.swift`). `modules/hr-peripheral/ios/WatchLink.swift` receives it on the
@@ -45,9 +49,11 @@ workout buttons either. The app does not keep the screen on.
   Apple Watch workout. An undelivered "end" is resent after the reconnect.
 - Ending: the browser's "end" goes over every channel (stop the mirrored session, "end" over it, and "end" over
   WatchConnectivity with a timestamp so a queued message cannot end a later workout), so it also arrives when the
-  mirroring broke. Safety nets when the browser is gone: the phone ends the watch workout after 3 minutes without a
-  connected browser (`WatchLink.orphanTimeout`, also after Stop in the app), the watch after 5 minutes without the
-  iPhone (`WorkoutManager.orphanTimeout`). After the end the watch shows its idle screen; watchOS returns to the
+  mirroring broke. "end" only ends a workout and "stop" only a pulse session. Safety nets when the browser is
+  gone: the phone ends the watch workout after 3 minutes without a connected browser
+  (`WatchLink.workoutOrphanTimeout`, also after Stop in the app) and stops a pulse session after 20 minutes without
+  one (`pulseOrphanTimeout`, like Stop); the watch ends either after 5 minutes without the iPhone
+  (`WorkoutManager.orphanTimeout`). After the end the watch shows its idle screen; watchOS returns to the
   clock face per its Return to Clock setting (apps cannot close themselves). The phone re-reads the native state
   whenever it returns to the foreground, since events sent in the background can be missed.
 - Bundle id / package: `app.openrowapp` (Apple team `GS338K2H7M`).

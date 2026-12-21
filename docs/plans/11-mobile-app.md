@@ -95,8 +95,9 @@ Health Connect (Android) is better here: `ExerciseSessionRecord` with `EXERCISE_
 1. **11.1 Spike (iPhone only):** Expo app + BLE peripheral module that sends a fake heart rate as 0x180D.
    Check: RowApp in Chrome (Mac, Android, Windows) connects with the existing "connect heart rate" button,
    reconnect works, behavior with the app in the background.
-2. **11.2 Watch heart rate:** watch app starts an indoor rowing workout, mirroring to the iPhone, real heart rate
-   over 0x180D. This is the HeartCast replacement.
+2. **11.2 Watch heart rate:** Connect in the phone app starts a heart-rate-only session on the watch (an
+   HKWorkoutSession that is never saved), mirrored to the iPhone, real heart rate over 0x180D. The browser's first
+   strokes replace it with the indoor rowing workout, its end saves the workout. This is the HeartCast replacement.
 3. **11.3 Workout to Apple Health:** RowApp BLE service (`live`, `control`, `status`); web app sends the values
    when the phone offers the service; the watch adds distance/speed/kcal and saves one workout. Test the
    power question. Show "saved to Apple Health" in the results.

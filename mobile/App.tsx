@@ -20,8 +20,9 @@ async function ensurePermissions(): Promise<boolean> {
   return Object.values(res).every((r) => r === PermissionsAndroid.RESULTS.GRANTED);
 }
 
-/** One screen: Connect, then the heart rate and Stop. Connect and Stop only switch the Bluetooth broadcast: the
- *  RowApp browser starts and ends the watch workout (first strokes / end of the workout), never this app. */
+/** One screen: Connect, then the heart rate and Stop. Connect starts the broadcast and a heart-rate-only session on the
+ *  watch (never saved); Stop ends both. The RowApp browser starts and ends the workout (first strokes / end of the
+ *  workout), never this app. */
 export default function App() {
   const m = useMemo(messages, []);
   const [state, setState] = useState<PeripheralState>(() => HrPeripheral.getState());
@@ -53,8 +54,8 @@ export default function App() {
     };
   }, []);
 
-  /** Broadcast as a heart-rate strap; on iOS also HealthKit access and a check that the watch is ready, so the
-   *  browser can start the watch workout later. The heart rate flows once the browser has started it. */
+  /** Broadcast as a heart-rate strap; on iOS also HealthKit access, a check that the watch is ready, and the
+   *  heart-rate-only session on the watch (opens the RowApp watch app). */
   async function connect() {
     setError(null);
     setBusy(true);
@@ -75,7 +76,8 @@ export default function App() {
     }
   }
 
-  /** Stop broadcasting. The screen follows the native onState event. */
+  /** Stop broadcasting and the watch's heart-rate session (a running workout is the browser's). The screen follows
+   *  the native onState event. */
   function stop() {
     setError(null);
     HrPeripheral.stop();

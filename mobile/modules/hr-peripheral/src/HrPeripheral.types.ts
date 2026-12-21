@@ -15,6 +15,8 @@ export type WatchState = {
   available: boolean;
   /** a workout runs on the watch and is mirrored to the phone */
   active: boolean;
+  /** what the watch session is for: 'pulse' (Connect, heart rate only), 'workout' (started by the browser), '' none */
+  mode: 'pulse' | 'workout' | '';
   /** last heart rate from the watch, 0 if none yet */
   bpm: number;
   /** an Apple Watch is paired with this iPhone */

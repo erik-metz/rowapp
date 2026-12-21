@@ -23,7 +23,8 @@ struct RowAppWatchApp: App {
   }
 }
 
-/// Heart rate and time only: the RowApp browser starts and ends the workout (via the iPhone), not the watch.
+/// Heart rate (and the time during a workout) only: Connect in the phone app starts the heart rate, the RowApp browser
+/// starts and ends the workout (via the iPhone), never the watch.
 struct ContentView: View {
   @EnvironmentObject var workout: WorkoutManager
 
@@ -37,7 +38,7 @@ struct ContentView: View {
             .monospacedDigit()
           Text("bpm").foregroundStyle(.secondary)
         }
-        if let start = workout.startDate {
+        if workout.mode == .workout, let start = workout.startDate {
           Text(timerInterval: start...Date.distantFuture, countsDown: false)
             .font(.title3.monospacedDigit())
         }
