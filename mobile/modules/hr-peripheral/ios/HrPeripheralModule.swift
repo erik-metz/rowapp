@@ -27,10 +27,13 @@ public class HrPeripheralModule: Module {
       DispatchQueue.main.async { self.ble.start(name: name) }
     }
 
-    /// Stop broadcasting only. A running watch workout is not ended here: the browser ends it, and if it stays
-    /// disconnected, WatchLink's safety net does after a few minutes.
+    /// Stop broadcasting and end the watch's pulse session. A running watch workout is not ended here: the browser
+    /// ends it, and if it stays disconnected, WatchLink's safety net does after a few minutes.
     Function("stop") {
-      DispatchQueue.main.async { self.ble.stop() }
+      DispatchQueue.main.async {
+        self.ble.stop()
+        self.watch.disconnect()
+      }
     }
 
     Function("setHeartRate") { (bpm: Int, rr: [Int]?) in
