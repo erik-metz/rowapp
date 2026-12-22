@@ -7,7 +7,8 @@ export const HR_UUID = { service: 0x180d, measurement: 0x2a37 };
 
 /** Extra service of the RowApp companion app (iPhone/Android acting as the heart-rate strap, Plan 11).
  *  `control`: the browser writes JSON commands, e.g. {"cmd":"start"} on the first strokes and {"cmd":"end"} at the end,
- *  so the Apple Watch workout runs exactly as long as the rowing workout. Normal straps don't have it. */
+ *  so the Apple Watch workout runs exactly as long as the rowing workout, and {"cmd":"ping"} to keep the app awake.
+ *  Normal straps don't have it. */
 export const COMPANION_UUID = {
   service: 'fbd74837-db3d-4d39-baae-b76bc721e8da',
   control: 'be670192-7469-4d4f-bd20-9e54c4106bde',
@@ -111,6 +112,7 @@ const onMeasurement = (e: Event) => hrIn(parseHeartRate((e.target as unknown as 
 
 async function setup() {
   const device = strap.device!;
+  stopKeepAlive(); // no pings while the services are being discovered
   try {
     hrConn.set('connecting');
     const server = await device.gatt.connect();
@@ -124,6 +126,7 @@ async function setup() {
     } catch { /* a normal strap */ }
     hr.source = 'ble'; hr.connected = true;
     if (companion.control && companion.pendingEnd) void companionCommand('end');
+    if (companion.control) startKeepAlive();
     hrConn.set('connected', true, device.name || undefined);
   } catch (e) {
     console.error(e);
@@ -136,8 +139,38 @@ async function setup() {
  *  so the watch workout never keeps running after the rowing workout. */
 const companion: { control: BleChar | null; pendingEnd: boolean } = { control: null, pendingEnd: false };
 
-async function writeCommand(c: BleChar, cmd: 'start' | 'end') {
-  await c.writeValue(new TextEncoder().encode(JSON.stringify({ cmd })));
+/** The write in flight. Web Bluetooth rejects a second GATT operation while one is running, so writes queue up. */
+let writing: Promise<void> | null = null;
+
+function writeCommand(c: BleChar, cmd: 'start' | 'end' | 'ping'): Promise<void> {
+  const write = () => c.writeValue(new TextEncoder().encode(JSON.stringify({ cmd })));
+  // Without a write in flight this starts synchronously: "end" on `pagehide` has no time to wait.
+  const p = writing ? writing.then(write, write) : write();
+  writing = p;
+  const done = () => { if (writing === p) writing = null; };
+  p.then(done, done);
+  return p;
+}
+
+/** How often the companion app is pinged; well below HR_STALE_MS, so one lost ping doesn't blank the heart rate. */
+export const KEEPALIVE_MS = 2000;
+let keepAlive: ReturnType<typeof setInterval> | null = null;
+
+/** iOS suspends the companion app when the iPhone screen goes dark, and then no heart rate gets through. An incoming
+ *  Bluetooth write wakes it (background mode `bluetooth-peripheral`), so keep writing. The app ignores "ping" itself. */
+function startKeepAlive() {
+  stopKeepAlive();
+  keepAlive = setInterval(() => {
+    const c = companion.control;
+    if (!c || writing) return;
+    if (companion.pendingEnd) void companionCommand('end');
+    else writeCommand(c, 'ping').catch(() => { /* the next ping or the reconnect follows */ });
+  }, KEEPALIVE_MS);
+}
+
+function stopKeepAlive() {
+  if (keepAlive) clearInterval(keepAlive);
+  keepAlive = null;
 }
 
 /** Send a command to the companion app (no-op for normal straps). `start`/`end` run the Apple Watch workout. */
@@ -160,6 +193,7 @@ export async function companionCommand(cmd: 'start' | 'end') {
 async function onDisconnect() {
   hr.connected = false;
   companion.control = null;
+  stopKeepAlive();
   hrConn.set('lost');
   hrHooks.onLost();
   for (let i = 0; i < 10 && strap.wanted && !hr.connected; i++) {

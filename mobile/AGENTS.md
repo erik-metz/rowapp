@@ -44,16 +44,18 @@ buttons. The app does not keep the screen on.
   The phone resends the last heart rate every second while it is at most 10 s old, like a chest strap (the browser
   shows "--" after 5 s of silence).
 - Background: `UIBackgroundModes` is `bluetooth-peripheral` only. `workout-processing` would keep the app running
-  with the mirrored session, but App Store Connect rejects it below iOS 26 (minimum here: iOS 18). In the workout of
-  2026-12-22 the heart rate reached the browser for only 22 of 673 strokes, possibly because iOS suspends the app in
-  the background. When the mirrored session cannot carry a heart rate, the watch sends it over WatchConnectivity
+  with the mirrored session, but App Store Connect rejected the upload with it ("invalid value"). In the workout of
+  2026-12-22 the heart rate reached the browser for only 22 of 673 strokes; the iPhone screen had gone dark after
+  about a minute, so iOS most likely suspended the app. Therefore the web app writes `{"cmd":"ping"}` every 2 s
+  (`KEEPALIVE_MS`): an incoming Bluetooth write wakes the app. Not yet confirmed on a device. When the mirrored session cannot carry a heart rate, the watch sends it over WatchConnectivity
   (`sendHeartRateFallback`, only while the phone is reachable, never queued).
 - `src/i18n.ts`: UI strings in the same 10 languages as the web app; `locales/*.json`: iOS permission texts.
 - `scripts/icon.swift`: draws the app icons (`swift scripts/icon.swift assets`).
 - Browser link: besides 0x180D the phone offers the RowApp companion service (`COMPANION_UUID` in
   `src/lib/ble/heartRate.ts` of the web app). The web app writes `{"cmd":"start"}` on the first strokes and
   `{"cmd":"end"}` when the workout finishes or is ended (also on closing the tab); the phone then starts/ends the
-  Apple Watch workout. An undelivered "end" is resent after the reconnect.
+  Apple Watch workout. An undelivered "end" is resent with the next ping
+  or after the reconnect. `{"cmd":"ping"}` only wakes the app; unknown commands must stay ignored on the phone.
 - Ending: the browser's "end" goes over every channel (stop the mirrored session, "end" over it, and "end" over
   WatchConnectivity with a timestamp so a queued message cannot end a later workout), so it also arrives when the
   mirroring broke. "end" only ends a workout and "stop" only a pulse session. Safety nets when the browser is
