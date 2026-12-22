@@ -71,6 +71,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
   /// Browser "start" while the pulse session was still starting: switch as soon as it is mirrored.
   private var workoutWhenAttached = false
   private var orphanTimer: DispatchWorkItem?
+  private let activity = HeartRateActivity()
   /// Without a connected browser (tab closed, laptop asleep, Stop in the app) the phone ends a workout after
   /// `workoutOrphanTimeout` (only the browser ends workouts, this is the safety net when it is gone) and the
   /// pulse session after `pulseOrphanTimeout` (so a forgotten Connect does not drain the watch).
@@ -105,7 +106,11 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
       if WCSession.isSupported(), wc.activationState == .activated, !wc.isPaired || !wc.isWatchAppInstalled { return false }
       return true
     }
-    if go { try await launch(.pulse) }
+    if go {
+      // Here the app is in the foreground for sure; attach() does it for sessions that arrive in the background.
+      await MainActor.run { if self.pulseWanted { self.activity.start() } }
+      try await launch(.pulse)
+    }
   }
 
   /// Stop: end the pulse session. A workout keeps running until the browser ends it (or the safety net does).
@@ -119,6 +124,20 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
     // Also when the mirroring broke; the watch ignores it unless the pulse session runs.
     sendOverWatchConnectivity(["cmd": "stop"])
     // A pulse session still starting is ended in attach().
+    endActivityIfIdle()
+  }
+
+  /// The Live Activity stays through pulse ↔ workout switches and short interruptions, and goes when nothing runs, is
+  /// starting, or is wanted any more.
+  private func endActivityIfIdle() {
+    if session == nil, pending == nil, !pulseWanted { activity.end() }
+  }
+
+  private func received(bpm: Int) {
+    heartRate = bpm
+    HrPeripheral.shared.setHeartRate(bpm: bpm, rr: [])
+    activity.update(bpm: bpm)
+    emitState()
   }
 
   func install() {
@@ -134,6 +153,8 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
       WCSession.default.delegate = self
       WCSession.default.activate()
     }
+    // A Live Activity left by an earlier process (app force-quit): remove it unless a session is handed over soon.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 15) { self.endActivityIfIdle() }
   }
 
   /// Ask for HealthKit access while the app is in the foreground, so the browser can start the watch later.
@@ -158,7 +179,10 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
       try await requestAuthorization()
       try await store.startWatchApp(toHandle: mode.configuration)
     } catch {
-      await MainActor.run { if self.pending == mode { self.pending = nil } }
+      await MainActor.run {
+        if self.pending == mode { self.pending = nil }
+        self.endActivityIfIdle()
+      }
       throw error
     }
     expirePending()
@@ -169,6 +193,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
     DispatchQueue.main.asyncAfter(deadline: .now() + 60) {
       // endWhenAttached stays: a very late workout after the browser's end still ends at once.
       if self.pendingSince == since, self.pending != nil, self.sessionMode != self.pending { self.pending = nil }
+      self.endActivityIfIdle()
     }
   }
 
@@ -264,6 +289,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
     mirrored.delegate = self
     heartRate = 0
     if pending == mode { pending = nil }
+    activity.start()
     switch mode {
     case .workout:
       workoutWhenAttached = false
@@ -320,6 +346,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
     orphanTimer?.cancel()
     orphanTimer = nil
     heartRate = 0
+    endActivityIfIdle()
     emitState()
   }
 
@@ -341,9 +368,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
     DispatchQueue.main.async {
       for d in data {
         guard let m = try? JSONDecoder().decode(WatchMessage.self, from: d), let bpm = m.hr, bpm > 0 else { continue }
-        self.heartRate = bpm
-        HrPeripheral.shared.setHeartRate(bpm: bpm, rr: [])
-        self.emitState()
+        self.received(bpm: bpm)
       }
     }
   }
@@ -365,9 +390,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
     DispatchQueue.main.async {
       // only while a watch session runs or Connect is on, so a late message cannot bring back a stopped strap
       guard self.session != nil || self.pulseWanted || self.pending != nil else { return }
-      self.heartRate = bpm
-      HrPeripheral.shared.setHeartRate(bpm: bpm, rr: [])
-      self.emitState()
+      self.received(bpm: bpm)
     }
   }
 

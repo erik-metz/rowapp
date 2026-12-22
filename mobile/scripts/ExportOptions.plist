@@ -13,6 +13,7 @@
   <dict>
     <key>app.openrowapp</key><string>RowApp App Store</string>
     <key>app.openrowapp.watchkitapp</key><string>RowApp Watch App Store</string>
+    <key>app.openrowapp.widget</key><string>RowApp Widget App Store</string>
   </dict>
   <key>manageAppVersionAndBuildNumber</key><false/>
 </dict>

@@ -39,6 +39,10 @@ buttons. The app does not keep the screen on.
 - `targets/watch/`: Apple Watch app (SwiftUI, via `@bacons/apple-targets`): indoor rowing workout, heart rate
   mirrored to the iPhone (`WorkoutManager.swift`). `modules/hr-peripheral/ios/WatchLink.swift` receives it on the
   phone and forwards it natively to the Bluetooth service, also with the app in the background.
+- `targets/widget/`: Live Activity (heart rate on the lock screen and in the Dynamic Island). It accompanies the watch
+  session (`modules/hr-peripheral/ios/HeartRateActivity.swift`): iOS gives the phone app only 10 seconds in the
+  background to start one when a mirrored session arrives (WWDC23, session 10023). It starts with Connect or a
+  mirrored session, stays through pulse/workout switches and ends when nothing runs or is wanted any more.
 - `App.tsx`: the single screen. If more screens are added, switch to Expo Router (`src/app/`).
 - `modules/hr-peripheral/`: local Expo module, Swift (`CBPeripheralManager`) and Kotlin (GATT server + advertiser).
   The phone resends the last heart rate every second while it is at most 10 s old, like a chest strap (the browser
@@ -47,7 +51,8 @@ buttons. The app does not keep the screen on.
   with the mirrored session, but App Store Connect rejected the upload with it ("invalid value"). In the workout of
   2026-12-22 the heart rate reached the browser for only 22 of 673 strokes; the iPhone screen had gone dark after
   about a minute, so iOS most likely suspended the app. Therefore the web app writes `{"cmd":"ping"}` every 2 s
-  (`KEEPALIVE_MS`): an incoming Bluetooth write wakes the app. Not yet confirmed on a device. When the mirrored session cannot carry a heart rate, the watch sends it over WatchConnectivity
+  (`KEEPALIVE_MS`): an incoming Bluetooth write wakes the app, which answers with the last heart rate. The Live Activity is
+  the second safeguard. Neither is confirmed on a device yet. Never keep the screen on instead. When the mirrored session cannot carry a heart rate, the watch sends it over WatchConnectivity
   (`sendHeartRateFallback`, only while the phone is reachable, never queued).
 - `src/i18n.ts`: UI strings in the same 10 languages as the web app; `locales/*.json`: iOS permission texts.
 - `scripts/icon.swift`: draws the app icons (`swift scripts/icon.swift assets`).
@@ -78,7 +83,7 @@ scripts/ios-testflight.sh   # prebuild, archive, upload to TestFlight (App Store
 ```
 
 Export uses manual signing (the API key, role App Manager, may not use cloud signing): the local "Apple Distribution"
-certificate and the App Store profiles "RowApp App Store" and "RowApp Watch App Store". When a capability changes
+certificate and the App Store profiles "RowApp App Store", "RowApp Watch App Store" and "RowApp Widget App Store". When a capability changes
 (entitlements), those profiles become invalid: delete and recreate them with `scripts/asc.mjs` (`/v1/profiles`,
 type `IOS_APP_STORE`) and copy `profileContent` to `~/Library/Developer/Xcode/UserData/Provisioning Profiles/<uuid>.mobileprovision`.
 
