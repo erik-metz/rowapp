@@ -16,8 +16,7 @@
       "infoPlist": {
         "NSBluetoothAlwaysUsageDescription": "RowApp uses Bluetooth to send your heart rate to the RowApp training game in your browser.",
         "UIBackgroundModes": [
-          "bluetooth-peripheral",
-          "workout-processing"
+          "bluetooth-peripheral"
         ],
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleAllowMixedLocalizations": true,

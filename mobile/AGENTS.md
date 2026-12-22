@@ -43,10 +43,11 @@ buttons. The app does not keep the screen on.
 - `modules/hr-peripheral/`: local Expo module, Swift (`CBPeripheralManager`) and Kotlin (GATT server + advertiser).
   The phone resends the last heart rate every second while it is at most 10 s old, like a chest strap (the browser
   shows "--" after 5 s of silence).
-- Background: `UIBackgroundModes` has `workout-processing` (iOS keeps the app running while it holds the mirrored
-  watch session; without it, iOS suspended the app and the heart rate reached the browser only every few minutes,
-  workout of 2026-12-22) and `bluetooth-peripheral`. When the mirrored session cannot carry a heart rate, the watch
-  sends it over WatchConnectivity (`sendHeartRateFallback`, only while the phone is reachable, never queued).
+- Background: `UIBackgroundModes` is `bluetooth-peripheral` only. `workout-processing` would keep the app running
+  with the mirrored session, but App Store Connect rejects it below iOS 26 (minimum here: iOS 18). In the workout of
+  2026-12-22 the heart rate reached the browser for only 22 of 673 strokes, possibly because iOS suspends the app in
+  the background. When the mirrored session cannot carry a heart rate, the watch sends it over WatchConnectivity
+  (`sendHeartRateFallback`, only while the phone is reachable, never queued).
 - `src/i18n.ts`: UI strings in the same 10 languages as the web app; `locales/*.json`: iOS permission texts.
 - `scripts/icon.swift`: draws the app icons (`swift scripts/icon.swift assets`).
 - Browser link: besides 0x180D the phone offers the RowApp companion service (`COMPANION_UUID` in
