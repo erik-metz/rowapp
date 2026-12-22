@@ -1,6 +1,14 @@
 # Plan 10 – Technique drills during training
 
 Status: **10.1–10.5 implemented** (2026-12-15); 10.6 (programmes) open. Code: `src/lib/technique/` (catalog, slot planner, selector, engine, checks, settings, texts), texts in the `technique` section of every locale, library page `/technique`.
+
+**Update 2026-12-22 (after a 10 km workout where drills came as one sentence and were over before they made sense):**
+every drill in the main part is announced and explained **a minute before it starts** (`PREVIEW_SEC`, event
+`preview`): how it is done (two or three sentences, `i18n/drillGuide/<locale>.ts`), what to watch (the reminder) and
+what it is for, spoken and on the drill card with a countdown. That minute is kept free of sprints, intervals and other
+drills (5 s after a hard segment for "sprint done"); a segment change in it only shows its banner. "By need" picks the
+drill when it is announced, never after. Drills are longer: timed drills 90 s, stroke drills mostly 20 strokes, slots
+90 s and allowed across adjacent steady segments. The library shows the guide too.
 - 10.1: checkbox, random selection, slots, voice and banner, muted hints, separate best-run key (with Plan 7).
 - 10.2: 53 drills (52 pickable) in all 7 categories with `requires`, cues for both coach styles in all 10 languages, per-drill targets incl. rate ladders (`spmLadder`), stroke-counted drills, pacer range of motion; the coach boat rows alongside during every drill.
 - 10.3: selection mode `By need` (`technique.select`): issue rates of the last 50 strokes outside drills (re-picked when a slot starts) merged with the last 3 saved runs; `ISSUE_DRILLS` maps the analysis keys to drills; score = need × freshness × variety × random.

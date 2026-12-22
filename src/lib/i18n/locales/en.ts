@@ -2,13 +2,14 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
-import { cueTable, type TechniqueTexts, type TechniqueVoice } from '../../technique/texts';
+import { cueTable, guideTable, type TechniqueTexts, type TechniqueVoice } from '../../technique/texts';
+import guide from '../drillGuide/en';
 import type { CheckKind, DrillCategory, DrillLevel, Requirement } from '../../technique/catalog';
 import type { Experience, Frequency, RowerType, SelectMode, WarmupLength } from '../../technique/settings';
 import type { OpponentLines } from '../../training/opponent';
 
 const segName: Record<SegName, string> = {
-  warm: 'Warm-up', base: 'Steady', build: 'Build-up', sprint: 'Sprint', work: 'Work', rest: 'Recovery', cool: 'Cool-down', step: 'Step',
+  warm: 'Warm-up', base: 'Steady', build: 'Build-up', sprint: 'Sprint', work: 'Work', rest: 'Recovery', cool: 'Cool-down', ramp: 'Ramp-up', step: 'Step',
 };
 
 const issues: CoachTexts['issues'] = {
@@ -34,7 +35,7 @@ const friendly: Phrases = {
   ready: () => 'Workout ready. Your first stroke starts the clock.',
   go: (s: Segment) => `Let's go. ${segName[s.name]}.`,
   seg: (s: Segment) => s.kind === 'warm' ? `Warm-up. Nice and easy, stroke rate ${s.spm}, about ${s.watt} watts.` : s.kind === 'step' ? (s.n === 1 ? `The test begins. Step 1. ${s.watt} watts. It gets a little harder every minute.` : `Step ${s.n}. ${s.watt} watts.`)
-    : `${segName[s.kind]}. Stroke rate ${s.spm}. Power ${s.watt} watts.`,
+    : `${segName[s.name]}. Stroke rate ${s.spm}. Power ${s.watt} watts.`,
   testLow: (s: Segment) => [`Hold it! ${s.watt} watts. Don't give up yet.`, `Stay with it! Push hard with the legs. ${s.watt} watts.`],
   testEnd: (w: number) => `Test complete. Your maximum power: ${w} watts. Now row easy for a few minutes.`,
   sprintSoon: (s: Segment) => `Sprint in 5 seconds. Stroke rate ${s.spm}. Power ${s.watt} watts.`,
@@ -68,12 +69,13 @@ const drill: Phrases = {
   seg: (s: Segment) => ({
     warm: `Warm-up. Stroke rate ${s.spm}, about ${s.watt} watts. Nice and easy, no power yet.`,
     base: `Steady state! Rate ${s.spm}! ${s.watt} watts! No excuses!`,
+    ramp: `Ramp-up! Rate ${s.spm}! ${s.watt} watts! Build into it!`,
     work: `Work interval! Rate ${s.spm}! ${s.watt} watts! Time to earn it!`,
     sprint: `Sprint! Rate ${s.spm}! ${s.watt} watts! Give it everything you've got!`,
     rest: `Recovery! Rate ${s.spm}. Breathe, but don't slack off!`,
     cool: `Cool-down. Rate ${s.spm}. Row it out easy. You've earned it.`,
     step: s.n === 1 ? `The test begins! Step 1! ${s.watt} watts! Every minute we add more!` : `Step ${s.n}! ${s.watt} watts! Keep going!`,
-  })[s.kind],
+  })[s.name === 'ramp' ? 'ramp' : s.kind],
   testLow: (s: Segment) => [`Hold it! ${s.watt} watts! You do not quit now!`, `Dig in! ${s.watt} watts! Pain is weakness leaving the body!`],
   testEnd: (w: number) => `Test over! ${w} watts maximum power! Now row it out easy, recruit!`,
   sprintSoon: (s: Segment) => `Sprint in 5 seconds! Get ready! ${s.watt} watts, rate ${s.spm}!`,
@@ -108,6 +110,7 @@ const metroModes: Record<MetroMode, string> = { off: 'Off', click: 'Click', stro
 
 /** Technique drills (Plan 10): drill names, one-sentence cues and reminders per coach style, settings texts. */
 const technique = {
+  guide: guideTable(guide),
   names: {
     "arms-only": "arms only", "arms-body": "arms and body", "quarter-slide": "quarter slide", "half-slide": "half slide", "full-slide": "full slide",
     "pick-drill": "pick drill", "reverse-pick": "reverse pick drill", "legs-only": "legs only", "legs-body": "legs and body", "recovery-sequence": "recovery sequence",
@@ -177,6 +180,7 @@ const technique = {
     }),
     intro: (name: string, cue: string) => `Technique: ${name}. ${cue}`,
     introNew: (name: string, cue: string) => `${cue} This drill is called ${name}.`,
+    preview: (name: string, how: string, focus: string, goal: string) => `In about a minute comes a technique drill: ${name}. Here is how it works. ${how} Pay attention to this: ${focus} The goal: ${goal} Keep rowing normally until it starts.`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `Stage ${n}: ${name}, ${strokes} strokes.` : `Stage ${n}: ${name}.`),
     end: () => 'And back to normal rowing.',
     feedback: {
@@ -247,6 +251,7 @@ const technique = {
     }),
     intro: (name: string, cue: string) => `Technique drill: ${name}! ${cue}`,
     introNew: (name: string, cue: string) => `${cue} That is the ${name}!`,
+    preview: (name: string, how: string, focus: string, goal: string) => `Listen up! In one minute: technique drill, ${name}! Here is how. ${how} Watch this: ${focus} The goal: ${goal} Row on until I call it!`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `Stage ${n}: ${name}, ${strokes} strokes!` : `Stage ${n}: ${name}!`),
     end: () => 'Back to normal rowing, move it!',
     feedback: {
@@ -262,7 +267,7 @@ const technique = {
   ui: {
     title: 'Technique',
     include: 'Include technique drills',
-    includeNote: 'Short drills in the calm phases: the coach names the drill and explains it in one sentence, then you go back to normal rowing.',
+    includeNote: "Drills in the calm phases: a minute before each one, the coach explains how it works, what to watch and what it is for. Then you row it for about 90 seconds or 20 strokes.",
     freq: { few: 'few', normal: 'normal', many: 'many' } as Record<Frequency, string>,
     levels: { basic: 'basic', advanced: 'advanced' } as Record<DrillLevel, string>,
     optIn: 'Also drills with eyes closed and feet out of the straps',
@@ -275,6 +280,9 @@ const technique = {
     forceCurve: { yes: 'force curves: detected', no: 'force curves: not detected (yet)' },
     planned: (n: number) => (n === 1 ? '1 technique drill planned.' : `${n} technique drills planned.`),
     legend: 'Technique drill',
+    upcomingBanner: (name: string) => `Coming up: ${name}`,
+    upcoming: (left: string) => `Starts in ${left}`,
+    guideLabels: { how: "How", focus: "Watch", goal: "Goal" },
     zone: 'Technique',
     label: (name: string) => `Technique: ${name}`,
     strokesLeft: (n: number) => (n === 1 ? '1 stroke left' : `${n} strokes left`),

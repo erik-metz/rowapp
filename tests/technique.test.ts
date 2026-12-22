@@ -3,9 +3,9 @@ import { LOCALES, loadMessages } from "@/lib/i18n";
 import { COACH_STYLES } from "@/lib/coach/phrases";
 import { makePlan, coachDistAt, type Intensity, type Plan } from "@/lib/training/plan";
 import { DRILLS, DRILL_IDS, DRILL_CATEGORIES, drillById, warmupSteps, cooldownSteps, type DrillId } from "@/lib/technique/catalog";
-import { planSlots, AFTER_SPRINT, BEFORE_SPRINT, type TechSlot } from "@/lib/technique/slots";
+import { planSlots, AFTER_SPRINT, BEFORE_SPRINT, SLOT_SEC, type TechSlot } from "@/lib/technique/slots";
 import { eligible, pickDrill, seededRandom, type SelectContext } from "@/lib/technique/select";
-import { createTechState, drillTargets, techStroke, techTick, type TechEvent } from "@/lib/technique/engine";
+import { createTechState, drillTargets, PREVIEW_SEC, previewLeft, techStroke, techTick, type TechEvent } from "@/lib/technique/engine";
 import { deviceCaps, experienceDefaults, migrateDevice, migrateTechnique, techKey, DEFAULT_TECHNIQUE, type Frequency, type TechniqueSettings } from "@/lib/technique/settings";
 import { eventSpeech, techPrefetch } from "@/lib/technique/texts";
 import { migrateSettings } from "@/lib/training/settings";
@@ -86,10 +86,8 @@ describe("Slot planner", () => {
   const checkRules = (plan: Plan, slots: TechSlot[]) => {
     const sprints = plan.segs.filter((s) => s.kind === "sprint");
     for (const sl of slots) {
-      const seg = plan.segs[sl.seg];
-      expect(["base", "rest"]).toContain(seg.kind);
-      expect(sl.start).toBeGreaterThanOrEqual(seg.start - 1e-6);
-      expect(sl.start + sl.dur).toBeLessThanOrEqual(seg.start + seg.dur + 1e-6);
+      // every segment the slot covers is steady rowing or recovery
+      for (const seg of plan.segs) if (seg.start < sl.start + sl.dur - 1e-6 && seg.start + seg.dur > sl.start + 1e-6) expect(["base", "rest"]).toContain(seg.kind);
       for (const sp of sprints) {
         const before = sl.start + sl.dur <= sp.start - BEFORE_SPRINT + 1e-6;
         const after = sl.start >= sp.start + sp.dur + AFTER_SPRINT - 1e-6;
@@ -125,7 +123,10 @@ describe("Slot planner", () => {
     const plan = makePlan("time", 30, "mod", 40);
     const slots = planSlots(plan, tech({ freq: "many" }));
     const sprints = plan.segs.filter((s) => s.kind === "sprint");
-    const followed = sprints.filter((sp) => plan.segs[plan.segs.indexOf(sp) + 1]?.kind === "base");
+    // the drill comes once its announcement fits after the sprint, in the steady segment after the short recovery
+    const calmAt = (t: number) => plan.segs.find((x) => t >= x.start && t + SLOT_SEC <= x.start + x.dur && x.kind === "base");
+    const followed = sprints.filter((sp) => calmAt(sp.start + sp.dur + AFTER_SPRINT));
+    expect(followed.length).toBeGreaterThan(0);
     for (const sp of followed) expect(slots.some((s) => Math.abs(s.start - (sp.start + sp.dur + AFTER_SPRINT)) < 1e-6)).toBe(true);
   });
   it("normal: after every second sprint (1st, 3rd …)", () => {
@@ -134,7 +135,9 @@ describe("Slot planner", () => {
     const sprints = plan.segs.filter((s) => s.kind === "sprint");
     sprints.forEach((sp, k) => {
       const at = slots.some((s) => Math.abs(s.start - (sp.start + sp.dur + AFTER_SPRINT)) < 1e-6);
-      if (plan.segs[plan.segs.indexOf(sp) + 1]?.kind === "base") expect(at, `sprint ${k + 1}`).toBe(k % 2 === 0);
+      const t = sp.start + sp.dur + AFTER_SPRINT;
+      const calm = plan.segs.find((x) => t >= x.start && t + SLOT_SEC <= x.start + x.dur && x.kind === "base");
+      if (calm && k % 2 === 0) expect(at, `sprint ${k + 1}`).toBe(true);
     });
   });
   it("many plans more drills than normal, normal more than few; few = one per half", () => {
@@ -158,11 +161,23 @@ describe("Slot planner", () => {
   it("normal: at least one drill in workouts of 15 min or more", () => {
     for (const int of INTS) for (const min of [15, 20, 30]) expect(planSlots(makePlan("time", min, int, 40), tech({ freq: "normal" })).length).toBeGreaterThan(0);
   });
-  it("hard workouts: only short drills in the recovery after a sprint", () => {
+  it("hard workouts: drills only in the steady parts, never between the intervals", () => {
     const plan = makePlan("time", 45, "hard", 40);
     const slots = planSlots(plan, tech({ freq: "many" }));
     expect(slots.length).toBeGreaterThan(0);
-    for (const s of slots) if (plan.segs[s.seg].kind === "rest") expect(s.dur).toBeLessThanOrEqual(45);
+    for (const s of slots) expect(plan.segs[s.seg].kind).toBe("base");
+  });
+  it("the minute before a drill is free for its announcement: no sprint, interval or other drill in it", () => {
+    for (const int of INTS) for (const min of [20, 30, 45, 60]) for (const freq of FREQS) {
+      const plan = makePlan("time", min, int, 40);
+      const slots = planSlots(plan, tech({ freq }));
+      for (const sl of slots) {
+        const pre = sl.start - PREVIEW_SEC;
+        expect(pre).toBeGreaterThanOrEqual(plan.warm - 1e-6);
+        for (const x of plan.segs) if (["sprint", "work", "step"].includes(x.kind)) expect(x.start + x.dur <= pre + 1e-6 || x.start >= sl.start - 1e-6).toBe(true);
+        for (const o of slots) if (o !== sl) expect(o.start + o.dur <= pre + 1e-6 || o.start >= sl.start + sl.dur - 1e-6).toBe(true);
+      }
+    }
   });
   it("distance workouts: slots are in coach time, i.e. placed by coach distance", () => {
     const plan = makePlan("dist", 5000, "mod", 40);
@@ -258,10 +273,13 @@ describe("Drill engine", () => {
   });
   it("stroke drills end after their strokes with a reminder halfway; timed drills end with the time", () => {
     const st = createTechState([{ start: 100, dur: 60, phase: "base", seg: 1 }, { start: 300, dur: 60, phase: "base", seg: 3 }], ["catch-pause", "breathing"]);
+    expect(techTick(st, 30)).toEqual([]);
+    // a minute ahead, the drill is announced once
+    expect(techTick(st, 41)).toEqual([{ type: "preview", drill: "catch-pause" }]);
     expect(techTick(st, 99)).toEqual([]);
     expect(techTick(st, 100)[0]).toEqual({ type: "start", drill: "catch-pause" });
     expect(drillTargets({ watt: 50, spm: 22 }, st.active)).toEqual({ watt: 50, spm: 18, power: false });
-    const evs = Array.from({ length: 10 }, (_, k) => techStroke(st, 101 + k * 3)).flat();
+    const evs = Array.from({ length: 20 }, (_, k) => techStroke(st, 101 + k * 3)).flat();
     expect(evs).toEqual([{ type: "remind", drill: "catch-pause" }, { type: "end", drill: "catch-pause" }]);
     expect(techTick(st, 300)[0]).toEqual({ type: "start", drill: "breathing" });
     expect(techTick(st, 330)).toEqual([{ type: "remind", drill: "breathing" }]);
@@ -317,12 +335,12 @@ describe("Workout with technique drills (simulation)", () => {
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
   function run(t: TechniqueSettings | undefined, level: number, minutes = 20, experience?: "new", opponent: 0 | 1 | 2 | 3 = 0) {
-    const said: string[] = [], hintsInDrill: string[] = [], drillPhases = new Set<string>();
+    const said: string[] = [], saidAt: number[] = [], hintsInDrill: string[] = [], drillPhases = new Set<string>();
     let finished: boolean | null = null, bestKey = "";
     const recorded: DrillId[] = [];
     const game = new Game({
       dev, forces,
-      voice: { on: true, say: (x) => said.push(x), hint: (x) => { said.push(x); if (game.drillActive()) hintsInDrill.push(x); return true; }, prefetch: () => {} },
+      voice: { on: true, say: (x) => { said.push(x); saidAt.push(game.s.elapsed); }, hint: (x) => { said.push(x); saidAt.push(game.s.elapsed); if (game.drillActive()) hintsInDrill.push(x); return true; }, prefetch: () => {} },
       bestRun: (k) => { bestKey = k; return null; }, style: () => "friendly", messages: () => en,
       onStart: () => {}, onFinish: (a) => { finished = a; },
       random: seededRandom(5), forceCurve: () => true, drillLog: { get: () => ({}), record: (id) => recorded.push(id) },
@@ -349,8 +367,29 @@ describe("Workout with technique drills (simulation)", () => {
       game.tick();
       if (game.drillActive() && game.s.started && !game.s.paused) drillPhases.add(game.s.opponent.phase);
     }
-    return { game, said, hintsInDrill, finished, bestKey, recorded, drillStrokes, drillPhases };
+    return { game, said, saidAt, hintsInDrill, finished, bestKey, recorded, drillStrokes, drillPhases };
   }
+
+  it("every drill is explained a minute before it starts: how, what to watch, goal; nothing is spoken over it", () => {
+    const { game, said, saidAt } = run(tech({ freq: "many" }), 1, 30);
+    const done = game.s.tech!.done;
+    expect(done.length).toBeGreaterThanOrEqual(3);
+    for (const d of done) {
+      const text = eventSpeech(en.technique, "friendly", { type: "preview", drill: d.id }, false);
+      expect(text).toContain(en.technique.guide[d.id].how);
+      expect(text).toContain(en.technique.guide[d.id].goal);
+      expect(text).toContain(en.technique.friendly.cues[d.id].remind);
+      const i = said.indexOf(text);
+      expect(i, d.id).toBeGreaterThanOrEqual(0);
+      // spoken about a minute ahead, then nothing interrupts it for at least 20 s (segment changes only show a banner)
+      expect(d.start - saidAt[i]).toBeGreaterThan(PREVIEW_SEC - 2);
+      expect(d.start - saidAt[i]).toBeLessThan(PREVIEW_SEC + 2);
+      const next = saidAt.findIndex((t, k) => k > i && said[k] !== text);
+      expect(saidAt[next] - saidAt[i]).toBeGreaterThan(20);
+    }
+    // the drill card's countdown
+    expect(previewLeft(null, 0)).toBeNull();
+  });
 
   it("technique off: the workout is unchanged (no drills, plain key)", () => {
     const { game, said, bestKey } = run(undefined, 1, 10);

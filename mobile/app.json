@@ -9,14 +9,15 @@
     "backgroundColor": "#0b1420",
     "ios": {
       "bundleIdentifier": "app.openrowapp",
-      "buildNumber": "11",
+      "buildNumber": "12",
       "deploymentTarget": "18.0",
       "supportsTablet": true,
       "appleTeamId": "GS338K2H7M",
       "infoPlist": {
         "NSBluetoothAlwaysUsageDescription": "RowApp uses Bluetooth to send your heart rate to the RowApp training game in your browser.",
         "UIBackgroundModes": [
-          "bluetooth-peripheral"
+          "bluetooth-peripheral",
+          "workout-processing"
         ],
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleAllowMixedLocalizations": true,

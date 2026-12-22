@@ -2,12 +2,13 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
-import { cueTable } from '../../technique/texts';
+import { cueTable, guideTable } from '../../technique/texts';
+import guide from '../drillGuide/ja';
 import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
-  warm: 'ウォームアップ', base: '一定ペース', build: 'ビルドアップ', sprint: 'スプリント', work: '高強度', rest: 'リカバリー', cool: 'クールダウン', step: 'ステージ',
+  warm: 'ウォームアップ', base: '一定ペース', build: 'ビルドアップ', sprint: 'スプリント', work: '高強度', rest: 'リカバリー', cool: 'クールダウン', ramp: '漸増', step: 'ステージ',
 };
 
 const issues: CoachTexts['issues'] = {
@@ -33,7 +34,7 @@ const friendly: Phrases = {
   ready: () => 'トレーニングの準備ができました。最初のひと漕ぎでタイマーが始まります。',
   go: (s: Segment) => `さあ、いきましょう。${segName[s.name]}。`,
   seg: (s: Segment) => s.kind === 'warm' ? `ウォームアップ。ゆったりと、レート${s.spm}、約${s.watt}ワット。` : s.kind === 'step' ? (s.n === 1 ? `テスト開始。ステージ1。${s.watt}ワット。1分ごとに少しずつ上がります。` : `ステージ${s.n}。${s.watt}ワット。`)
-    : `${segName[s.kind]}。レート${s.spm}。パワー${s.watt}ワット。`,
+    : `${segName[s.name]}。レート${s.spm}。パワー${s.watt}ワット。`,
   testLow: (s: Segment) => [`粘って！${s.watt}ワット。まだあきらめないで。`, `がんばって！脚でしっかり押して。${s.watt}ワット。`],
   testEnd: (w: number) => `テスト終了。あなたの最大パワーは${w}ワットです。数分間、軽く漕ぎましょう。`,
   sprintSoon: (s: Segment) => `5秒後にスプリント。レート${s.spm}。パワー${s.watt}ワット。`,
@@ -67,12 +68,13 @@ const drill: Phrases = {
   seg: (s: Segment) => ({
     warm: `ウォームアップ。レート${s.spm}、約${s.watt}ワット。軽くだ、まだ飛ばすな。`,
     base: `一定ペース！レート${s.spm}！${s.watt}ワット！言い訳は聞かん！`,
+    ramp: `漸増！レート${s.spm}！${s.watt}ワット！少しずつ上げていけ！`,
     work: `高強度！レート${s.spm}！${s.watt}ワット！ここからが本番だ！`,
     sprint: `スプリント！レート${s.spm}！${s.watt}ワット！全部出し切れ！`,
     rest: `リカバリー！レート${s.spm}。息を整えろ、だが休むな！`,
     cool: `クールダウン。レート${s.spm}。軽く漕げ。よくやった。`,
     step: s.n === 1 ? `テスト開始！ステージ1！${s.watt}ワット！1分ごとに上げていくぞ！` : `ステージ${s.n}！${s.watt}ワット！続けろ！`,
-  })[s.kind],
+  })[s.name === 'ramp' ? 'ramp' : s.kind],
   testLow: (s: Segment) => [`耐えろ！${s.watt}ワット！ここであきらめるな！`, `歯を食いしばれ！${s.watt}ワット！痛みは弱さが体から出ていく証拠だ！`],
   testEnd: (w: number) => `テスト終了！最大パワー${w}ワット！あとは軽く漕げ、新兵！`,
   sprintSoon: (s: Segment) => `5秒後にスプリント！構えろ！${s.watt}ワット、レート${s.spm}！`,
@@ -107,6 +109,7 @@ const metroModes: Record<MetroMode, string> = { off: 'オフ', click: 'クリッ
 
 /** Technique drills (Plan 10). */
 const technique: Messages['technique'] = {
+  guide: guideTable(guide),
   names: {
     "arms-only": "アームのみ", "arms-body": "アームとボディ", "quarter-slide": "クォータースライド", "half-slide": "ハーフスライド", "full-slide": "フルスライド",
     "pick-drill": "ピックドリル", "reverse-pick": "リバースピックドリル", "legs-only": "レッグのみ", "legs-body": "レッグとボディ", "recovery-sequence": "リカバリーの順番",
@@ -176,6 +179,7 @@ const technique: Messages['technique'] = {
     }),
     intro: (name: string, cue: string) => `テクニック：${name}。${cue}`,
     introNew: (name: string, cue: string) => `${cue}これを${name}と言います。`,
+    preview: (name: string, how: string, focus: string, goal: string) => `あと約1分でテクニック練習です：${name}。やり方を説明します。${how}ここに注意してください：${focus}目的：${goal}始まるまでは普通に漕いでください。`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `ステージ${n}：${name}、${strokes}ストローク。` : `ステージ${n}：${name}。`),
     end: () => 'では、普通の漕ぎに戻りましょう。',
     feedback: {
@@ -246,6 +250,7 @@ const technique: Messages['technique'] = {
     }),
     intro: (name: string, cue: string) => `テクニック練習：${name}！${cue}`,
     introNew: (name: string, cue: string) => `${cue}これが${name}だ！`,
+    preview: (name: string, how: string, focus: string, goal: string) => `よく聞け！1分後にテクニック練習、${name}だ！やり方はこうだ。${how}ここを意識しろ：${focus}目的：${goal}合図まで漕ぎ続けろ！`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `ステージ${n}：${name}、${strokes}ストローク！` : `ステージ${n}：${name}！`),
     end: () => '普通の漕ぎに戻れ、続けろ！',
     feedback: {
@@ -261,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'テクニック',
     include: 'テクニック練習を入れる',
-    includeNote: '落ち着いた区間に短い練習を入れます：コーチが練習名を言って一文で説明し、そのあと普通の漕ぎに戻ります。',
+    includeNote: "落ち着いた区間に練習を入れます：各練習の1分前に、コーチがやり方、注意点、目的を説明します。その後、約90秒または20ストローク行います。",
     freq: { few: '少なめ', normal: '普通', many: '多め' },
     levels: { basic: '基本', advanced: '上級' },
     optIn: '目を閉じる練習とストラップなしの練習も含める',
@@ -274,6 +279,9 @@ const technique: Messages['technique'] = {
     forceCurve: { yes: 'フォースカーブ：検出済み', no: 'フォースカーブ：（まだ）検出されていません' },
     planned: (n: number) => `テクニック練習を${n}回予定しています。`,
     legend: 'テクニック練習',
+    upcomingBanner: (name: string) => `まもなく：${name}`,
+    upcoming: (left: string) => `${left}後に開始`,
+    guideLabels: { how: "やり方", focus: "注意点", goal: "目的" },
     zone: 'テクニック',
     label: (name: string) => `テクニック：${name}`,
     strokesLeft: (n: number) => `あと${n}ストローク`,

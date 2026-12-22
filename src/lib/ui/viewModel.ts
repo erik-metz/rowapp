@@ -55,12 +55,14 @@ export interface SegmentInfo {
 }
 
 /** Where we are in the plan: current segment, progress and what comes next. */
-export function segmentInfo(plan: Plan, pt: number, mode: 'time' | 'dist' | 'test'): SegmentInfo {
+/** `scale`: distance workouts, plan metres per metre rowed (`Game.distScale`). Their warm-up runs on the clock, so it
+ *  counts down in seconds like a time workout. */
+export function segmentInfo(plan: Plan, pt: number, mode: 'time' | 'dist' | 'test', scale = 1): SegmentInfo {
   const index = segAt(plan, pt), seg = plan.segs[index], next = plan.segs[index + 1] ?? null;
   const frac = seg.dur > 0 ? clamp((pt - seg.start) / seg.dur, 0, 1) : 0;
-  if (mode === 'dist') {
+  if (mode === 'dist' && seg.kind !== 'warm') {
     const end = seg.d0 + seg.v * seg.dur;
-    const left = Math.max(0, Math.round(end - coachDistAt(plan, pt)));
+    const left = Math.max(0, Math.round((end - coachDistAt(plan, pt)) / (scale || 1)));
     return { index, seg, next, frac, left, nextIn: left, unit: 'm' };
   }
   const left = Math.max(0, seg.start + seg.dur - pt);

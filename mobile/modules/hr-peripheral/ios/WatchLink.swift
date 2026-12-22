@@ -358,6 +358,19 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
     DispatchQueue.main.async { self.emitState() }
   }
 
+  /// Heart rate over WatchConnectivity: the watch's fallback when the mirrored session cannot carry it.
+  func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+    guard let bpm = message["hr"] as? Int, bpm > 0 else { return }
+    if let at = message["at"] as? TimeInterval, Date().timeIntervalSince1970 - at > 10 { return }
+    DispatchQueue.main.async {
+      // only while a watch session runs or Connect is on, so a late message cannot bring back a stopped strap
+      guard self.session != nil || self.pulseWanted || self.pending != nil else { return }
+      self.heartRate = bpm
+      HrPeripheral.shared.setHeartRate(bpm: bpm, rr: [])
+      self.emitState()
+    }
+  }
+
   func sessionWatchStateDidChange(_ session: WCSession) {
     DispatchQueue.main.async { self.emitState() }
   }

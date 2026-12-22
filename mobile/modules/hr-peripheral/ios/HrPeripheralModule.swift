@@ -38,8 +38,11 @@ public class HrPeripheralModule: Module {
 
     Function("setHeartRate") { (bpm: Int, rr: [Int]?) in
       // While the watch workout runs, its heart rate wins over values from JS (e.g. the simulation).
-      if self.watch.active { return }
-      self.ble.setHeartRate(bpm: bpm, rr: rr ?? [])
+      // Main queue: the resend timer and the Bluetooth delegate use the same state there.
+      DispatchQueue.main.async {
+        if self.watch.active { return }
+        self.ble.setHeartRate(bpm: bpm, rr: rr ?? [])
+      }
     }
 
     Function("getWatchState") { () -> [String: Any] in
@@ -85,6 +88,12 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
   private var serviceAdded = false
   /// Last packet that could not be sent because the transmit queue was full.
   private var pending: Data?
+  /// Last heart rate and when it arrived: resent every second while fresh (`resendWindow`), like a chest strap.
+  /// The watch delivers a new value only every few seconds (less often with the screen off), and the browser
+  /// shows "--" when it hears nothing for 5 s.
+  private var last: (bpm: Int, rr: [Int], at: Date)?
+  private var resendTimer: DispatchSourceTimer?
+  static let resendWindow: TimeInterval = 10
 
   func snapshot() -> [String: Any] {
     [
@@ -122,15 +131,44 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
     serviceAdded = false
     measurement = nil
     subscribers.removeAll()
+    last = nil
+    stopResend()
     emit?("onSubscribers", ["subscribers": 0])
     onSubscriberCount?(0)
     emitState()
   }
 
   func setHeartRate(bpm: Int, rr: [Int]) {
+    last = (bpm, rr, Date())
+    startResend()
+    notify(bpm: bpm, rr: rr)
+  }
+
+  private func notify(bpm: Int, rr: [Int]) {
     guard let m = manager, let c = measurement, !subscribers.isEmpty else { return }
     let data = Self.packet(bpm: bpm, rr: rr)
     if !m.updateValue(data, for: c, onSubscribedCentrals: nil) { pending = data }
+  }
+
+  /// Once a second: send the last heart rate again while it is at most `resendWindow` old (RR intervals only once).
+  /// Runs on the main queue, which keeps running in the background while the watch session is mirrored
+  /// (`workout-processing`) or the browser is connected (`bluetooth-peripheral`).
+  private func startResend() {
+    guard resendTimer == nil else { return }
+    let t = DispatchSource.makeTimerSource(queue: .main)
+    t.schedule(deadline: .now() + 1, repeating: 1)
+    t.setEventHandler { [weak self] in
+      guard let self, let l = self.last else { return }
+      if Date().timeIntervalSince(l.at) > Self.resendWindow { self.stopResend(); return }
+      self.notify(bpm: l.bpm, rr: [])
+    }
+    resendTimer = t
+    t.resume()
+  }
+
+  private func stopResend() {
+    resendTimer?.cancel()
+    resendTimer = nil
   }
 
   /// Heart Rate Measurement (0x2A37): flags, bpm (uint8 or uint16), RR intervals in 1/1024 s.

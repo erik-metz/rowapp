@@ -2,12 +2,13 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
-import { cueTable } from '../../technique/texts';
+import { cueTable, guideTable } from '../../technique/texts';
+import guide from '../drillGuide/de';
 import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
-  warm: 'Warm-up', base: 'Dauerzug', build: 'Steigerung', sprint: 'Sprint', work: 'Belastung', rest: 'Erholung', cool: 'Cooldown', step: 'Stufe',
+  warm: 'Warm-up', base: 'Dauerzug', build: 'Steigerung', sprint: 'Sprint', work: 'Belastung', rest: 'Erholung', cool: 'Cooldown', ramp: 'Aufbau', step: 'Stufe',
 };
 
 const issues: CoachTexts['issues'] = {
@@ -44,7 +45,7 @@ const friendly: Phrases = {
   ready: () => 'Training bereit. Der erste Zug startet die Uhr.',
   go: (s: Segment) => `Los gehts. ${segName[s.name]}.`,
   seg: (s: Segment) => s.kind === 'warm' ? `Warm-up. Ganz locker, Zugrate ${s.spm}, etwa ${s.watt} Watt.` : s.kind === 'step' ? (s.n === 1 ? `Der Test beginnt. Stufe 1. ${s.watt} Watt. Jede Minute wird es etwas mehr.` : `Stufe ${s.n}. ${s.watt} Watt.`)
-    : `${segName[s.kind]}. Zugrate ${s.spm}. Leistung ${s.watt} Watt.`,
+    : `${segName[s.name]}. Zugrate ${s.spm}. Leistung ${s.watt} Watt.`,
   testLow: (s: Segment) => [`Halten! ${s.watt} Watt. Noch nicht aufgeben.`, `Dranbleiben! Kräftig mit den Beinen. ${s.watt} Watt.`],
   testEnd: (w: number) => `Test beendet. Deine Maximalleistung: ${w} Watt. Jetzt ein paar Minuten locker ausrudern.`,
   sprintSoon: (s: Segment) => `Sprint in 5 Sekunden. Zugrate ${s.spm}. Leistung ${s.watt} Watt.`,
@@ -67,12 +68,13 @@ const drill: Phrases = {
   seg: (s: Segment) => ({
     warm: `Warm-up. Zugrate ${s.spm}, etwa ${s.watt} Watt. Ganz locker, noch nicht powern.`,
     base: `Dauerzug! Zugrate ${s.spm}! ${s.watt} Watt! Keine Ausreden!`,
+    ramp: `Aufbau! Zugrate ${s.spm}! ${s.watt} Watt! Jetzt langsam steigern!`,
     work: `Belastung! Zugrate ${s.spm}! ${s.watt} Watt! Jetzt wird gearbeitet!`,
     sprint: `Sprint! Zugrate ${s.spm}! ${s.watt} Watt! Gib alles, was du hast!`,
     rest: `Erholung! Zugrate ${s.spm}. Durchatmen, aber nicht ausruhen!`,
     cool: `Cooldown. Zugrate ${s.spm}. Locker ausrudern. Das hast du dir verdient.`,
     step: s.n === 1 ? `Der Test beginnt! Stufe 1! ${s.watt} Watt! Jede Minute legen wir nach!` : `Stufe ${s.n}! ${s.watt} Watt! Weiter!`,
-  })[s.kind],
+  })[s.name === 'ramp' ? 'ramp' : s.kind],
   testLow: (s: Segment) => [`Halten! ${s.watt} Watt! Du gibst jetzt nicht auf!`, `Beißen! ${s.watt} Watt! Schmerz ist nur Schwäche, die den Körper verlässt!`],
   testEnd: (w: number) => `Test beendet! ${w} Watt Maximalleistung! Jetzt locker ausrudern, Rekrut!`,
   sprintSoon: (s: Segment) => `Sprint in 5 Sekunden! Mach dich bereit! ${s.watt} Watt, Zugrate ${s.spm}!`,
@@ -107,6 +109,7 @@ const metroModes: Record<MetroMode, string> = { off: 'Aus', click: 'Klick', stro
 
 /** Technique drills (Plan 10). */
 const technique: Messages['technique'] = {
+  guide: guideTable(guide),
   names: {
     "arms-only": "nur Arme", "arms-body": "Arme und Oberkörper", "quarter-slide": "Viertelrollbahn", "half-slide": "halbe Rollbahn", "full-slide": "ganze Rollbahn",
     "pick-drill": "Pick-Drill", "reverse-pick": "umgekehrter Pick-Drill", "legs-only": "nur Beine", "legs-body": "Beine und Oberkörper", "recovery-sequence": "Reihenfolge im Vorrollen",
@@ -176,6 +179,7 @@ const technique: Messages['technique'] = {
     }),
     intro: (name: string, cue: string) => `Technik: ${name}. ${cue}`,
     introNew: (name: string, cue: string) => `${cue} Das nennt man ${name}.`,
+    preview: (name: string, how: string, focus: string, goal: string) => `In etwa einer Minute kommt eine Technikübung: ${name}. So geht sie. ${how} Achte dabei auf Folgendes: ${focus} Das Ziel: ${goal} Bis sie beginnt, ruderst du ganz normal weiter.`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `Stufe ${n}: ${name}, ${strokes} Schläge.` : `Stufe ${n}: ${name}.`),
     end: () => 'Und zurück zum normalen Rudern.',
     feedback: {
@@ -246,6 +250,7 @@ const technique: Messages['technique'] = {
     }),
     intro: (name: string, cue: string) => `Technikübung: ${name}! ${cue}`,
     introNew: (name: string, cue: string) => `${cue} Das heißt ${name}!`,
+    preview: (name: string, how: string, focus: string, goal: string) => `Aufgepasst! In einer Minute: Technikübung, ${name}! So geht das. ${how} Darauf achtest du: ${focus} Das Ziel: ${goal} Weiterrudern, bis ich sie ansage!`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `Stufe ${n}: ${name}, ${strokes} Schläge!` : `Stufe ${n}: ${name}!`),
     end: () => 'Zurück zum normalen Rudern, weiter!',
     feedback: {
@@ -261,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'Technik',
     include: 'Technikübungen einbauen',
-    includeNote: 'Kurze Übungen in den ruhigen Phasen: Der Trainer nennt die Übung und erklärt sie in einem Satz, danach geht es normal weiter.',
+    includeNote: "Übungen in den ruhigen Phasen: Eine Minute vorher erklärt der Trainer, wie sie geht, worauf du achtest und wozu sie dient. Dann ruderst du sie etwa 90 Sekunden oder 20 Schläge lang.",
     freq: { few: 'selten', normal: 'normal', many: 'oft' },
     levels: { basic: 'Grundlagen', advanced: 'Fortgeschritten' },
     optIn: 'Auch Übungen mit geschlossenen Augen und ohne Fußgurte',
@@ -274,6 +279,9 @@ const technique: Messages['technique'] = {
     forceCurve: { yes: 'Kraftkurven: erkannt', no: 'Kraftkurven: (noch) nicht erkannt' },
     planned: (n: number) => (n === 1 ? '1 Technikübung geplant.' : `${n} Technikübungen geplant.`),
     legend: 'Technikübung',
+    upcomingBanner: (name: string) => `Gleich: ${name}`,
+    upcoming: (left: string) => `Beginnt in ${left}`,
+    guideLabels: { how: "So geht's", focus: "Achte auf", goal: "Ziel" },
     zone: 'Technik',
     label: (name: string) => `Technik: ${name}`,
     strokesLeft: (n: number) => (n === 1 ? 'noch 1 Schlag' : `noch ${n} Schläge`),

@@ -1,6 +1,6 @@
 "use client";
 /** Technique library (Plan 10.4): every drill by category with its jargon name, the one-sentence explanation,
- *  what it helps with, how it is measured and what the rowing machine needs for it. */
+ *  how it is done, what to watch and what it is for, what it helps with, how it is measured and what the rowing machine needs for it. */
 import { DRILL_CATEGORIES, DRILLS, drillStrokes, type Drill } from "@/lib/technique/catalog";
 import { useI18n } from "@/lib/i18n/useI18n";
 import type { Messages } from "@/lib/i18n";
@@ -27,6 +27,8 @@ export default function TechniqueLibrary() {
               <b>{tt.names[d.id]}</b>
               <span className="muted"> · {length(d, T)}{d.level === "advanced" ? ` · ${T.levels.advanced}` : ""}{d.optIn ? ` · ${T.optInTag}` : ""}</span>
               <div>{tt.friendly.cues[d.id].cue}</div>
+              <div><b>{T.guideLabels.how}:</b> {tt.guide[d.id].how}</div>
+              <div><b>{T.guideLabels.focus}:</b> {tt.friendly.cues[d.id].remind} <b>{T.guideLabels.goal}:</b> {tt.guide[d.id].goal}</div>
               <div className="muted drill-meta">
                 {d.issues.length > 0 && <>{T.helpsWith} {d.issues.map((k) => m.coach.issues[k].short).join(", ")} · </>}
                 {T.measuredBy} {d.check ? T.checks[d.check.kind] : T.feelOnly} · {T.needs} {d.requires?.length ? d.requires.map((r) => T.requirements[r]).join(", ") : T.anyMachine}

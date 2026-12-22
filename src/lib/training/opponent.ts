@@ -97,12 +97,17 @@ export const TAUNT_GAP_MS = 30000;
 const EASY = ['warm', 'cool'];
 const PACE = ['work', 'rest', 'step'];
 
-/** Is a level-3 surge running at this point of a steady segment? Ends before the line-up for a sprint. */
+/** After a surge, the band needs this long to give back the lead it built, so a surge ends at least this long
+ *  before the line-up: with the short steady pieces before a sprint (moderate rate ladder) a late surge left the
+ *  opponent 10 m ahead at the start of the sprint. */
+export const SURGE_SETTLE = 45;
+
+/** Is a level-3 surge running at this point of a steady segment? Ends well before the line-up for a sprint. */
 export function inSurge(into: number, left: number): boolean {
   if (into < SURGE.first) return false;
   const k = Math.floor((into - SURGE.first) / SURGE.every);
   const start = SURGE.first + k * SURGE.every, end = start + SURGE.dur;
-  return into < end && end <= into + left - LINEUP_TIME;
+  return into < end && end <= into + left - LINEUP_TIME - SURGE_SETTLE;
 }
 
 export function opponentPhase(c: OpponentSegment, level: Aggressiveness): OpponentPhase {

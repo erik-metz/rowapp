@@ -1,34 +1,19 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { INTENSITY, makePlan, MOD_BASE } from "@/lib/training/plan";
+import { describe, expect, it } from "vitest";
+import { makePlan } from "@/lib/training/plan";
 import { computeZone } from "@/lib/training/zones";
-import { loadPrototype } from "./prototype";
+import { loadPrototype, plain } from "./prototype";
 
 const proto = loadPrototype();
 
 describe("Zones – identical to the prototype", () => {
-  // the prototype's plan with today's moderate base (MOD_BASE), so both compare the same target watts
-  const modBlock = proto.INTENSITY.mod.block[0], modFill = proto.INTENSITY.mod.fill;
-  // deliberate change: the warm-up stroke rate rises from 16 to 18 strokes/min (prototype: up to 19–22)
-  const protoWarm = () => (["easy", "mod", "hard"] as const).flatMap((k) => proto.INTENSITY[k].warm.map((w: number[], i: number) => [w, INTENSITY[k].warm[i][1]] as const));
-  let warmBefore: number[] = [];
-  beforeAll(() => {
-    modBlock[3] = MOD_BASE; modFill[2] = MOD_BASE;
-    warmBefore = protoWarm().map(([w]) => w[1]);
-    protoWarm().forEach(([w, spm]) => { w[1] = spm; });
-  });
-  afterAll(() => {
-    modBlock[3] = 0.95; modFill[2] = 0.95;
-    protoWarm().forEach(([w], i) => { w[1] = warmBefore[i]; });
-  });
   const plans = [makePlan("time", 30, "hard", 50), makePlan("time", 30, "mod", 50), makePlan("test", 0, "mod", 50)];
   for (const plan of plans) {
     // first segment of each kind (the test's later steps ask for a lower stroke rate than the prototype on purpose)
     const kinds = new Map([...plan.segs].reverse().map((s) => [s.kind, s]));
     for (const [kind, seg] of kinds) {
       it(`segment ${kind} (${plan.intensity})`, () => {
-        proto.game.plan = proto.makePlan(plan.intensity === "test" ? "test" : "time", 30, plan.intensity === "test" ? "mod" : plan.intensity, 50);
-        // the test's warm-up stroke rates are set in makeTestPlan (16–18 instead of the prototype's 18–20)
-        proto.game.plan.segs.forEach((x: { kind: string; spm: number }, i: number) => { if (x.kind === "warm") x.spm = plan.segs[i].spm; });
+        // the same plan: the zone rules are the prototype's, the plan structure no longer is (see plan.test.ts)
+        proto.game.plan = plain(plan);
         proto.game.mode = plan.intensity === "test" ? "test" : "time";
         proto.game.elapsed = seg.start + 1;
         for (const pr of [0, 0.5, 0.85, 0.89, 0.9, 1, 1.2, 1.26, 1.34, 1.36, 2]) {

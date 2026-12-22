@@ -2,7 +2,8 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
-import { cueTable } from '../../technique/texts';
+import { cueTable, guideTable } from '../../technique/texts';
+import guide from '../drillGuide/pl';
 import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
@@ -13,7 +14,7 @@ const W = (n: number) => {
 };
 
 const segName: Record<SegName, string> = {
-  warm: 'Rozgrzewka', base: 'Tempo ciągłe', build: 'Przyspieszenie', sprint: 'Sprint', work: 'Odcinek', rest: 'Odpoczynek', cool: 'Schłodzenie', step: 'Stopień',
+  warm: 'Rozgrzewka', base: 'Tempo ciągłe', build: 'Przyspieszenie', sprint: 'Sprint', work: 'Odcinek', rest: 'Odpoczynek', cool: 'Schłodzenie', ramp: 'Narastanie', step: 'Stopień',
 };
 
 const issues: CoachTexts['issues'] = {
@@ -39,7 +40,7 @@ const friendly: Phrases = {
   ready: () => 'Trening gotowy. Pierwszy ruch uruchamia zegar.',
   go: (s: Segment) => `Zaczynamy. ${segName[s.name]}.`,
   seg: (s: Segment) => s.kind === 'warm' ? `Rozgrzewka. Bardzo spokojnie, tempo ${s.spm}, około ${W(s.watt)}.` : s.kind === 'step' ? (s.n === 1 ? `Test się zaczyna. Stopień 1. ${W(s.watt)}. Co minutę będzie trochę trudniej.` : `Stopień ${s.n}. ${W(s.watt)}.`)
-    : `${segName[s.kind]}. Tempo ${s.spm}. Moc ${W(s.watt)}.`,
+    : `${segName[s.name]}. Tempo ${s.spm}. Moc ${W(s.watt)}.`,
   testLow: (s: Segment) => [`Trzymaj! ${W(s.watt)}. Jeszcze się nie poddawaj.`, `Nie odpuszczaj! Mocno nogami. ${W(s.watt)}.`],
   testEnd: (w: number) => `Test zakończony. Twoja moc maksymalna: ${W(w)}. Teraz kilka minut spokojnego wiosłowania.`,
   sprintSoon: (s: Segment) => `Sprint za 5 sekund. Tempo ${s.spm}. Moc ${W(s.watt)}.`,
@@ -73,12 +74,13 @@ const drill: Phrases = {
   seg: (s: Segment) => ({
     warm: `Rozgrzewka. Tempo ${s.spm}, około ${W(s.watt)}. Spokojnie, jeszcze bez siłowania.`,
     base: `Tempo ciągłe! Tempo ${s.spm}! ${W(s.watt)}! Bez wymówek!`,
+    ramp: `Narastanie! Tempo ${s.spm}! ${W(s.watt)}! Stopniowo w górę!`,
     work: `Odcinek! Tempo ${s.spm}! ${W(s.watt)}! Teraz się pracuje!`,
     sprint: `Sprint! Tempo ${s.spm}! ${W(s.watt)}! Daj z siebie wszystko!`,
     rest: `Odpoczynek! Tempo ${s.spm}. Oddychaj, ale nie leniuchuj!`,
     cool: `Schłodzenie. Tempo ${s.spm}. Spokojnie wywiosłuj. Należy ci się.`,
     step: s.n === 1 ? `Test się zaczyna! Stopień 1! ${W(s.watt)}! Co minutę dokładamy!` : `Stopień ${s.n}! ${W(s.watt)}! Dalej!`,
-  })[s.kind],
+  })[s.name === 'ramp' ? 'ramp' : s.kind],
   testLow: (s: Segment) => [`Trzymaj! ${W(s.watt)}! Teraz się nie poddajesz!`, `Zaciśnij zęby! ${W(s.watt)}! Ból to słabość opuszczająca ciało!`],
   testEnd: (w: number) => `Koniec testu! ${W(w)} mocy maksymalnej! Teraz spokojnie wywiosłuj, rekrucie!`,
   sprintSoon: (s: Segment) => `Sprint za 5 sekund! Przygotuj się! ${W(s.watt)}, tempo ${s.spm}!`,
@@ -113,6 +115,7 @@ const metroModes: Record<MetroMode, string> = { off: 'Wył.', click: 'Klik', str
 
 /** Technique drills (Plan 10). */
 const technique: Messages['technique'] = {
+  guide: guideTable(guide),
   names: {
     "arms-only": "same ramiona", "arms-body": "ramiona i tułów", "quarter-slide": "ćwierć wózka", "half-slide": "pół wózka", "full-slide": "pełny wózek",
     "pick-drill": "pick drill", "reverse-pick": "odwrócony pick drill", "legs-only": "same nogi", "legs-body": "nogi i tułów", "recovery-sequence": "kolejność powrotu",
@@ -182,6 +185,7 @@ const technique: Messages['technique'] = {
     }),
     intro: (name: string, cue: string) => `Technika: ${name}. ${cue}`,
     introNew: (name: string, cue: string) => `${cue} To ćwiczenie nazywa się ${name}.`,
+    preview: (name: string, how: string, focus: string, goal: string) => `Za około minutę ćwiczenie techniki: ${name}. Tak to wygląda. ${how} Zwróć uwagę na to: ${focus} Cel: ${goal} Do jego początku wiosłuj normalnie.`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `Etap ${n}: ${name}, liczba pociągnięć: ${strokes}.` : `Etap ${n}: ${name}.`),
     end: () => 'I wracamy do normalnego wiosłowania.',
     feedback: {
@@ -252,6 +256,7 @@ const technique: Messages['technique'] = {
     }),
     intro: (name: string, cue: string) => `Ćwiczenie techniki: ${name}! ${cue}`,
     introNew: (name: string, cue: string) => `${cue} To jest ${name}!`,
+    preview: (name: string, how: string, focus: string, goal: string) => `Uwaga! Za minutę: ćwiczenie techniki, ${name}! Tak to wygląda. ${how} Pilnuj tego: ${focus} Cel: ${goal} Wiosłuj dalej, aż je zapowiem!`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `Etap ${n}: ${name}, liczba pociągnięć: ${strokes}!` : `Etap ${n}: ${name}!`),
     end: () => 'Wracamy do normalnego wiosłowania, dalej!',
     feedback: {
@@ -267,7 +272,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'Technika',
     include: 'Dodaj ćwiczenia techniki',
-    includeNote: 'Krótkie ćwiczenia w spokojnych fazach: trener podaje nazwę i wyjaśnia ćwiczenie w jednym zdaniu, potem wracasz do normalnego wiosłowania.',
+    includeNote: "Ćwiczenia w spokojnych fazach: minutę wcześniej trener wyjaśnia, jak je wykonać, na co uważać i czemu służą. Potem wykonujesz je przez około 90 sekund lub 20 pociągnięć.",
     freq: { few: 'rzadko', normal: 'normalnie', many: 'często' },
     levels: { basic: 'podstawowy', advanced: 'zaawansowany' },
     optIn: 'Także ćwiczenia z zamkniętymi oczami i bez pasków na stopy',
@@ -280,6 +285,9 @@ const technique: Messages['technique'] = {
     forceCurve: { yes: 'krzywe siły: wykryte', no: 'krzywe siły: (jeszcze) nie wykryte' },
     planned: (n: number) => `Zaplanowane ćwiczenia techniki: ${n}.`,
     legend: 'Ćwiczenie techniki',
+    upcomingBanner: (name: string) => `Za chwilę: ${name}`,
+    upcoming: (left: string) => `Początek za ${left}`,
+    guideLabels: { how: "Jak", focus: "Uważaj na", goal: "Cel" },
     zone: 'Technika',
     label: (name: string) => `Technika: ${name}`,
     strokesLeft: (n: number) => `pozostało pociągnięć: ${n}`,

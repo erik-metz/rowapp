@@ -102,8 +102,12 @@ describe("Training view – content", () => {
     expect(i.left).toBeCloseTo(plan.segs[0].dur - 10);
     expect(i.next).toBe(plan.segs[1]);
     expect(i.frac).toBeCloseTo(10 / plan.segs[0].dur);
-    const d = segmentInfo(makePlan("dist", 2000, "mod", 50), 30, "dist");
+    // distance workouts: the warm-up counts down in seconds (it runs on the clock), the rest in metres
+    const dp = makePlan("dist", 2000, "mod", 50);
+    expect(segmentInfo(dp, 30, "dist").unit).toBe("s");
+    const d = segmentInfo(dp, dp.warm + 30, "dist");
     expect(d.unit).toBe("m");
+    expect(Math.abs(segmentInfo(dp, dp.warm + 30, "dist", 2).left - d.left / 2)).toBeLessThanOrEqual(1);
   });
 
   it("force fields: the faulty region orange, all green when clean", () => {

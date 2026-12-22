@@ -27,7 +27,7 @@ function strings(x: unknown, out: string[] = []): string[] {
 const plans = [makePlan("time", 30, "easy", 50), makePlan("time", 30, "mod", 50), makePlan("time", 45, "hard", 50), makePlan("test", 0, "mod", 50)];
 const SEGS: Segment[] = plans.flatMap((p) => p.segs).filter((s, i, a) => a.findIndex((x) => x.name === s.name && x.part === s.part && x.n === s.n) === i).slice(0, 60);
 const KINDS: SegKind[] = ["warm", "base", "sprint", "work", "rest", "cool", "step"];
-const NAMES: SegName[] = [...KINDS, "build"];
+const NAMES: SegName[] = [...KINDS, "build", "ramp"];
 
 describe("Locale dictionaries", () => {
   it("covers all segment kinds and names in the samples", () => {

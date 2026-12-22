@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildPlan, coachDistAt, coachTimeAtDist, makePlan, makeTestPlan, INTENSITY, MOD_BASE, segAt, TEST_MAX_SPM, testSteps, type Intensity, type Plan } from "@/lib/training/plan";
+import { describe, expect, it } from "vitest";
+import { buildPlan, coachDistAt, coachTimeAtDist, makePlan, makeTestPlan, MOD_BASE, segAt, TEST_MAX_SPM, testSteps, type Intensity, type Plan } from "@/lib/training/plan";
 import { planLabel, runLabel, segLabel } from "@/lib/training/labels";
 import { makeFmt } from "@/lib/format";
 import de from "@/lib/i18n/locales/de";
@@ -15,34 +15,8 @@ const germanLabels = (plan: Plan) => ({
   segs: plan.segs.map(({ name: _n, part: _p, parts: _ps, ...s }) => ({ ...s, label: segLabel({ name: _n, part: _p, parts: _ps, n: s.n }, de) })),
 });
 
-describe("Plan generation – identical to the prototype (German labels)", () => {
-  // deliberate change: the moderate base is 85 % of the steady power instead of 95 % (MOD_BASE)
-  const modBlock = proto.INTENSITY.mod.block[0], modFill = proto.INTENSITY.mod.fill;
-  // deliberate change: the warm-up stroke rate rises from 16 to 18 strokes/min (prototype: up to 19–22)
-  const protoWarm = () => (["easy", "mod", "hard"] as const).flatMap((k) => proto.INTENSITY[k].warm.map((w: number[], i: number) => [w, INTENSITY[k].warm[i][1]] as const));
-  let warmBefore: number[] = [];
-  beforeAll(() => {
-    modBlock[3] = MOD_BASE; modFill[2] = MOD_BASE;
-    warmBefore = protoWarm().map(([w]) => w[1]);
-    protoWarm().forEach(([w, spm]) => { w[1] = spm; });
-  });
-  afterAll(() => {
-    modBlock[3] = 0.95; modFill[2] = 0.95;
-    protoWarm().forEach(([w], i) => { w[1] = warmBefore[i]; });
-  });
+describe("Step test – identical to the prototype (German labels)", () => {
   for (const ref of [20, 35, 60, 120]) {
-    for (const int of INTS) {
-      for (const min of [3, 10, 15, 20, 30, 45, 60, 90, 240]) {
-        it(`Time ${min} min · ${int} · ${ref} W`, () => {
-          expect(plain(germanLabels(makePlan("time", min, int, ref)))).toEqual(plain(proto.makePlan("time", min, int, ref)));
-        });
-      }
-      for (const m of [200, 1000, 2000, 5000, 10000]) {
-        it(`Distance ${m} m · ${int} · ${ref} W`, () => {
-          expect(plain(germanLabels(makePlan("dist", m, int, ref)))).toEqual(plain(proto.makePlan("dist", m, int, ref)));
-        });
-      }
-    }
     it(`Step test · ${ref} W`, () => {
       // deliberate change: the step stroke rate rises half as fast and stops at TEST_MAX_SPM (prototype: up to 34)
       const want = plain(proto.makePlan("test", 0, "mod", ref));
@@ -54,22 +28,73 @@ describe("Plan generation – identical to the prototype (German labels)", () =>
   }
 });
 
+/** Time and distance plans no longer follow the prototype (2026-12-22, docs/training-load.md "Session structure"):
+ *  the prototype went from a warm-up tied to the distance straight into the full main load. Now: warm-up in
+ *  minutes from ≈ 45 % of the steady power at 18 strokes/min, a ramp-up, the main part, a cool-down. */
+describe("Session structure", () => {
+  const plans: [string, Plan][] = [];
+  for (const int of INTS) {
+    for (const min of [15, 20, 30, 45, 60, 90]) plans.push([`time ${min} ${int}`, makePlan("time", min, int, 128)]);
+    for (const m of [2000, 5000, 10000]) plans.push([`dist ${m} ${int}`, makePlan("dist", m, int, 128)]);
+  }
+  // workouts under 15 min keep the short rule (20 % warm-up, no ramp-up, see the test below)
+  for (const [name, p] of plans.filter(([, x]) => x.total >= 900)) {
+    it(`${name}: warm-up in whole minutes (3–7), easy and rising; ramp-up; cool-down falling`, () => {
+      expect(p.warm % 60).toBe(0);
+      expect(p.warm).toBeGreaterThanOrEqual(180);
+      expect(p.warm).toBeLessThanOrEqual(420);
+      const warm = p.segs.filter((s) => s.kind === "warm"), cool = p.segs.filter((s) => s.kind === "cool");
+      const ramp = p.segs.filter((s) => s.name === "ramp");
+      expect(warm.reduce((t, s) => t + s.dur, 0)).toBeCloseTo(p.warm);
+      expect(warm[0].pf).toBeLessThanOrEqual(0.5);
+      expect(warm[0].spm).toBe(18);
+      warm.forEach((s, i) => { if (i) expect(s.pf).toBeGreaterThan(warm[i - 1].pf); });
+      // the ramp-up follows the warm-up and rises towards the main part
+      expect(ramp.length).toBe(2);
+      expect(p.segs.indexOf(ramp[0])).toBe(warm.length);
+      expect(ramp[0].pf).toBeGreaterThanOrEqual(warm.at(-1)!.pf);
+      expect(ramp[1].pf).toBeGreaterThan(ramp[0].pf);
+      cool.forEach((s, i) => { if (i) expect(s.pf).toBeLessThan(cool[i - 1].pf); });
+      expect(p.segs.at(-1)!.kind).toBe("cool");
+    });
+  }
+  it("10 km moderate at 128 W: a 6-minute warm-up starting at 58 W and 18 strokes/min, not the full load", () => {
+    const p = makePlan("dist", 10000, "mod", 128);
+    expect(p.warm).toBe(360);
+    expect(p.segs[0]).toMatchObject({ kind: "warm", watt: 58, spm: 18 });
+    expect(p.segs.filter((s) => s.kind === "warm").map((s) => s.watt)).toEqual([58, 77, 90]);
+    expect(p.segs.filter((s) => s.name === "ramp").map((s) => [s.watt, s.spm])).toEqual([[92, 18], [100, 20]]);
+  });
+  it("moderate: a rate ladder 20 → 22 → 26 strokes/min, the same average load as the old 85 % base", () => {
+    const p = makePlan("time", 60, "mod", 100);
+    const main = p.segs.filter((s) => s.kind !== "warm" && s.kind !== "cool" && s.name !== "ramp");
+    const avg = main.reduce((a, s) => a + s.pf * s.dur, 0) / main.reduce((a, s) => a + s.dur, 0);
+    expect(avg).toBeGreaterThan(MOD_BASE - 0.02);
+    expect(avg).toBeLessThan(MOD_BASE + 0.02);
+    expect([...new Set(main.filter((s) => s.kind === "base").map((s) => s.spm))].sort()).toEqual([20, 22]);
+    expect(main.find((s) => s.kind === "sprint")!.spm).toBe(26);
+    // nothing in the main part lasts longer than 3 minutes at one target
+    for (const s of main) expect(s.dur).toBeLessThanOrEqual(180 + 1e-6);
+  });
+});
+
 describe("Plan generation – properties", () => {
-  it("30 min moderate: 4:30 warm-up, 3:00 cool-down, numbered sprints", () => {
+  it("30 min moderate: 4 min warm-up, 3 min cool-down, numbered sprints", () => {
     const p = makePlan("time", 30, "mod", 40);
     expect(p.total).toBeCloseTo(1800);
-    expect(p.warm).toBe(270);
+    expect(p.warm).toBe(240);
     expect(p.cool).toBe(180);
     const sprints = p.segs.filter((s) => s.kind === "sprint");
     expect(sprints.length).toBe(p.nSprint);
     expect(sprints.map((s) => segLabel(s, en))).toEqual(sprints.map((_, i) => `Sprint ${i + 1}/${sprints.length}`));
-    expect(sprints[0].watt).toBe(Math.round(40 * 1.35));
-    expect(sprints[0].spm).toBe(27);
+    expect(sprints[0].watt).toBe(Math.round(40 * 1.25));
+    expect(sprints[0].spm).toBe(26);
   });
-  it("short workouts (< 15 min): 20 % warm-up, 15 % cool-down", () => {
+  it("short workouts (< 15 min): 20 % warm-up, 15 % cool-down, no ramp-up", () => {
     const p = buildPlan(600, "easy");
     expect(p.warm).toBe(120);
     expect(p.cool).toBe(90);
+    expect(p.segs.some((s) => s.name === "ramp")).toBe(false);
   });
   it("segments follow each other without gaps", () => {
     for (const int of INTS) {
