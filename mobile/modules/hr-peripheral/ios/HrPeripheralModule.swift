@@ -151,19 +151,22 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
   }
 
   /// Once a second: send the last heart rate again while it is at most `resendWindow` old (RR intervals only once).
-  /// Runs on the main queue, which keeps running in the background while the watch session is mirrored
-  /// (`workout-processing`) or the browser is connected (`bluetooth-peripheral`).
+  /// The timer stands still while iOS has suspended the app; `resendNow` answers the browser's pings then.
   private func startResend() {
     guard resendTimer == nil else { return }
     let t = DispatchSource.makeTimerSource(queue: .main)
     t.schedule(deadline: .now() + 1, repeating: 1)
     t.setEventHandler { [weak self] in
-      guard let self, let l = self.last else { return }
-      if Date().timeIntervalSince(l.at) > Self.resendWindow { self.stopResend(); return }
-      self.notify(bpm: l.bpm, rr: [])
+      self?.resendNow()
     }
     resendTimer = t
     t.resume()
+  }
+
+  private func resendNow() {
+    guard let l = last else { return }
+    if Date().timeIntervalSince(l.at) > Self.resendWindow { stopResend(); return }
+    notify(bpm: l.bpm, rr: [])
   }
 
   private func stopResend() {
@@ -264,6 +267,8 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
       }
     }
     if let first = requests.first { m.respond(to: first, withResult: .success) }
+    // The write may have woken the app: use the moment to send the heart rate.
+    resendNow()
   }
 
   func peripheralManagerDidStartAdvertising(_ m: CBPeripheralManager, error: Error?) {
