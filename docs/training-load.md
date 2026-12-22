@@ -52,6 +52,42 @@ Heart rate and effort can disagree when the muscles limit (low stroke rate, high
 while the legs say "hard". Stroke rate and watts are the better guide for that; the heart rate shows the
 cardiovascular load.
 
+## 4. Session structure: warm-up in minutes, ramp-up, main part, cool-down
+
+Reviewed after the workout of 2026-12-22 (10 km moderate, steady power 128 W, stopped after 5.8 km). The stroke data
+showed three problems:
+
+- **The warm-up took 10:17 instead of 7 min.** Distance workouts mapped the rowed distance onto the plan, so the
+  warm-up ended only once the coach boat's warm-up distance was covered. With the build-up drill (arms only, half
+  slide …) the rower made 32 W instead of the planned 70–96 W, covered far less distance, and the warm-up dragged.
+- **The full main load from minute 10 to the end:** 109 W at 22 strokes/min for every steady block (110 W at first,
+  81 W by the end), with no step in between. The prototype went from the warm-up straight into the main load.
+- (Heart rate and drill explanations: see the companion app and Plan 10.)
+
+What the literature and rowing practice say:
+
+| | Recommendation | Source |
+|---|---|---|
+| Warm-up | 5–10 min at ≈ 40–60 % of VO₂max, ending a few minutes before the hard part | Bishop 2003 (Sports Med 33) |
+| Rowing warm-up | easy strokes, half slide → full slide at 18–20 strokes/min, then a gentle rise towards UT2 | rowing workout collections |
+| Steady state (UT2) | 18–22 strokes/min, ≈ 55–65 % of 2000 m power, conversational | British Rowing; ErgManiac zone guide |
+| Distribution | most volume easy, few hard pieces | Seiler 2010 (IJSPP 5); British Rowing |
+
+Now (`training/plan.ts`):
+
+| Phase | Length | Load (share of the steady power `ref`) |
+|---|---|---|
+| Warm-up | 12 % of the workout in whole minutes, 3–7 min; **always on the clock**, also in distance workouts | 18 strokes/min, 45 → 60 → 70 % (moderate) |
+| Ramp-up | 15 % of the main part, 2–6 min, two steps | 72 % at 18, 78 % at 20 strokes/min (moderate) |
+| Main | the rest | moderate: 3 min at 78 % / 20 strokes/min, 2 min at 88 % / 22, 30 s at 125 % / 26, 30 s easy |
+| Cool-down | 10 %, 2–5 min | 55 % → 40 % at 18 strokes/min |
+
+The moderate main part keeps the average load of before (≈ 85 % of `ref`), but as a rate ladder: no piece longer than
+3 minutes, the low rates first. For 128 W that is a warm-up of 58 → 77 → 90 W at 18 strokes/min, a ramp-up of 92 and
+100 W, then 100 / 113 / 160 W blocks. Distance workouts: after the warm-up, the distance still to go is spread over the
+rest of the plan (`Game.planTime`), so the plan still ends at the finish line. Workouts under 15 min keep the short
+rule (20 % warm-up, no ramp-up).
+
 ## Sources
 
 - OpenRowingMonitor rower profiles: https://github.com/JaapvanEkris/openrowingmonitor/blob/main/config/rowerProfiles.js
@@ -59,3 +95,7 @@ cardiovascular load.
 - GB Rowing Team training matrix (heart-rate reserve, bands): https://plus.britishrowing.org/wp-content/uploads/2023/01/GBRowingTeam_TrainingMatrix.pdf
 - British Rowing, training intensity distribution: https://plus.britishrowing.org/2023/02/13/designing-an-elite-rowing-training-programme-3-training-intensity-distribution/
 - Concept2 2000 m age-group standards (secondary): https://www.boxrox.com/?p=254802
+- Bishop D. Warm up II: performance changes following active warm up and how to structure the warm up. Sports Med 2003;33(7):483–498.
+- Seiler S. What is best practice for training intensity and duration distribution in endurance athletes? Int J Sports Physiol Perform 2010;5(3):276–291.
+- Steady-state rowing workouts with warm-up structure: https://rowingworkouts.org/workouts/25-minute-continuous-steady-state-rowing-workout
+- Indoor rowing training zones (UT2 18–20 strokes/min): https://ergmaniac.com/blog/indoor-rowing-training-zones-explained

@@ -40,15 +40,22 @@ export interface TechState {
   /** strokes of the running drill (for its check) and the average recovery before it */
   samples: DrillSample[];
   baseRc: number | null;
+  /** highest slot index whose drill was announced in advance (-1 = none) */
+  previewed: number;
 }
+
+/** Seconds of plan time before a drill (not the build-up sequences) when it is announced and explained, so there is
+ *  time to listen before doing it. Slots keep this much room free of sprints and other drills (technique/slots.ts). */
+export const PREVIEW_SEC = 60;
 export type TechEvent =
+  | { type: 'preview'; drill: DrillId }
   | { type: 'start'; drill: DrillId }
   | { type: 'stage'; n: number; drill: DrillId; strokes: number }
   | { type: 'remind'; drill: DrillId }
   | { type: 'end'; drill: DrillId };
 
 export function createTechState(slots: TechSlot[], picks: (DrillId | null)[], descFirst = false): TechState {
-  return { slots, picks, next: 0, active: null, done: [], descFirst, samples: [], baseRc: null };
+  return { slots, picks, next: 0, active: null, done: [], descFirst, samples: [], baseRc: null, previewed: -1 };
 }
 
 /** Drill whose motion and targets apply right now (the stage of a sequence, else the drill itself). */
@@ -88,7 +95,27 @@ export function dueSlot(st: TechState, pt: number): number {
   return i < st.slots.length && pt >= st.slots[i].start ? i : -1;
 }
 
-/** Every frame: start a slot that has begun, end a drill whose time is up, remind halfway through timed drills. */
+/** Index of the next slot whose drill is due to be announced (within `PREVIEW_SEC` of its start, not announced
+ *  yet, no drill running), else -1. Build-up sequences are not announced: each stage is explained as it comes. */
+export function previewDue(st: TechState, pt: number): number {
+  if (st.active) return -1;
+  let i = st.next;
+  while (i < st.slots.length && st.slots[i].start + st.slots[i].dur <= pt) i++;
+  const slot = st.slots[i];
+  if (!slot || slot.steps || !st.picks[i] || i <= st.previewed) return -1;
+  return pt >= slot.start - PREVIEW_SEC && pt < slot.start ? i : -1;
+}
+
+/** Seconds of plan time until the announced drill starts, or null when none is coming up. */
+export function previewLeft(st: TechState | null, pt: number): { drill: DrillId; left: number } | null {
+  if (!st || st.active || st.previewed < 0 || st.previewed < st.next) return null;
+  const slot = st.slots[st.previewed], id = st.picks[st.previewed];
+  if (!slot || !id || pt >= slot.start) return null;
+  return { drill: id, left: slot.start - pt };
+}
+
+/** Every frame: announce the next drill a minute ahead, start a slot that has begun, end a drill whose time is up,
+ *  remind halfway through timed drills. */
 export function techTick(st: TechState, pt: number): TechEvent[] {
   const ev: TechEvent[] = [];
   const a = st.active;
@@ -97,6 +124,8 @@ export function techTick(st: TechState, pt: number): TechEvent[] {
     if (a.total == null && !a.steps && !a.reminded && pt >= (a.start + a.end) / 2) { a.reminded = true; ev.push({ type: 'remind', drill: a.id }); }
     return ev;
   }
+  const p = previewDue(st, pt);
+  if (p >= 0) { st.previewed = p; return [{ type: 'preview', drill: st.picks[p]! }]; }
   // skip slots that passed without being started (e.g. while paused)
   while (st.next < st.slots.length && st.slots[st.next].start + st.slots[st.next].dur <= pt) st.next++;
   const slot = st.slots[st.next];

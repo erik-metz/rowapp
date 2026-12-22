@@ -8,8 +8,9 @@ export type SegKind = 'warm' | 'base' | 'sprint' | 'work' | 'rest' | 'cool' | 's
 /** Segments whose force curve earns technique points and counts in the workout's technique average. Warm-up and
  *  cool-down are rowed easy (often with drills), so their curves say little about the technique. */
 export const TECH_SCORED = (kind: SegKind) => kind !== 'warm' && kind !== 'cool';
-/** Display name of a segment: the kind, or `build` for the short progressions in the easy plan (kind `sprint`). */
-export type SegName = SegKind | 'build';
+/** Display name of a segment: the kind, `build` for the short progressions in the easy plan (kind `sprint`) or
+ *  `ramp` for the steps between the warm-up and the main part (kind `base`). */
+export type SegName = SegKind | 'build' | 'ramp';
 
 export interface Segment {
   kind: SegKind;
@@ -46,7 +47,10 @@ export interface Plan {
 
 type BlockDef = [SegKind, SegName, number, number, number];
 interface IntensityDef {
+  /** warm-up steps [share of the steady power, stroke rate], equal parts of the warm-up time */
   warm: [number, number][];
+  /** ramp-up after the warm-up: steps towards the main load, equal parts of the ramp time */
+  ramp: [number, number][];
   cool: [number, number][];
   block: BlockDef[];
   fill: [SegKind, SegName, number, number];
@@ -56,35 +60,53 @@ interface IntensityDef {
 /** Moderate base as a share of the steady power (prototype: 0.95). */
 export const MOD_BASE = 0.85;
 
-/** Warm-up stroke rates rise from 16 to 18 strokes/min (prototype: up to 19–22): the warm-up is about long, easy
- *  strokes, and on a water rower a calm rate is what lets the movement settle before the main part. */
+/** Session structure (docs/training-load.md, "Session structure"): a warm-up in minutes that starts at about 45 %
+ *  of the steady power at 18 strokes/min, a ramp-up of two steps towards the main load, the main part, and a
+ *  cool-down. The prototype went from a short warm-up straight into the full main load for the rest of the workout.
+ *
+ *  The moderate main part is a rate ladder (20 → 22 → 26 strokes/min, then 30 s easy) instead of 3½ minutes at
+ *  22 strokes/min followed by a sprint: the same average load (≈ 85 % of the steady power, UT2/UT1), but the
+ *  changes break it into short pieces and the low rates come first. */
 export const INTENSITY: Record<Intensity, IntensityDef> = {
-  easy: { warm: [[0.5, 16], [0.6, 17], [0.65, 18]], cool: [[0.6, 19], [0.45, 18]],
+  easy: { warm: [[0.45, 18], [0.55, 18], [0.65, 18]], ramp: [[0.68, 18], [0.72, 19]], cool: [[0.55, 18], [0.4, 18]],
     block: [['base', 'base', 280, 0.75, 20], ['sprint', 'build', 20, 1.0, 24]], fill: ['base', 'base', 0.75, 20], blockLen: 300 },
-  // moderate base: 85 % of the steady power (≈ 61 % of the step test's MAP, rowing's UT2/UT1 border). The prototype's
-  // 95 % (≈ 68 % MAP, upper UT1) made "moderate" a tempo workout: 3½-minute blocks at 22 strokes/min that a beginner
-  // could not hold on a water rower, where low stroke rates need a lot of force per stroke.
-  mod: { warm: [[0.55, 16], [0.65, 17], [0.75, 18]], cool: [[0.6, 20], [0.45, 18]],
-    block: [['base', 'base', 210, MOD_BASE, 22], ['sprint', 'sprint', 30, 1.35, 27]], fill: ['base', 'base', MOD_BASE, 22], blockLen: 240 },
-  hard: { warm: [[0.6, 16], [0.7, 17], [0.85, 18]], cool: [[0.65, 20], [0.45, 18]],
+  mod: { warm: [[0.45, 18], [0.6, 18], [0.7, 18]], ramp: [[0.72, 18], [0.78, 20]], cool: [[0.55, 18], [0.4, 18]],
+    block: [['base', 'base', 180, 0.78, 20], ['base', 'base', 120, 0.88, 22], ['sprint', 'sprint', 30, 1.25, 26], ['rest', 'rest', 30, 0.7, 20]],
+    fill: ['base', 'base', 0.8, 20], blockLen: 360 },
+  hard: { warm: [[0.5, 18], [0.65, 19], [0.75, 20]], ramp: [[0.78, 20], [0.88, 22]], cool: [[0.6, 18], [0.4, 18]],
     block: [['work', 'work', 180, 1.15, 25], ['rest', 'rest', 60, 0.65, 20], ['sprint', 'sprint', 30, 1.7, 30], ['rest', 'rest', 90, 0.65, 20]],
-    fill: ['base', 'base', 0.9, 23], blockLen: 360 },
+    fill: ['base', 'base', 0.85, 22], blockLen: 360 },
 };
+
+/** Warm-up length: 12 % of the workout in whole minutes, 3–7 min (short workouts: 20 %). Always time, also in
+ *  distance workouts (see `Game.planTime`): an easy warm-up covers little distance, so tied to the distance it
+ *  dragged on (10 min instead of 7 in a 10 km workout). */
+export function warmupSec(totalSec: number): number {
+  return totalSec < 900 ? Math.round(totalSec * 0.2) : clamp(Math.round((totalSec * 0.12) / 60) * 60, 180, 420);
+}
+/** Cool-down length: 10 % in whole minutes, 2–5 min (short workouts: 15 %). */
+export function cooldownSec(totalSec: number): number {
+  return totalSec < 900 ? Math.round(totalSec * 0.15) : clamp(Math.round((totalSec * 0.1) / 60) * 60, 120, 300);
+}
+/** Ramp-up length: 15 % of the main part in whole minutes, 2–6 min; none in workouts under 15 min. */
+export function rampSec(totalSec: number, mainSec: number): number {
+  return totalSec < 900 ? 0 : clamp(Math.round((mainSec * 0.15) / 60) * 60, 120, 360);
+}
 
 /** Segments without target watts (finalizePlan adds them). */
 export function buildPlan(totalSec: number, intensity: Intensity): Plan {
   const cfg = INTENSITY[intensity];
   const S = Math.max(180, Math.round(totalSec));
-  let warm = clamp(Math.round((S * 0.15) / 30) * 30, 120, 600);
-  let cool = clamp(Math.round((S * 0.1) / 30) * 30, 120, 300);
-  if (S < 900) { warm = Math.round(S * 0.2); cool = Math.round(S * 0.15); }
+  const warm = warmupSec(S), cool = cooldownSec(S);
   const segs: Segment[] = [];
   const add = (kind: SegKind, name: SegName, dur: number, pf: number, spm: number, part?: number, parts?: number) => {
     if (dur > 0.5) segs.push({ kind, name, ...(part ? { part, parts } : {}), dur, pf, spm, start: 0, watt: 0, v: 0, d0: 0 });
   };
 
   cfg.warm.forEach(([pf, spm], i) => add('warm', 'warm', warm / cfg.warm.length, pf, spm, i + 1, cfg.warm.length));
-  const main = S - warm - cool;
+  const ramp = rampSec(S, S - warm - cool);
+  cfg.ramp.forEach(([pf, spm], i) => add('base', 'ramp', ramp / cfg.ramp.length, pf, spm, i + 1, cfg.ramp.length));
+  const main = S - warm - cool - ramp;
   const nBlocks = Math.floor(main / cfg.blockLen);
   const rest = main - nBlocks * cfg.blockLen;
   const [fk, fl, fpf, fspm] = cfg.fill;

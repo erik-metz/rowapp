@@ -229,7 +229,7 @@ describe("Game with the opponent", () => {
       const { seg } = g.currentTarget();
       return seg.kind === "sprint" && g.s.elapsed - seg.start > 12 ? seg.watt * 2.5 : seg.watt;
     };
-    const { game, said } = run(2, power, { style: "drill", until: (g) => g.s.opponent.overtakes > 0 && g.s.segIdx > segAt(g.s.plan!, g.s.elapsed - 40) });
+    const { game, said } = run(2, power, { style: "drill", minutes: 15, until: (g) => g.s.opponent.overtakes > 0 && g.s.segIdx > segAt(g.s.plan!, g.s.elapsed - 40) });
     const o = game.s.opponent;
     expect(o.overtakes).toBe(1);
     expect(game.s.banner.text).toBe(en.opponent.overtaken(OVERTAKE_BONUS));
@@ -246,9 +246,9 @@ describe("Game with the opponent", () => {
 
   it("adds the bonus to the score, at most once per sprint, at every level", () => {
     const kick = (g: Game) => { const { seg } = g.currentTarget(); return seg.kind === "sprint" && g.s.elapsed - seg.start > 12 ? seg.watt * 2.5 : seg.watt; };
-    const plain = run(0, kick, { minutes: 15 }).game.s;
+    const plain = run(0, kick, { minutes: 20 }).game.s;
     for (const a of LEVELS) {
-      const s = run(a, kick, { minutes: 15 }).game.s;
+      const s = run(a, kick, { minutes: 20 }).game.s;
       expect(s.opponent.overtakes).toBeGreaterThan(0);
       expect(s.opponent.overtakes).toBeLessThanOrEqual(s.plan!.nSprint);
       expect(s.score - plain.score).toBe(s.opponent.overtakes * OVERTAKE_BONUS);

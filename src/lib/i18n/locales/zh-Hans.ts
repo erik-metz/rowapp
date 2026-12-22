@@ -2,12 +2,13 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
-import { cueTable } from '../../technique/texts';
+import { cueTable, guideTable } from '../../technique/texts';
+import guide from '../drillGuide/zh-Hans';
 import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
-  warm: '热身', base: '匀速划', build: '渐加速', sprint: '冲刺', work: '强度段', rest: '恢复', cool: '放松', step: '阶段',
+  warm: '热身', base: '匀速划', build: '渐加速', sprint: '冲刺', work: '强度段', rest: '恢复', cool: '放松', ramp: '递增', step: '阶段',
 };
 
 const issues: CoachTexts['issues'] = {
@@ -33,7 +34,7 @@ const friendly: Phrases = {
   ready: () => '训练准备好了。第一桨开始计时。',
   go: (s: Segment) => `开始吧。${segName[s.name]}。`,
   seg: (s: Segment) => s.kind === 'warm' ? `热身。轻松划，桨频${s.spm}，大约${s.watt}瓦。` : s.kind === 'step' ? (s.n === 1 ? `测试开始。第1阶段。${s.watt}瓦。每分钟会加一点。` : `第${s.n}阶段。${s.watt}瓦。`)
-    : `${segName[s.kind]}。桨频${s.spm}。功率${s.watt}瓦。`,
+    : `${segName[s.name]}。桨频${s.spm}。功率${s.watt}瓦。`,
   testLow: (s: Segment) => [`坚持住！${s.watt}瓦。先别放弃。`, `顶住！腿用力蹬。${s.watt}瓦。`],
   testEnd: (w: number) => `测试结束。你的最大功率：${w}瓦。现在轻松划几分钟。`,
   sprintSoon: (s: Segment) => `5秒后冲刺。桨频${s.spm}。功率${s.watt}瓦。`,
@@ -67,12 +68,13 @@ const drill: Phrases = {
   seg: (s: Segment) => ({
     warm: `热身。桨频${s.spm}，大约${s.watt}瓦。轻松划，先别发力。`,
     base: `匀速划！桨频${s.spm}！${s.watt}瓦！没有借口！`,
+    ramp: `递增！桨频${s.spm}！${s.watt}瓦！慢慢加上去！`,
     work: `强度段！桨频${s.spm}！${s.watt}瓦！开始干活！`,
     sprint: `冲刺！桨频${s.spm}！${s.watt}瓦！拿出你的全部！`,
     rest: `恢复！桨频${s.spm}。喘口气，但别偷懒！`,
     cool: `放松。桨频${s.spm}。轻松划完。这是你应得的。`,
     step: s.n === 1 ? `测试开始！第1阶段！${s.watt}瓦！每分钟都往上加！` : `第${s.n}阶段！${s.watt}瓦！继续！`,
-  })[s.kind],
+  })[s.name === 'ramp' ? 'ramp' : s.kind],
   testLow: (s: Segment) => [`顶住！${s.watt}瓦！现在不许放弃！`, `咬紧牙！${s.watt}瓦！痛苦就是软弱在离开身体！`],
   testEnd: (w: number) => `测试结束！最大功率${w}瓦！现在轻松划，新兵！`,
   sprintSoon: (s: Segment) => `5秒后冲刺！准备好！${s.watt}瓦，桨频${s.spm}！`,
@@ -107,6 +109,7 @@ const metroModes: Record<MetroMode, string> = { off: '关闭', click: '咔嗒声
 
 /** Technique drills (Plan 10). */
 const technique: Messages['technique'] = {
+  guide: guideTable(guide),
   names: {
     "arms-only": "只用手臂", "arms-body": "手臂加躯干", "quarter-slide": "四分之一滑座", "half-slide": "半滑座", "full-slide": "全滑座",
     "pick-drill": "分解递进练习", "reverse-pick": "反向分解练习", "legs-only": "只用腿", "legs-body": "腿加躯干", "recovery-sequence": "回桨顺序",
@@ -176,6 +179,7 @@ const technique: Messages['technique'] = {
     }),
     intro: (name: string, cue: string) => `技术练习：${name}。${cue}`,
     introNew: (name: string, cue: string) => `${cue}这个练习叫${name}。`,
+    preview: (name: string, how: string, focus: string, goal: string) => `大约一分钟后是技术练习：${name}。做法如下。${how}注意这一点：${focus}目标：${goal}开始之前请正常划。`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `第${n}阶段：${name}，${strokes}桨。` : `第${n}阶段：${name}。`),
     end: () => '回到正常划行。',
     feedback: {
@@ -246,6 +250,7 @@ const technique: Messages['technique'] = {
     }),
     intro: (name: string, cue: string) => `技术练习：${name}！${cue}`,
     introNew: (name: string, cue: string) => `${cue}这就是${name}！`,
+    preview: (name: string, how: string, focus: string, goal: string) => `注意听！一分钟后：技术练习，${name}！做法如下。${how}盯住这一点：${focus}目标：${goal}继续划，等我喊开始！`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `第${n}阶段：${name}，${strokes}桨！` : `第${n}阶段：${name}！`),
     end: () => '回到正常划行，继续！',
     feedback: {
@@ -261,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: '技术',
     include: '加入技术练习',
-    includeNote: '在平稳阶段加入短小的练习：教练说出练习名称并用一句话解释，然后你回到正常划行。',
+    includeNote: "在平稳阶段加入练习：每个练习开始前一分钟，教练会讲解做法、注意点和目的。然后你练习大约90秒或20桨。",
     freq: { few: '少', normal: '正常', many: '多' },
     levels: { basic: '基础', advanced: '进阶' },
     optIn: '也包括闭眼和松开脚带的练习',
@@ -274,6 +279,9 @@ const technique: Messages['technique'] = {
     forceCurve: { yes: '力量曲线：已检测到', no: '力量曲线：（尚）未检测到' },
     planned: (n: number) => `计划了${n}个技术练习。`,
     legend: '技术练习',
+    upcomingBanner: (name: string) => `即将开始：${name}`,
+    upcoming: (left: string) => `${left}后开始`,
+    guideLabels: { how: "做法", focus: "注意", goal: "目标" },
     zone: '技术',
     label: (name: string) => `技术：${name}`,
     strokesLeft: (n: number) => `还剩${n}桨`,

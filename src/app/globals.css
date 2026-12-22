@@ -429,6 +429,7 @@ tr.picked td { background: #4fb3ff14; }
 .nv-drill .nv-label { font-size: var(--fs-drillText); }
 .nv-drill-name { font-size: var(--fs-drill); font-weight: 800; line-height: 1.1; }
 .nv-drill-cue { font-size: var(--fs-drillText); font-weight: 600; }
+.nv-drill-goal { font-size: var(--fs-drillText); font-weight: 600; color: var(--nv-label); margin-top: calc(4px * var(--vs)); }
 .nv-drill-left { font-size: var(--fs-drill); font-weight: 800; white-space: nowrap; }
 
 /* race */

@@ -212,8 +212,22 @@ final class WorkoutManager: NSObject, ObservableObject {
   private func send(_ message: WatchMessage) {
     guard let s = session, let data = try? JSONEncoder().encode(message) else { return }
     Task {
-      do { try await s.sendToRemoteWorkoutSession(data: data) } catch { /* phone not reachable right now */ }
+      do {
+        try await s.sendToRemoteWorkoutSession(data: data)
+      } catch {
+        // The mirrored session is broken or not set up (yet): the heart rate goes over WatchConnectivity instead,
+        // so the browser does not lose it for the rest of the workout.
+        if let bpm = message.hr { self.sendHeartRateFallback(bpm) }
+      }
     }
+  }
+
+  /// Heart rate over WatchConnectivity, only while the iPhone app is reachable (never queued: an old value is useless).
+  private func sendHeartRateFallback(_ bpm: Int) {
+    guard WCSession.isSupported() else { return }
+    let wc = WCSession.default
+    guard wc.activationState == .activated, wc.isReachable else { return }
+    wc.sendMessage(["hr": bpm, "at": Date().timeIntervalSince1970], replyHandler: nil, errorHandler: nil)
   }
 
   fileprivate func collected(_ types: Set<HKSampleType>) {

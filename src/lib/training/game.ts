@@ -14,7 +14,7 @@ import { segLabel } from './labels';
 import { coachDistAt, coachTimeAtDist, finalizePlan, makePlan, planKey, segAt, TECH_SCORED, TEST_COOL_SEC, type Intensity, type Mode, type Plan, type Segment } from './plan';
 import { createOpponent, OVERTAKE_BONUS, stepOpponent, TAUNT_GAP_MS, updateLead, type Aggressiveness, type OpponentLines, type OpponentState } from './opponent';
 import { computeZone, type PowerZone, type RateZone } from './zones';
-import { createTechState, drillTargets, dueSlot, techStroke, techTick, type TechEvent, type TechState } from '../technique/engine';
+import { createTechState, drillTargets, dueSlot, previewDue, previewLeft, techStroke, techTick, type TechEvent, type TechState } from '../technique/engine';
 import { planSlots } from '../technique/slots';
 import { followPhase, strokePhase, strokeTiming } from '../ui/strokeSync';
 import { issueRates, loadDrillLog, mergeRates, pickDrill, recordDrill, type DrillLog, type IssueRates, type SelectContext } from '../technique/select';
@@ -54,6 +54,8 @@ export interface GameState {
   active: boolean; finished: boolean; started: boolean; paused: boolean;
   plan: Plan | null; mode: Mode; amount: number; intensity: Intensity; ref: number; key: string;
   elapsed: number; lastTick: number; startDist: number; startStrokes: number | null; dispDist: number;
+  /** distance workouts: distance rowed when the warm-up (always in minutes) ended; null before */
+  warmDist: number | null;
   score: number; streak: number; kcal: number; segIdx: number;
   strokeLog: StrokeLogEntry[]; track: [number, number][]; bestGhost: HistoryRun | null;
   pSmooth: number; sprintAnnounced: number; phi: number;
@@ -119,7 +121,7 @@ export function createGameState(initialTip = ''): GameState {
   return {
     active: false, finished: false, started: false, paused: true,
     plan: null, mode: 'time', amount: 30, intensity: 'mod', ref: 60, key: '',
-    elapsed: 0, lastTick: 0, startDist: 0, startStrokes: 0, dispDist: 0,
+    elapsed: 0, lastTick: 0, startDist: 0, startStrokes: 0, dispDist: 0, warmDist: null,
     score: 0, streak: 0, kcal: 0, segIdx: -1, strokeLog: [], track: [], bestGhost: null,
     pSmooth: 0, sprintAnnounced: -1, phi: 0, driveFrac: 1 / 3, bestCurve: null, lastTrackT: -99, strokeLen: 0,
     cue: { at: 0, key: null, n: {}, goodAt: 0 }, recent: [], test: null, segStats: [],
@@ -152,7 +154,7 @@ export class Game {
     s.bestGhost = cfg.best ? d.bestRun(s.key) : null;
     const t = this.now();
     Object.assign(s, { active: true, finished: false, started: false, paused: true, elapsed: 0, score: 0, streak: 0, kcal: 0,
-      segIdx: -1, strokeLog: [], track: [[0, 0]], pSmooth: 0, sprintAnnounced: -1, phi: 0, driveFrac: 1 / 3, bestCurve: null, lastTrackT: -99, dispDist: 0, strokeLen: 0,
+      segIdx: -1, strokeLog: [], track: [[0, 0]], pSmooth: 0, sprintAnnounced: -1, phi: 0, driveFrac: 1 / 3, bestCurve: null, lastTrackT: -99, dispDist: 0, warmDist: null, strokeLen: 0,
       cue: { at: t, key: null, n: {}, goodAt: t }, recent: [],
       banner: { text: '', until: 0 }, curve: { score: null, tip: this.m().game.tipInitial, focus: '' }, tech: this.planTechnique(cfg),
       opponent: createOpponent(cfg.opponent ?? 0) });
@@ -173,7 +175,33 @@ export class Game {
   }
 
   dist() { return Math.max(0, this.d.dev.distance - this.s.startDist); }
-  planTime() { const s = this.s; return s.mode === 'dist' ? coachTimeAtDist(s.plan!, s.dispDist) : s.elapsed; }
+  /** Where the workout is in the plan (plan seconds). Time workouts: the workout clock. Distance workouts: the
+   *  warm-up runs on the clock too (it covers little distance, so tied to the distance it dragged on); after it,
+   *  the distance still to go is spread over the rest of the plan, so the plan ends exactly at the finish. */
+  planTime() {
+    const s = this.s, plan = s.plan!;
+    if (s.mode !== 'dist') return s.elapsed;
+    if (s.warmDist == null) return Math.min(s.elapsed, plan.warm);
+    const wd = coachDistAt(plan, plan.warm);
+    return coachTimeAtDist(plan, wd + (s.dispDist - s.warmDist) * this.distScale());
+  }
+  /** Distance workouts after the warm-up: plan metres (coach distance) per metre rowed. 1 otherwise. */
+  distScale() {
+    const s = this.s, plan = s.plan!;
+    if (s.mode !== 'dist' || s.warmDist == null) return 1;
+    return (plan.coachTotal - coachDistAt(plan, plan.warm)) / Math.max(1, s.amount - s.warmDist);
+  }
+  /** Seconds (at the current pace) from plan time `pt` until plan time `at`. */
+  secondsUntil(at: number, pt: number) {
+    const s = this.s, plan = s.plan!;
+    if (s.mode !== 'dist') return at - pt;
+    const w = plan.warm;
+    if (at <= w || pt >= at) return at - pt;
+    const from = Math.max(pt, w);
+    const metres = (coachDistAt(plan, at) - coachDistAt(plan, from)) / this.distScale();
+    const v = Math.max(1, speedFromPower(s.pSmooth || plan.segs[segAt(plan, from)].watt));
+    return Math.max(0, w - pt) + metres / v;
+  }
   currentTarget() {
     const pt = this.planTime();
     const seg = this.s.plan!.segs[segAt(this.s.plan!, pt)];
@@ -215,12 +243,14 @@ export class Game {
     };
   }
 
-  /** "By need": when a slot starts, pick again with the issues of the strokes rowed so far in this session.
-   *  Keeps the planned (prefetched) drill unless another one clearly fits better. */
+  /** "By need": when a drill is announced (or its slot starts without an announcement), pick again with the issues
+   *  of the strokes rowed so far in this session. Keeps the planned (prefetched) drill unless another one clearly
+   *  fits better; never changes a drill that was already announced. */
   private repickByNeed(pt: number) {
     const st = this.s.tech, sel = this.techSel;
     if (!st || !sel || sel.t.select !== 'need') return;
-    const i = dueSlot(st, pt);
+    const p = previewDue(st, pt), due = dueSlot(st, pt);
+    const i = p >= 0 ? p : due >= 0 && due > st.previewed ? due : -1;
     if (i < 0 || st.slots[i].steps) return;
     const recent = this.s.strokeLog.filter((x) => !x.drill).slice(-NEED_STROKES);
     if (recent.length < 10) return;
@@ -237,7 +267,8 @@ export class Game {
     const s = this.s, m = this.m(), tt = m.technique, st = s.tech!;
     for (const e of ev) {
       this.d.voice.say(eventSpeech(tt, this.d.style(), e, st.descFirst));
-      if (e.type === 'start') {
+      if (e.type === 'preview') this.banner(tt.ui.upcomingBanner(tt.names[e.drill]));
+      else if (e.type === 'start') {
         this.banner(tt.ui.label(tt.names[e.drill]));
         (this.d.drillLog ?? { record: recordDrill }).record(e.drill, Date.now());
         // baseline for pause drills: the recovery of the last strokes before the drill
@@ -285,6 +316,7 @@ export class Game {
     const extra = Math.min(1.2, (t - dev.lastDistAt) / 1000) * speedFromPower(p);
     const est = this.dist() + (activeRowing ? extra : 0);
     if (est > s.dispDist) s.dispDist += (est - s.dispDist) * Math.min(1, dt * 3);
+    if (s.mode === 'dist' && s.warmDist == null && s.elapsed >= plan.warm) s.warmDist = s.dispDist;
     if (s.started && s.elapsed - s.lastTrackT >= 2) { s.track.push([+s.elapsed.toFixed(1), +s.dispDist.toFixed(1)]); s.lastTrackT = s.elapsed; }
     // rowing motion for the animation
     // in step with the person on the machine: anchored to the last stroke report (ui/strokeSync.ts)
@@ -302,7 +334,7 @@ export class Game {
     const seg = plan.segs[si];
     const next = plan.segs[si + 1];
     if (s.started && next && next.kind === 'sprint' && s.sprintAnnounced !== si + 1) {
-      const left = s.mode === 'dist' ? (next.d0 - s.dispDist) / Math.max(1, speedFromPower(s.pSmooth || seg.watt)) : next.start - pt;
+      const left = this.secondsUntil(next.start, pt);
       if (left <= 5) { s.sprintAnnounced = si + 1; this.banner(this.m().game.sprintSoon); this.d.voice.say(this.P().sprintSoon(next)); s.cue.at = this.now(); }
     }
     if (s.started && !s.paused) this.opponentTick(si, pt, dt, activeRowing);
@@ -326,8 +358,7 @@ export class Game {
     const s = this.s, plan = s.plan!, o = s.opponent;
     const seg = plan.segs[si], next = plan.segs[si + 1];
     const you = { d: s.dispDist, power: activeRowing ? s.pSmooth || this.d.dev.power : 0 };
-    const nextIn = !next ? Infinity : s.mode === 'dist'
-      ? (next.d0 - s.dispDist) / Math.max(1, speedFromPower(s.pSmooth || seg.watt)) : next.start - pt;
+    const nextIn = !next ? Infinity : this.secondsUntil(next.start, pt);
     const wasPhase = o.phase;
     stepOpponent(o, you, { seg, into: pt - seg.start, left: seg.start + seg.dur - pt, next, nextIn, alongside: o.alongside || this.drillActive() }, dt, coachDistAt(plan, s.elapsed));
     if (!o.level) return;
@@ -422,6 +453,8 @@ export class Game {
   announce(seg: Segment) {
     if (this.drillActive()) return; // the drill has the floor; its end sentence leads back
     this.banner(this.m().game.segment(segLabel(seg, this.m()), seg.watt, seg.spm));
+    // a drill is being announced: the new targets show on screen, the explanation is not cut off
+    if (previewLeft(this.s.tech, this.planTime())) return;
     this.d.voice.say(this.P().seg(seg));
     this.s.cue.at = this.now();
   }

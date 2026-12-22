@@ -19,7 +19,7 @@ describe("Game flow (simulation)", () => {
   beforeEach(() => { vi.useFakeTimers(); vi.spyOn(performance, "now").mockImplementation(() => clock); });
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
-  function run(mode: "time" | "test", amount: number, level: (t: number) => number, m: Messages = de,
+  function run(mode: "time" | "test" | "dist", amount: number, level: (t: number) => number, m: Messages = de,
     extra: { hr?: () => number | null; lastTestMap?: () => number | null; stopAt?: number } = {}) {
     const said: string[] = [];
     let finished: boolean | null = null;
@@ -68,6 +68,22 @@ describe("Game flow (simulation)", () => {
     expect(res.title).toBe("Geschafft!");
     expect(res.rows.length).toBeGreaterThan(2);
     expect(res.rows[0].label).toBe("Warm-up 1/3");
+  });
+
+  it("distance workout: the warm-up runs on the clock even when rowed slowly, the rest follows the distance", () => {
+    // half the target power in the warm-up (much less distance than planned), on target afterwards
+    const { game, finished } = run("dist", 5000, (t) => (t < 400 ? 0.5 : 1));
+    expect(finished).toBe(false);
+    const s = game.s, plan = s.plan!;
+    expect(plan.warm % 60).toBe(0);
+    const lastWarm = s.strokeLog.filter((x) => x.seg === "warm").at(-1)!.t;
+    const firstAfter = s.strokeLog.find((x) => x.seg !== "warm")!.t;
+    expect(lastWarm).toBeLessThan(plan.warm + 0.1);
+    expect(firstAfter).toBeLessThan(plan.warm + 5);
+    // the plan still ends exactly at the finish: the cool-down is rowed, and the workout ends at 5000 m
+    expect(s.strokeLog.some((x) => x.seg === "cool")).toBe(true);
+    expect(game.dist()).toBeGreaterThanOrEqual(5000);
+    expect(game.planTime()).toBeGreaterThanOrEqual(plan.total - 1);
   });
 
   it("speaks and shows the active language", () => {

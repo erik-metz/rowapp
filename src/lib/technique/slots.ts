@@ -4,6 +4,7 @@
 import type { Plan, Segment } from '../training/plan';
 import { cooldownSteps, warmupSteps, type DrillPhase, type DrillStep } from './catalog';
 import type { Frequency, TechniqueSettings } from './settings';
+import { PREVIEW_SEC } from './engine';
 
 export interface TechSlot {
   /** plan time (s) */
@@ -16,12 +17,14 @@ export interface TechSlot {
   steps?: DrillStep[];
 }
 
-/** Length of a drill slot in the main part; shorter in recovery segments. */
-export const SLOT_SEC = 60;
+/** Length of a drill slot in the main part (90 s: long enough to get into a drill); shorter in recovery segments. */
+export const SLOT_SEC = 90;
 export const REST_SLOT_SEC = 45;
-/** no drill in the last 20 s before a sprint, and only from 30 s after a sprint */
+/** Between the end of a hard segment and a drill announcement: room for "sprint done". */
+export const PREVIEW_PAD = 5;
+/** no drill in the last 20 s before a sprint; after a sprint only once its announcement (`PREVIEW_SEC`) fits after it */
 export const BEFORE_SPRINT = 20;
-export const AFTER_SPRINT = 30;
+export const AFTER_SPRINT = PREVIEW_SEC + PREVIEW_PAD;
 /** minimum gap between two slots */
 const GAP = 30;
 /** two slots in one segment only if it lasts at least 3 min */
@@ -33,6 +36,8 @@ const COOL_SPM = 18;
 
 const isMain = (s: Segment) => s.kind === 'base' || s.kind === 'rest';
 const isSprint = (s: Segment) => s.kind === 'sprint';
+/** hard segments: no drill and no drill announcement during them */
+const isHard = (s: Segment) => s.kind === 'sprint' || s.kind === 'work' || s.kind === 'step';
 
 export function planSlots(plan: Plan, t: Pick<TechniqueSettings, 'on' | 'freq' | 'warmup' | 'warmupLen'>): TechSlot[] {
   // step test: only the build-up warm-up (its cool-down is added when the test ends)
@@ -49,12 +54,21 @@ export function planSlots(plan: Plan, t: Pick<TechniqueSettings, 'on' | 'freq' |
     const i = segIdx(start);
     if (i < 0) return false;
     const s = segs[i];
-    if (!isMain(s) || start + dur > s.start + s.dur + 1e-6) return false;
+    // inside the calm part: every segment it covers is steady rowing or recovery (e.g. a ramp-up step and the
+    // steady segment after it, or the 20 and 22 strokes/min steps of the moderate ladder)
+    if (segs.some((x) => x.start < start + dur - 1e-6 && x.start + x.dur > start + 1e-6 && !isMain(x))) return false;
+    if (start + dur > plan.total - plan.cool + 1e-6) return false;
     for (const sp of sprints) {
       if (start + dur > sp.start - BEFORE_SPRINT - 1e-6 && start < sp.start + sp.dur + AFTER_SPRINT - 1e-6) return false;
     }
+    // the minute before the drill is for its announcement: no hard segment and no other drill in it
+    const pre = start - PREVIEW_SEC;
+    if (pre < plan.warm - 1e-6) return false;
+    if (segs.some((x) => isHard(x) && x.start < start - 1e-6 && x.start + x.dur > pre - PREVIEW_PAD + 1e-6)) return false;
     for (const o of slots) {
       if (start < o.start + o.dur + GAP && o.start < start + dur + GAP) return false;
+      if (pre < o.start + o.dur + GAP && o.start < start) return false;
+      if (o.start > start && o.start - PREVIEW_SEC < start + dur + GAP) return false;
       if (o.seg === i && s.dur < TWO_PER_SEG) return false;
     }
     return true;
@@ -102,6 +116,13 @@ export function planSlots(plan: Plan, t: Pick<TechniqueSettings, 'on' | 'freq' |
         }
       }
       if (t.freq === 'normal' && !slots.length && plan.total >= 900) placeNear((mainStart + mainEnd) / 2 - SLOT_SEC / 2, mainStart, mainEnd - SLOT_SEC);
+      // at least what "few" gives: one drill in each half of the main part
+      const mid = (mainStart + mainEnd) / 2;
+      for (const [a, b] of [[mainStart, mid], [mid, mainEnd]]) {
+        if (!slots.some((o) => o.start >= a && o.start < b)) placeNear((a + b) / 2 - SLOT_SEC / 2, a, b - SLOT_SEC);
+      }
+      // many: one more early in the main part, in the ramp-up or right after it
+      if (t.freq === 'many') placeNear(mainStart + PREVIEW_SEC, mainStart + PREVIEW_SEC, Math.min(mid, mainStart + 600));
     }
   }
 

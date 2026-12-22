@@ -2,12 +2,13 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
-import { cueTable } from '../../technique/texts';
+import { cueTable, guideTable } from '../../technique/texts';
+import guide from '../drillGuide/fr';
 import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
-  warm: 'Échauffement', base: 'Endurance', build: 'Accélération', sprint: 'Sprint', work: 'Effort', rest: 'Récupération', cool: 'Retour au calme', step: 'Palier',
+  warm: 'Échauffement', base: 'Endurance', build: 'Accélération', sprint: 'Sprint', work: 'Effort', rest: 'Récupération', cool: 'Retour au calme', ramp: 'Montée en charge', step: 'Palier',
 };
 
 const issues: CoachTexts['issues'] = {
@@ -33,7 +34,7 @@ const friendly: Phrases = {
   ready: () => 'Entraînement prêt. Le premier coup lance le chrono.',
   go: (s: Segment) => `C’est parti. ${segName[s.name]}.`,
   seg: (s: Segment) => s.kind === 'warm' ? `Échauffement. Tout en douceur, cadence ${s.spm}, environ ${s.watt} watts.` : s.kind === 'step' ? (s.n === 1 ? `Le test commence. Palier 1. ${s.watt} watts. Chaque minute, ça monte un peu.` : `Palier ${s.n}. ${s.watt} watts.`)
-    : `${segName[s.kind]}. Cadence ${s.spm}. Puissance ${s.watt} watts.`,
+    : `${segName[s.name]}. Cadence ${s.spm}. Puissance ${s.watt} watts.`,
   testLow: (s: Segment) => [`Tiens bon ! ${s.watt} watts. N’abandonne pas encore.`, `Accroche-toi ! Pousse fort sur les jambes. ${s.watt} watts.`],
   testEnd: (w: number) => `Test terminé. Ta puissance maximale : ${w} watts. Maintenant, rame tranquillement quelques minutes.`,
   sprintSoon: (s: Segment) => `Sprint dans 5 secondes. Cadence ${s.spm}. Puissance ${s.watt} watts.`,
@@ -67,12 +68,13 @@ const drill: Phrases = {
   seg: (s: Segment) => ({
     warm: `Échauffement. Cadence ${s.spm}, environ ${s.watt} watts. Tout en douceur, pas encore à fond.`,
     base: `Endurance ! Cadence ${s.spm} ! ${s.watt} watts ! Pas d’excuses !`,
+    ramp: `Montée en charge ! Cadence ${s.spm} ! ${s.watt} watts ! On monte progressivement !`,
     work: `Effort ! Cadence ${s.spm} ! ${s.watt} watts ! Maintenant, on travaille !`,
     sprint: `Sprint ! Cadence ${s.spm} ! ${s.watt} watts ! Donne tout ce que tu as !`,
     rest: `Récupération ! Cadence ${s.spm}. Respire, mais ne t’endors pas !`,
     cool: `Retour au calme. Cadence ${s.spm}. Rame tranquillement. Tu l’as bien mérité.`,
     step: s.n === 1 ? `Le test commence ! Palier 1 ! ${s.watt} watts ! Chaque minute, on en rajoute !` : `Palier ${s.n} ! ${s.watt} watts ! Continue !`,
-  })[s.kind],
+  })[s.name === 'ramp' ? 'ramp' : s.kind],
   testLow: (s: Segment) => [`Tiens bon ! ${s.watt} watts ! Tu n’abandonnes pas maintenant !`, `Serre les dents ! ${s.watt} watts ! La douleur, c’est la faiblesse qui quitte le corps !`],
   testEnd: (w: number) => `Test terminé ! ${w} watts de puissance maximale ! Maintenant, rame tranquillement, soldat !`,
   sprintSoon: (s: Segment) => `Sprint dans 5 secondes ! Prépare-toi ! ${s.watt} watts, cadence ${s.spm} !`,
@@ -107,6 +109,7 @@ const metroModes: Record<MetroMode, string> = { off: 'Désactivé', click: 'Clic
 
 /** Technique drills (Plan 10). */
 const technique: Messages['technique'] = {
+  guide: guideTable(guide),
   names: {
     "arms-only": "bras seuls", "arms-body": "bras et buste", "quarter-slide": "quart de coulisse", "half-slide": "demi-coulisse", "full-slide": "coulisse complète",
     "pick-drill": "pick drill", "reverse-pick": "pick drill inversé", "legs-only": "jambes seules", "legs-body": "jambes et buste", "recovery-sequence": "ordre du retour",
@@ -176,6 +179,7 @@ const technique: Messages['technique'] = {
     }),
     intro: (name: string, cue: string) => `Technique : ${name}. ${cue}`,
     introNew: (name: string, cue: string) => `${cue} Cet exercice s'appelle ${name}.`,
+    preview: (name: string, how: string, focus: string, goal: string) => `Dans environ une minute, un exercice de technique : ${name}. Voici comment faire. ${how} Fais attention à ceci : ${focus} Le but : ${goal} Continue à ramer normalement jusqu'au début.`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `Étape ${n} : ${name}, ${strokes} coups.` : `Étape ${n} : ${name}.`),
     end: () => 'Et retour à la nage normale.',
     feedback: {
@@ -246,6 +250,7 @@ const technique: Messages['technique'] = {
     }),
     intro: (name: string, cue: string) => `Exercice de technique : ${name} ! ${cue}`,
     introNew: (name: string, cue: string) => `${cue} Ça s'appelle ${name} !`,
+    preview: (name: string, how: string, focus: string, goal: string) => `Attention ! Dans une minute : exercice de technique, ${name} ! Voici comment. ${how} Surveille ceci : ${focus} Le but : ${goal} Continue jusqu'à mon signal !`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `Étape ${n} : ${name}, ${strokes} coups !` : `Étape ${n} : ${name} !`),
     end: () => 'Retour à la nage normale, allez !',
     feedback: {
@@ -261,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'Technique',
     include: 'Inclure des exercices de technique',
-    includeNote: "Des exercices courts dans les phases calmes : le coach nomme l'exercice et l'explique en une phrase, puis tu reprends la nage normale.",
+    includeNote: "Des exercices dans les phases calmes : une minute avant, le coach explique comment faire, à quoi faire attention et à quoi ça sert. Ensuite tu le fais pendant environ 90 secondes ou 20 coups.",
     freq: { few: 'peu', normal: 'normale', many: 'souvent' },
     levels: { basic: 'débutant', advanced: 'avancé' },
     optIn: 'Aussi des exercices yeux fermés et pieds hors des sangles',
@@ -274,6 +279,9 @@ const technique: Messages['technique'] = {
     forceCurve: { yes: 'courbes de force : détectées', no: 'courbes de force : pas (encore) détectées' },
     planned: (n: number) => (n === 1 ? '1 exercice de technique prévu.' : `${n} exercices de technique prévus.`),
     legend: 'Exercice de technique',
+    upcomingBanner: (name: string) => `Bientôt : ${name}`,
+    upcoming: (left: string) => `Commence dans ${left}`,
+    guideLabels: { how: "Comment", focus: "Attention à", goal: "But" },
     zone: 'Technique',
     label: (name: string) => `Technique : ${name}`,
     strokesLeft: (n: number) => (n === 1 ? 'encore 1 coup' : `encore ${n} coups`),

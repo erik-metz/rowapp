@@ -36,7 +36,13 @@ describe("German coach texts – byte-identical to the prototype", () => {
         // the prototype passes the first segment's label without its counter ("Warm-up 1/3" → "Warm-up")
         expect(mine.go(plan.segs[0])).toBe(theirs.go(protoLabel(plan.segs[0]).replace(/ \d\/\d/, "")));
         for (const s of plan.segs) {
-          for (const f of SEG_FNS) expect(mine[f](s)).toEqual(plain(theirs[f]({ ...s, label: protoLabel(s) })));
+          for (const f of SEG_FNS) {
+            // deliberate change: segment announcements say the segment's name, so the ramp-up steps are "Aufbau"
+            // (kind base) and the easy plan's short progressions "Steigerung" (kind sprint) instead of the kind
+            if (f === "seg" && style === "drill" && s.name === "ramp") { expect(mine.seg(s)).toBe(`Aufbau! Zugrate ${s.spm}! ${s.watt} Watt! Jetzt langsam steigern!`); continue; }
+            if (f === "seg" && style === "friendly" && s.name !== s.kind) { expect(mine.seg(s)).toBe(theirs.seg({ ...s, label: protoLabel(s) }).replace(proto.KIND_NAME[s.kind], de.segName[s.name])); continue; }
+            expect(mine[f](s)).toEqual(plain(theirs[f]({ ...s, label: protoLabel(s) })));
+          }
         }
       }
       for (const f of ["ready", "sprintDone", "sprintMiss", "finish", "aborted", "test"] as const) expect(mine[f]()).toBe(theirs[f]());
@@ -75,7 +81,8 @@ describe("Coach rules – identical to the prototype", () => {
       // prototype
       clock = t;
       proto.settings.coachStyle = PROTO_STYLE[style];
-      proto.game.plan = proto.makePlan("time", 30, "hard", 50);
+      // the same plan (its structure is no longer the prototype's, see plan.test.ts)
+      proto.game.plan = { ...plain(plan), segs: plan.segs.map((x) => ({ ...plain(x), label: protoLabel(x) })) };
       proto.game.mode = "time";
       proto.game.elapsed = seg.start + 1;
       proto.game.recent = plain(recent);

@@ -2,12 +2,13 @@
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
 import type { Intensity, SegName, Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
-import { cueTable } from '../../technique/texts';
+import { cueTable, guideTable } from '../../technique/texts';
+import guide from '../drillGuide/nl';
 import type { OpponentLines } from '../../training/opponent';
 import type { Messages } from './en';
 
 const segName: Record<SegName, string> = {
-  warm: 'Warming-up', base: 'Duurroeien', build: 'Versnelling', sprint: 'Sprint', work: 'Blok', rest: 'Herstel', cool: 'Cooling-down', step: 'Trede',
+  warm: 'Warming-up', base: 'Duurroeien', build: 'Versnelling', sprint: 'Sprint', work: 'Blok', rest: 'Herstel', cool: 'Cooling-down', ramp: 'Opbouw', step: 'Trede',
 };
 
 const issues: CoachTexts['issues'] = {
@@ -33,7 +34,7 @@ const friendly: Phrases = {
   ready: () => 'Training klaar. De eerste haal start de klok.',
   go: (s: Segment) => `Daar gaan we. ${segName[s.name]}.`,
   seg: (s: Segment) => s.kind === 'warm' ? `Warming-up. Heel rustig, tempo ${s.spm}, ongeveer ${s.watt} watt.` : s.kind === 'step' ? (s.n === 1 ? `De test begint. Trede 1. ${s.watt} watt. Elke minuut wordt het iets zwaarder.` : `Trede ${s.n}. ${s.watt} watt.`)
-    : `${segName[s.kind]}. Tempo ${s.spm}. Vermogen ${s.watt} watt.`,
+    : `${segName[s.name]}. Tempo ${s.spm}. Vermogen ${s.watt} watt.`,
   testLow: (s: Segment) => [`Volhouden! ${s.watt} watt. Nog niet opgeven.`, `Blijf erbij! Duw krachtig met de benen. ${s.watt} watt.`],
   testEnd: (w: number) => `Test klaar. Je maximale vermogen: ${w} watt. Roei nu een paar minuten rustig uit.`,
   sprintSoon: (s: Segment) => `Sprint over 5 seconden. Tempo ${s.spm}. Vermogen ${s.watt} watt.`,
@@ -67,12 +68,13 @@ const drill: Phrases = {
   seg: (s: Segment) => ({
     warm: `Warming-up. Tempo ${s.spm}, ongeveer ${s.watt} watt. Heel rustig, nog niet knallen.`,
     base: `Duurroeien! Tempo ${s.spm}! ${s.watt} watt! Geen smoesjes!`,
+    ramp: `Opbouw! Tempo ${s.spm}! ${s.watt} watt! Langzaam opbouwen!`,
     work: `Blok! Tempo ${s.spm}! ${s.watt} watt! Nu wordt er gewerkt!`,
     sprint: `Sprint! Tempo ${s.spm}! ${s.watt} watt! Geef alles wat je hebt!`,
     rest: `Herstel! Tempo ${s.spm}. Uitademen, maar niet gaan liggen!`,
     cool: `Cooling-down. Tempo ${s.spm}. Rustig uitroeien. Dat heb je verdiend.`,
     step: s.n === 1 ? `De test begint! Trede 1! ${s.watt} watt! Elke minuut gaat er wat bij!` : `Trede ${s.n}! ${s.watt} watt! Door!`,
-  })[s.kind],
+  })[s.name === 'ramp' ? 'ramp' : s.kind],
   testLow: (s: Segment) => [`Volhouden! ${s.watt} watt! Jij geeft nu niet op!`, `Bijten! ${s.watt} watt! Pijn is zwakte die het lichaam verlaat!`],
   testEnd: (w: number) => `Test voorbij! ${w} watt maximaal vermogen! Nu rustig uitroeien, rekruut!`,
   sprintSoon: (s: Segment) => `Sprint over 5 seconden! Maak je klaar! ${s.watt} watt, tempo ${s.spm}!`,
@@ -107,6 +109,7 @@ const metroModes: Record<MetroMode, string> = { off: 'Uit', click: 'Klik', strok
 
 /** Technique drills (Plan 10). */
 const technique: Messages['technique'] = {
+  guide: guideTable(guide),
   names: {
     "arms-only": "alleen armen", "arms-body": "armen en romp", "quarter-slide": "kwart slide", "half-slide": "halve slide", "full-slide": "hele slide",
     "pick-drill": "pick drill", "reverse-pick": "omgekeerde pick drill", "legs-only": "alleen benen", "legs-body": "benen en romp", "recovery-sequence": "volgorde van de recovery",
@@ -176,6 +179,7 @@ const technique: Messages['technique'] = {
     }),
     intro: (name: string, cue: string) => `Techniek: ${name}. ${cue}`,
     introNew: (name: string, cue: string) => `${cue} Deze oefening heet ${name}.`,
+    preview: (name: string, how: string, focus: string, goal: string) => `Over ongeveer een minuut komt een techniekoefening: ${name}. Zo werkt het. ${how} Let hierop: ${focus} Het doel: ${goal} Roei gewoon door tot hij begint.`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `Fase ${n}: ${name}, ${strokes} halen.` : `Fase ${n}: ${name}.`),
     end: () => 'En terug naar normaal roeien.',
     feedback: {
@@ -246,6 +250,7 @@ const technique: Messages['technique'] = {
     }),
     intro: (name: string, cue: string) => `Techniekoefening: ${name}! ${cue}`,
     introNew: (name: string, cue: string) => `${cue} Dat is ${name}!`,
+    preview: (name: string, how: string, focus: string, goal: string) => `Opletten! Over een minuut: techniekoefening, ${name}! Zo gaat het. ${how} Let hierop: ${focus} Het doel: ${goal} Doorroeien tot ik hem aankondig!`,
     stage: (n: number, name: string, strokes: number) => (strokes ? `Fase ${n}: ${name}, ${strokes} halen!` : `Fase ${n}: ${name}!`),
     end: () => 'Terug naar normaal roeien, door!',
     feedback: {
@@ -261,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'Techniek',
     include: 'Techniekoefeningen inbouwen',
-    includeNote: 'Korte oefeningen in de rustige fases: de coach noemt de oefening en legt die in één zin uit, daarna roei je gewoon verder.',
+    includeNote: "Oefeningen in de rustige fases: een minuut van tevoren legt de coach uit hoe het werkt, waar je op let en waarvoor het dient. Daarna roei je hem ongeveer 90 seconden of 20 halen.",
     freq: { few: 'weinig', normal: 'normaal', many: 'veel' },
     levels: { basic: 'basis', advanced: 'gevorderd' },
     optIn: 'Ook oefeningen met de ogen dicht en zonder voetbanden',
@@ -274,6 +279,9 @@ const technique: Messages['technique'] = {
     forceCurve: { yes: 'krachtcurves: herkend', no: 'krachtcurves: (nog) niet herkend' },
     planned: (n: number) => (n === 1 ? '1 techniekoefening gepland.' : `${n} techniekoefeningen gepland.`),
     legend: 'Techniekoefening',
+    upcomingBanner: (name: string) => `Zo meteen: ${name}`,
+    upcoming: (left: string) => `Begint over ${left}`,
+    guideLabels: { how: "Zo werkt het", focus: "Let op", goal: "Doel" },
     zone: 'Techniek',
     label: (name: string) => `Techniek: ${name}`,
     strokesLeft: (n: number) => (n === 1 ? 'nog 1 haal' : `nog ${n} halen`),

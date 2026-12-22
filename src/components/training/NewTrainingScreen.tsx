@@ -56,7 +56,7 @@ export default function NewTrainingScreen() {
       if (!s.plan) return;
       const { m, fmt } = i18n.get();
       const pt = game.planTime();
-      const info = segmentInfo(s.plan, pt, s.mode);
+      const info = segmentInfo(s.plan, pt, s.mode, game.distScale());
       const drill = s.tech?.active ?? null;
       const tg = drillTargets(info.seg, drill);
       const rowing = now() - dev.lastActivity < 6000;
