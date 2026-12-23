@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPlan, coachDistAt, coachTimeAtDist, makePlan, makeTestPlan, MOD_BASE, segAt, TEST_MAX_SPM, testSteps, type Intensity, type Plan } from "@/lib/training/plan";
+import { mainEnd, buildPlan, coachDistAt, coachTimeAtDist, makePlan, makeTestPlan, MOD_BASE, segAt, TEST_MAX_SPM, testSteps, type Intensity, type Plan } from "@/lib/training/plan";
 import { planLabel, runLabel, segLabel } from "@/lib/training/labels";
 import { makeFmt } from "@/lib/format";
 import de from "@/lib/i18n/locales/de";
@@ -37,8 +37,8 @@ describe("Session structure", () => {
     for (const min of [15, 20, 30, 45, 60, 90]) plans.push([`time ${min} ${int}`, makePlan("time", min, int, 128)]);
     for (const m of [2000, 5000, 10000]) plans.push([`dist ${m} ${int}`, makePlan("dist", m, int, 128)]);
   }
-  // workouts under 15 min keep the short rule (20 % warm-up, no ramp-up, see the test below)
-  for (const [name, p] of plans.filter(([, x]) => x.total >= 900)) {
+  // main parts under 15 min have no ramp-up (see the test below)
+  for (const [name, p] of plans.filter(([, x]) => mainEnd(x) - x.warm >= 900)) {
     it(`${name}: warm-up in whole minutes (3–7), easy and rising; ramp-up; cool-down falling`, () => {
       expect(p.warm % 60).toBe(0);
       expect(p.warm).toBeGreaterThanOrEqual(180);
@@ -58,12 +58,12 @@ describe("Session structure", () => {
       expect(p.segs.at(-1)!.kind).toBe("cool");
     });
   }
-  it("10 km moderate at 128 W: a 6-minute warm-up starting at 58 W and 18 strokes/min, not the full load", () => {
+  it("10 km moderate at 128 W: a 6-minute warm-up starting at 51 W and 18 strokes/min, not the full load", () => {
     const p = makePlan("dist", 10000, "mod", 128);
     expect(p.warm).toBe(360);
-    expect(p.segs[0]).toMatchObject({ kind: "warm", watt: 58, spm: 18 });
-    expect(p.segs.filter((s) => s.kind === "warm").map((s) => s.watt)).toEqual([58, 77, 90]);
-    expect(p.segs.filter((s) => s.name === "ramp").map((s) => [s.watt, s.spm])).toEqual([[92, 18], [100, 20]]);
+    expect(p.segs[0]).toMatchObject({ kind: "warm", watt: 51, spm: 18 });
+    expect(p.segs.filter((s) => s.kind === "warm").map((s) => s.watt)).toEqual([51, 64, 77]);
+    expect(p.segs.filter((s) => s.name === "ramp").map((s) => [s.watt, s.spm])).toEqual([[84, 18], [95, 20]]);
   });
   it("moderate: a rate ladder 20 → 22 → 26 strokes/min, the same average load as the old 85 % base", () => {
     const p = makePlan("time", 60, "mod", 100);
@@ -79,21 +79,21 @@ describe("Session structure", () => {
 });
 
 describe("Plan generation – properties", () => {
-  it("30 min moderate: 4 min warm-up, 3 min cool-down, numbered sprints", () => {
+  it("30 min moderate: 30 min of main part, plus 4 min warm-up and 3 min cool-down, numbered sprints", () => {
     const p = makePlan("time", 30, "mod", 40);
-    expect(p.total).toBeCloseTo(1800);
+    expect(p.total).toBeCloseTo(1800 + 240 + 180);
     expect(p.warm).toBe(240);
     expect(p.cool).toBe(180);
     const sprints = p.segs.filter((s) => s.kind === "sprint");
     expect(sprints.length).toBe(p.nSprint);
     expect(sprints.map((s) => segLabel(s, en))).toEqual(sprints.map((_, i) => `Sprint ${i + 1}/${sprints.length}`));
-    expect(sprints[0].watt).toBe(Math.round(40 * 1.25));
+    expect(sprints[0].watt).toBe(Math.round(40 * 1.2));
     expect(sprints[0].spm).toBe(26);
   });
-  it("short workouts (< 15 min): 20 % warm-up, 15 % cool-down, no ramp-up", () => {
+  it("short workouts (< 15 min): 3 min warm-up, 2 min cool-down, no ramp-up", () => {
     const p = buildPlan(600, "easy");
-    expect(p.warm).toBe(120);
-    expect(p.cool).toBe(90);
+    expect(p.warm).toBe(180);
+    expect(p.cool).toBe(120);
     expect(p.segs.some((s) => s.name === "ramp")).toBe(false);
   });
   it("segments follow each other without gaps", () => {
@@ -102,8 +102,28 @@ describe("Plan generation – properties", () => {
       p.segs.forEach((s, i) => { if (i) expect(s.start).toBeCloseTo(p.segs[i - 1].start + p.segs[i - 1].dur); });
     }
   });
-  it("distance: the coach boat covers exactly the chosen distance", () => {
-    for (const int of INTS) for (const m of [1000, 2000, 5000]) expect(makePlan("dist", m, int, 35).coachTotal).toBeCloseTo(m, 3);
+  it("everything lasts whole minutes: warm-up, sprints, cool-down, also in distance workouts", () => {
+    for (const int of INTS) for (const p of [makePlan("time", 30, int, 100), makePlan("dist", 5000, int, 100)]) {
+      expect(p.warm % 60).toBe(0);
+      expect(p.cool % 60).toBe(0);
+      const sprints = p.segs.filter((s) => s.kind === "sprint");
+      expect(sprints.length).toBeGreaterThan(0);
+      // (a distance may end within the last one)
+      for (const s of sprints) if (s.start + s.dur < mainEnd(p) - 1) expect(s.dur).toBe(60);
+    }
+  });
+  it("low stroke rates do not ask for more work per stroke than the main steady pace", () => {
+    for (const int of INTS) {
+      const p = makePlan("time", 45, int, 100), work = (s: { watt: number; spm: number }) => (s.watt * 60) / s.spm;
+      const base = Math.max(...p.segs.filter((s) => s.kind === "base" && s.name !== "ramp").map(work), ...p.segs.filter((s) => s.kind === "work").map(work));
+      for (const s of p.segs) if (["warm", "cool", "rest"].includes(s.kind) || s.name === "ramp") expect(work(s)).toBeLessThanOrEqual(base + 1);
+    }
+  });
+  it("distance: the coach boat covers exactly the chosen distance in the main part", () => {
+    for (const int of INTS) for (const m of [1000, 2000, 5000]) {
+      const p = makePlan("dist", m, int, 35);
+      expect(coachDistAt(p, mainEnd(p)) - coachDistAt(p, p.warm)).toBeCloseTo(m, 3);
+    }
   });
   it("coach distance and time are inverse to each other", () => {
     const p = makePlan("time", 20, "hard", 60);

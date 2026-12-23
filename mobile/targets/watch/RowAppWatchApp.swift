@@ -2,10 +2,10 @@ import HealthKit
 import SwiftUI
 import WatchKit
 
-/// Lets the iPhone start the workout on the watch (HKHealthStore.startWatchApp on the phone).
+/// Lets the iPhone open the watch app and start the heart rate (HKHealthStore.startWatchApp on the phone).
 final class AppDelegate: NSObject, WKApplicationDelegate {
   func handle(_ workoutConfiguration: HKWorkoutConfiguration) {
-    Task { @MainActor in await WorkoutManager.shared.start(configuration: workoutConfiguration) }
+    Task { @MainActor in await WorkoutManager.shared.start() }
   }
 }
 
@@ -31,14 +31,18 @@ struct ContentView: View {
   var body: some View {
     VStack(spacing: 8) {
       if workout.running {
+        // one line on every watch size, also with three digits: the number shrinks before it would wrap
         HStack(alignment: .firstTextBaseline, spacing: 4) {
           Image(systemName: "heart.fill").foregroundStyle(.red)
           Text(workout.heartRate > 0 ? "\(workout.heartRate)" : "--")
-            .font(.system(size: 52, weight: .bold, design: .rounded))
+            .font(.system(size: 48, weight: .bold, design: .rounded))
             .monospacedDigit()
-          Text("bpm").foregroundStyle(.secondary)
+            .minimumScaleFactor(0.5)
+            .layoutPriority(1)
+          Text("bpm").font(.footnote).foregroundStyle(.secondary).fixedSize()
         }
-        if workout.mode == .workout, let start = workout.startDate {
+        .lineLimit(1)
+        if let start = workout.recordStart {
           Text(timerInterval: start...Date.distantFuture, countsDown: false)
             .font(.title3.monospacedDigit())
         }

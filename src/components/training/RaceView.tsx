@@ -24,7 +24,7 @@ export default function RaceView({ register }: { register: Register }) {
     if (s.bestGhost) boats.push({ d: ghostDistAt(s.bestGhost, s.elapsed), phi: (s.elapsed * seg.spm / 60) % 1, name: m.scene.best, kind: "ghost" });
     boats.push({ d: s.opponent.d, phi: (s.elapsed * seg.spm / 60 + 0.3) % 1, name: m.scene.coach, kind: "coach" });
     boats.push({ d: s.dispDist, phi: s.phi, drive: s.driveFrac, name: m.scene.you, kind: "you" });
-    drawRace(view, { boats, me: s.dispDist, finish: s.mode === "dist" ? s.amount : null, reset: s.elapsed < 0.5 || view.dirty && view.span == null, t: f.t }, f.scale);
+    drawRace(view, { boats, me: s.dispDist, finish: s.mode === "dist" && s.warmDist != null ? s.warmDist + s.amount : null, reset: s.elapsed < 0.5 || view.dirty && view.span == null, t: f.t }, f.scale);
     view.dirty = false;
     // gap: once per stroke
     latch.current.update(f.stroke, f.t, () => ({ gap: s.dispDist - s.opponent.d }));

@@ -1,9 +1,9 @@
 /** Pure helpers of the new training view (Plan 5): target bands for the gauges, the gap text, segment progress,
  *  force fields and the per-stroke latch. No DOM access, so everything here is tested. */
-import { clamp, speedFromPower } from '../format';
+import { clamp } from '../format';
 import { ISSUE_REGION } from '../coach/phrases';
 import type { CurveAnalysis } from '../analysis/curve';
-import { coachDistAt, segAt, type Plan, type SegKind, type Segment } from '../training/plan';
+import { segAt, type Plan, type SegKind, type Segment } from '../training/plan';
 import type { Tone } from './viewStyle';
 import type { TestState } from '../training/game';
 import type { Messages } from '../i18n/locales/en';
@@ -47,22 +47,20 @@ export interface SegmentInfo {
   next: Segment | null;
   /** 0–1 through the segment */
   frac: number;
-  /** left in the segment: seconds (time) or metres (distance mode) */
+  /** left in the segment: seconds, or metres in the last main segment of a distance workout */
   left: number;
   /** until the next segment (or the finish): seconds or metres */
   nextIn: number;
   unit: 's' | 'm';
 }
 
-/** Where we are in the plan: current segment, progress and what comes next. */
-/** `scale`: distance workouts, plan metres per metre rowed (`Game.distScale`). Their warm-up runs on the clock, so it
- *  counts down in seconds like a time workout. */
-export function segmentInfo(plan: Plan, pt: number, mode: 'time' | 'dist' | 'test', scale = 1): SegmentInfo {
+/** Where we are in the plan: current segment, progress and what comes next, on the clock. `metresLeft`: distance
+ *  workouts in their main part; the last segment before the cool-down ends with the distance and counts metres. */
+export function segmentInfo(plan: Plan, pt: number, metresLeft: number | null = null): SegmentInfo {
   const index = segAt(plan, pt), seg = plan.segs[index], next = plan.segs[index + 1] ?? null;
   const frac = seg.dur > 0 ? clamp((pt - seg.start) / seg.dur, 0, 1) : 0;
-  if (mode === 'dist' && seg.kind !== 'warm') {
-    const end = seg.d0 + seg.v * seg.dur;
-    const left = Math.max(0, Math.round((end - coachDistAt(plan, pt)) / (scale || 1)));
+  if (metresLeft != null && next?.kind === 'cool' && seg.kind !== 'cool' && seg.kind !== 'warm') {
+    const left = Math.round(metresLeft);
     return { index, seg, next, frac, left, nextIn: left, unit: 'm' };
   }
   const left = Math.max(0, seg.start + seg.dur - pt);
@@ -94,9 +92,6 @@ export function timelineView(plan: Plan, test: TestState | null, pt: number): { 
   const total = segs.reduce((a, s) => a + s.dur, 0);
   return { segs, total, frac: total > 0 ? clamp(pt / total, 0, 1) : 0 };
 }
-
-/** Distance mode: rough seconds until the next segment at the current speed (for "Sprint in 0:48"). */
-export const secondsFor = (metres: number, power: number) => metres / Math.max(1, speedFromPower(power));
 
 export type Region = 'legs' | 'back' | 'arms';
 export const REGIONS: Region[] = ['legs', 'back', 'arms'];

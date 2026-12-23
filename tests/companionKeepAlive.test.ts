@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Fake strap; with `companion` it also has the control characteristic of the RowApp companion app. */
-function fakeStrap(companion: boolean) {
+function fakeStrap(companion: boolean, status?: object) {
   const log: string[] = [];
   const pending: { resolve: () => void; reject: (e: Error) => void }[] = [];
-  const state = { hold: false, inFlight: 0, overlap: false };
+  const state = { hold: false, inFlight: 0, overlap: false, disconnects: 0 };
   const control = {
     writeValue: (v: Uint8Array) => {
       if (state.inFlight) state.overlap = true;
@@ -21,10 +21,17 @@ function fakeStrap(companion: boolean) {
   const device = Object.assign(new EventTarget(), {
     name: "fake",
     gatt: {
+      disconnect: () => { state.disconnects++; device.dispatchEvent(new Event("gattserverdisconnected")); },
       connect: async () => ({
         getPrimaryService: async (u: number | string) => {
           if (typeof u === "string" && !companion) throw new Error("no such service");
-          return { getCharacteristic: async () => (typeof u === "string" ? control : measurement) };
+          return { getCharacteristic: async (c: number | string) => {
+            if (c === "7c6b0b0e-3b7e-4f4b-9c4c-6c5b5d0e8a21") {
+              if (!status) throw new Error("older app");
+              return { readValue: async () => new DataView(new TextEncoder().encode(JSON.stringify(status)).buffer) };
+            }
+            return typeof u === "string" ? control : measurement;
+          } };
         },
       }),
     },
@@ -32,8 +39,8 @@ function fakeStrap(companion: boolean) {
   return { device, log, pending, state };
 }
 
-async function connect(companion: boolean) {
-  const strap = fakeStrap(companion);
+async function connect(companion: boolean, status?: object) {
+  const strap = fakeStrap(companion, status);
   vi.stubGlobal("navigator", { bluetooth: { requestDevice: async () => strap.device } });
   const mod = await import("@/lib/ble/heartRate");
   await mod.hrConnect("");
@@ -49,6 +56,22 @@ describe("Companion keepalive", () => {
     await vi.advanceTimersByTimeAsync(10_000);
     expect(s.log).toEqual(Array(5).fill("ping"));
     expect(s.KEEPALIVE_MS * 2).toBeLessThan(s.HR_STALE_MS);
+  });
+
+  it("connects anew when the phone has a heart rate that does not arrive", async () => {
+    const s = await connect(true, { bpm: 131 });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(s.state.disconnects).toBe(1);
+    expect(s.hr.connected).toBe(true);
+  });
+
+  it("stays connected while the phone has no heart rate either, or is too old to say", async () => {
+    for (const status of [{ bpm: 0 }, undefined]) {
+      vi.resetModules();
+      const s = await connect(true, status);
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(s.state.disconnects).toBe(0);
+    }
   });
 
   it("does not write to a normal strap", async () => {

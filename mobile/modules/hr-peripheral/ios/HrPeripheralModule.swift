@@ -27,7 +27,7 @@ public class HrPeripheralModule: Module {
       DispatchQueue.main.async { self.ble.start(name: name) }
     }
 
-    /// Stop broadcasting and end the watch's pulse session. A running watch workout is not ended here: the browser
+    /// Stop broadcasting and end the heart rate on the watch. A running watch workout is not ended here: the browser
     /// ends it, and if it stays disconnected, WatchLink's safety net does after a few minutes.
     Function("stop") {
       DispatchQueue.main.async {
@@ -37,7 +37,7 @@ public class HrPeripheralModule: Module {
     }
 
     Function("setHeartRate") { (bpm: Int, rr: [Int]?) in
-      // While the watch workout runs, its heart rate wins over values from JS (e.g. the simulation).
+      // While the watch is connected, its heart rate wins over values from JS (e.g. the simulation).
       // Main queue: the resend timer and the Bluetooth delegate use the same state there.
       DispatchQueue.main.async {
         if self.watch.active { return }
@@ -64,10 +64,12 @@ public class HrPeripheralModule: Module {
 private let hrService = CBUUID(string: "180D")
 private let hrMeasurement = CBUUID(string: "2A37")
 private let bodySensorLocation = CBUUID(string: "2A38")
-/// RowApp companion service: the browser writes JSON commands ({"cmd":"start"} / {"cmd":"end"}).
+/// RowApp companion service: the browser writes JSON commands ({"cmd":"start"} / {"cmd":"end"} / {"cmd":"ping"}, with
+/// "test": true from its test mode) and reads the state of the phone and the watch as JSON.
 /// Keep in sync with COMPANION_UUID in src/lib/ble/heartRate.ts (web app).
 private let companionService = CBUUID(string: "FBD74837-DB3D-4D39-BAAE-B76BC721E8DA")
 private let companionControl = CBUUID(string: "BE670192-7469-4D4F-BD20-9E54C4106BDE")
+private let companionStatus = CBUUID(string: "7C6B0B0E-3B7E-4F4B-9C4C-6C5B5D0E8A21")
 
 final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
   /// One instance for the JS module and the watch link (which may start it while the app runs in the background).
@@ -75,8 +77,10 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
   static let defaultName = "RowApp HR"
 
   var emit: ((String, [String: Any]) -> Void)?
-  /// Commands written by the browser to the companion service ("start", "end").
-  var onCommand: ((String) -> Void)?
+  /// Commands written by the browser to the companion service ("start", "end", "ping"), and whether its test mode sent it.
+  var onCommand: ((String, Bool) -> Void)?
+  /// The value of the status characteristic.
+  var status: (() -> Data)?
   /// Number of connected browsers changed (the watch link ends an orphaned watch workout).
   var onSubscriberCount: ((Int) -> Void)?
 
@@ -93,7 +97,8 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
   /// shows "--" when it hears nothing for 5 s.
   private var last: (bpm: Int, rr: [Int], at: Date)?
   private var resendTimer: DispatchSourceTimer?
-  static let resendWindow: TimeInterval = 10
+  private var statusValue = Data()
+  static let resendWindow: TimeInterval = 15
 
   func snapshot() -> [String: Any] {
     [
@@ -105,14 +110,11 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
   }
 
   var isRunning: Bool { wanted }
-  /// Stop was pressed in the app: nothing may start broadcasting again until Connect.
-  private(set) var stoppedByUser = false
   var subscriberCount: Int { subscribers.count }
 
   func start(name: String) {
     self.name = name
     wanted = true
-    stoppedByUser = false
     if let m = manager {
       if m.state == .poweredOn { publish(m) }
     } else {
@@ -124,7 +126,6 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
   /// Stop broadcasting (Stop in the app). Does not end a watch workout: only the browser does that.
   func stop() {
     wanted = false
-    stoppedByUser = true
     guard let m = manager else { return }
     m.stopAdvertising()
     m.removeAllServices()
@@ -206,7 +207,8 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
       service.characteristics = [c, loc]
       let control = CBMutableCharacteristic(type: companionControl, properties: [.write, .writeWithoutResponse], value: nil, permissions: [.writeable])
       let companion = CBMutableService(type: companionService, primary: true)
-      companion.characteristics = [control]
+      let status = CBMutableCharacteristic(type: companionStatus, properties: [.read], value: nil, permissions: [.readable])
+      companion.characteristics = [control, status]
       measurement = c
       serviceAdded = true
       m.add(companion)
@@ -262,12 +264,22 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
       if let data = r.value,
          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
          let cmd = obj["cmd"] as? String {
-        onCommand?(cmd)
+        onCommand?(cmd, obj["test"] as? Bool ?? false)
         emit?("onCommand", ["cmd": cmd])
       }
     }
     if let first = requests.first { m.respond(to: first, withResult: .success) }
     // The write may have woken the app: use the moment to send the heart rate.
+    resendNow()
+  }
+
+  func peripheralManager(_ m: CBPeripheralManager, didReceiveRead request: CBATTRequest) {
+    guard request.characteristic.uuid == companionStatus else { return m.respond(to: request, withResult: .attributeNotFound) }
+    // a value longer than one packet is read in several requests, which must all see the same value
+    if request.offset == 0 || statusValue.isEmpty { statusValue = status?() ?? Data() }
+    guard request.offset <= statusValue.count else { return m.respond(to: request, withResult: .invalidOffset) }
+    request.value = statusValue.subdata(in: request.offset..<statusValue.count)
+    m.respond(to: request, withResult: .success)
     resendNow()
   }
 

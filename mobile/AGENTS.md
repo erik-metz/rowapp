@@ -27,50 +27,55 @@ Run lint and typecheck before declaring any task done.
 
 See [../docs/plans/11-mobile-app.md](../docs/plans/11-mobile-app.md). The phone broadcasts the Apple Watch heart
 rate as a standard Bluetooth heart-rate strap (GATT 0x180D) so the RowApp web app can connect to it. **Only the RowApp browser starts and ends workouts.** The phone app
-is one screen: Connect (start broadcasting + HealthKit access + check that a watch is paired and RowApp is installed
-on it via WatchConnectivity + a heart-rate-only **pulse session** on the watch), then the heart rate and Stop (stop
-broadcasting, end the pulse session). Watch apps only get a continuous heart rate during an HKWorkoutSession, so the
-pulse session is one too, but it is always discarded, never saved. Neither button starts, ends or saves a workout.
-The browser's "start" replaces the pulse session with the **workout session** (a session's start date is fixed);
-its "end" saves the workout, and while Connect is on the watch goes back to the pulse session. The mode travels in
-the configuration's location type (`WatchMode`: `.unknown` = pulse, `.indoor` = workout). The watch app has no
+is one screen: Connect (start broadcasting + HealthKit access + open the watch app, which starts its session), then the
+heart rate and Stop. Neither button starts, ends or saves a workout.
+
+**One watch session from Connect to Stop.** Watch apps only get a continuous heart rate during an HKWorkoutSession. It is
+never replaced in between: the browser's start and end only mark the span that is saved to Apple Health (`beginRecording` /
+`finishRecording`). Replacing it (builds up to 13) meant mirroring a new session to a locked iPhone, and the heart rate
+was gone for the whole workout. The session's own builder can save one workout; further ones before Stop use a plain
+`HKWorkoutBuilder` with the energy samples (no heart-rate statistics in that workout).
+
+**State, not commands.** The phone holds `CompanionState` (Connect on, start and end of the workout, test mode), keeps it
+in UserDefaults for a relaunch, and sends the whole state with every contact; the watch applies it, and applying it twice
+does nothing. Compare `start` as the received number, never through `Date` (it loses digits).
+
+**Two channels, both always used.** The watch sends every heart rate over the mirrored session and as a WatchConnectivity
+message; the latter also wakes or launches the iPhone app in the background, and its reply carries the state. Only
+`startWatchApp` needs the foreground, so it is only called from Connect and when the app comes back to the foreground
+while the watch is silent. The watch app has no
 buttons. The app does not keep the screen on.
 
-- `targets/watch/`: Apple Watch app (SwiftUI, via `@bacons/apple-targets`): indoor rowing workout, heart rate
-  mirrored to the iPhone (`WorkoutManager.swift`). `modules/hr-peripheral/ios/WatchLink.swift` receives it on the
-  phone and forwards it natively to the Bluetooth service, also with the app in the background.
+- `targets/watch/`: Apple Watch app (SwiftUI, via `@bacons/apple-targets`): session, heart rate and saving
+  (`WorkoutManager.swift`). `modules/hr-peripheral/ios/WatchLink.swift` is the iPhone side.
 - `targets/widget/`: Live Activity (heart rate on the lock screen and in the Dynamic Island). It accompanies the watch
   session (`modules/hr-peripheral/ios/HeartRateActivity.swift`): iOS gives the phone app only 10 seconds in the
   background to start one when a mirrored session arrives (WWDC23, session 10023). It starts with Connect or a
-  mirrored session, stays through pulse/workout switches and ends when nothing runs or is wanted any more.
+  mirrored session and ends when nothing runs or is wanted any more.
 - `App.tsx`: the single screen. If more screens are added, switch to Expo Router (`src/app/`).
 - `modules/hr-peripheral/`: local Expo module, Swift (`CBPeripheralManager`) and Kotlin (GATT server + advertiser).
-  The phone resends the last heart rate every second while it is at most 10 s old, like a chest strap (the browser
+  The phone resends the last heart rate every second while it is at most 15 s old, like a chest strap (the browser
   shows "--" after 5 s of silence).
 - Background: `UIBackgroundModes` is `bluetooth-peripheral` only. `workout-processing` would keep the app running
   with the mirrored session, but App Store Connect rejected the upload with it ("invalid value"). In the workout of
   2026-12-22 the heart rate reached the browser for only 22 of 673 strokes; the iPhone screen had gone dark after
   about a minute, so iOS most likely suspended the app. Therefore the web app writes `{"cmd":"ping"}` every 2 s
   (`KEEPALIVE_MS`): an incoming Bluetooth write wakes the app, which answers with the last heart rate. The Live Activity is
-  the second safeguard. Neither is confirmed on a device yet. Never keep the screen on instead. When the mirrored session cannot carry a heart rate, the watch sends it over WatchConnectivity
-  (`sendHeartRateFallback`, only while the phone is reachable, never queued).
+  the second safeguard, the WatchConnectivity messages the third. Never keep the screen on instead.
 - `src/i18n.ts`: UI strings in the same 10 languages as the web app; `locales/*.json`: iOS permission texts.
 - `scripts/icon.swift`: draws the app icons (`swift scripts/icon.swift assets`).
 - Browser link: besides 0x180D the phone offers the RowApp companion service (`COMPANION_UUID` in
   `src/lib/ble/heartRate.ts` of the web app). The web app writes `{"cmd":"start"}` on the first strokes and
-  `{"cmd":"end"}` when the workout finishes or is ended (also on closing the tab); the phone then starts/ends the
-  Apple Watch workout. An undelivered "end" is resent with the next ping
-  or after the reconnect. `{"cmd":"ping"}` only wakes the app; unknown commands must stay ignored on the phone.
-- Ending: the browser's "end" goes over every channel (stop the mirrored session, "end" over it, and "end" over
-  WatchConnectivity with a timestamp so a queued message cannot end a later workout), so it also arrives when the
-  mirroring broke. "end" only ends a workout and "stop" only a pulse session. Safety nets when the browser is
-  gone: the phone ends the watch workout after 3 minutes without a connected browser
-  (`WatchLink.workoutOrphanTimeout`, also after Stop in the app) and stops a pulse session after 20 minutes without
-  one (`pulseOrphanTimeout`, like Stop); the watch ends either after 5 minutes without the iPhone
-  (`WorkoutManager.orphanTimeout`). When nothing follows (no pulse session after a workout) the watch app
-  quits itself (`exit(0)` in `WorkoutManager.closeApp`, watchOS has no API to close an app), so the clock face
-  shows instead of the idle screen. The phone re-reads the native state
-  whenever it returns to the foreground, since events sent in the background can be missed.
+  `{"cmd":"end"}` when the workout finishes or is ended (also on closing the tab). An undelivered "end" is resent with
+  the next ping or after the reconnect. With `"test":true` (the web app's test mode) the watch shows the workout but
+  saves nothing. `{"cmd":"ping"}` only wakes the app; unknown commands must stay ignored. The `status` characteristic
+  returns the state of phone and watch as JSON (`WatchLink.status`, iOS only).
+- Safety nets when the browser is gone: the phone ends the workout after 3 minutes without a connected browser
+  (`WatchLink.workoutOrphanTimeout`, also after Stop in the app) and the heart rate after 20 minutes
+  (`pulseOrphanTimeout`, like Stop); checked on every message too, since timers stand still while the app is suspended.
+  The watch ends after 5 minutes without the iPhone (`WorkoutManager.orphanTimeout`) and saves a running workout.
+  When nothing runs any more the watch app quits itself (`exit(0)` in `WorkoutManager.closeApp`, watchOS has no API to
+  close an app), so the clock face shows instead of the idle screen.
 - Bundle id / package: `app.openrowapp` (Apple team `GS338K2H7M`).
 
 ## Building
@@ -94,7 +99,9 @@ watch app, config plugins, native dependencies) needs a new store build. The app
 once unless the browser is connected or a watch workout runs (then on the next start).
 
 Bump `ios.buildNumber` / `android.versionCode` in `app.json` before each upload.
-Bluetooth peripheral mode does not work in the iOS Simulator; test on a phone via TestFlight.
+Bluetooth peripheral mode does not work in the iOS Simulator; test on a phone via TestFlight. The rest does with a paired
+iPhone and watch simulator (`xcrun simctl pair`), which also send a simulated heart rate; mirroring is "unreachable"
+there, so it shows the WatchConnectivity path alone.
 
 ## Rules
 

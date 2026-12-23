@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { fmtTime } from "@/lib/format";
 import { segLabel } from "@/lib/training/labels";
 import { game } from "@/lib/session";
-import { secondsFor, testGoalText, timelineView } from "@/lib/ui/viewModel";
+import { testGoalText, timelineView } from "@/lib/ui/viewModel";
 import PlanTimeline from "../PlanTimeline";
 import { setText, type Register } from "./frame";
 
@@ -16,16 +16,16 @@ export default function SegmentBar({ register }: { register: Register }) {
   const next = useRef<HTMLDivElement>(null);
   const goal = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
-  // the timeline re-renders only when its segments change (step test horizon, cool-down added)
+  // the timeline re-renders only when its segments change (step test horizon, cool-down added, the estimated
+  // end of a distance workout)
   const [tl, setTl] = useState(() => timelineView(game.s.plan!, game.s.test, 0));
 
   useEffect(() => register((f) => {
     const { info, m, fmt } = f;
     setText(name.current, segLabel(info.seg, m));
     if (fill.current) fill.current.style.width = `${(info.frac * 100).toFixed(1)}%`;
-    // next segment (or the finish); in distance mode as time at the current speed for sprints, else in metres
-    const when = info.unit === "s" ? fmtTime(info.nextIn)
-      : info.next?.kind === "sprint" ? fmtTime(secondsFor(info.nextIn, f.s.pSmooth || info.seg.watt)) : fmt.dist(info.nextIn);
+    // next segment (or the finish) on the clock; at the end of a distance in metres
+    const when = info.unit === "s" ? fmtTime(info.nextIn) : fmt.dist(info.nextIn);
     setText(next.current, info.next ? m.view.nextIn(segLabel(info.next, m), when) : m.view.finishIn(when));
     const g = testGoalText(f.s.test, info.seg, m.view);
     setText(goal.current, g);
@@ -42,7 +42,7 @@ export default function SegmentBar({ register }: { register: Register }) {
       <div className="nv-seg-next" ref={next} />
       <div className="nv-seg-goal" ref={goal} hidden />
       <div className="nv-timeline">
-        <PlanTimeline plan={{ segs: tl.segs, total: tl.total }} slots={game.s.tech?.slots} className="nv-timeline-bar" />
+        <PlanTimeline plan={{ segs: tl.segs, total: tl.total }} slots={game.s.tech?.slots.filter((s) => !s.skip)} className="nv-timeline-bar" />
         <div className="nv-timeline-marker" ref={marker} />
       </div>
     </div>

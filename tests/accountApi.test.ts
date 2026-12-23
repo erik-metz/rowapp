@@ -18,6 +18,7 @@ const testRoute = await import("@/app/api/tests/[id]/route");
 const importRoute = await import("@/app/api/import/route");
 const bests = await import("@/app/api/bests/route");
 const exportRoute = await import("@/app/api/export/route");
+const diagnostics = await import("@/app/api/diagnostics/route");
 const accountRoute = await import("@/app/api/account/route");
 
 const req = (method: string, body?: unknown, url = "http://x/api") =>
@@ -28,6 +29,23 @@ const as = (u: string | null) => { session.userId = u; };
 let mem: ReturnType<typeof memoryStore>;
 beforeEach(() => { mem = memoryStore(); setStoreForTests(mem.store); as(null); });
 
+describe("test mode results", () => {
+  it("are replaced while the test runs, exported, and deleted with the account", async () => {
+    as("alice");
+    const put = (results: unknown[]) => diagnostics.PUT(req("PUT", { id: "t-1", results, info: { app: "14" } }));
+    expect((await put([{ step: "rower", state: "running" }])).status).toBe(204);
+    expect((await put([{ step: "rower", state: "ok", impulses: [1, 2] }])).status).toBe(204);
+    expect((await put([{ step: 1 }])).status).toBe(400);
+    const mine = async () => (await (await exportRoute.GET()).json()).diagnostics;
+    expect(await mine()).toMatchObject([{ id: "t-1", data: { results: [{ step: "rower", state: "ok", impulses: [1, 2] }], info: { app: "14" } } }]);
+    as("bob");
+    expect(await mine()).toEqual([]);
+    as("alice");
+    await accountRoute.DELETE();
+    expect(await mine()).toEqual([]);
+  });
+});
+
 describe("authorization", () => {
   it("every route answers 401 when signed out", async () => {
     const id = "abc";
@@ -37,7 +55,7 @@ describe("authorization", () => {
       workout.GET(req("GET"), ctx(id)), workout.PATCH(req("PATCH", runPayload(run())), ctx(id)), workout.DELETE(req("DELETE"), ctx(id)),
       finish.POST(req("POST", runPayload(run())), ctx(id)),
       testsRoute.GET(), testsRoute.POST(req("POST", {})), importRoute.POST(req("POST", {})),
-      bests.GET(), exportRoute.GET(), accountRoute.DELETE(),
+      diagnostics.PUT(req("PUT", {})), bests.GET(), exportRoute.GET(), accountRoute.DELETE(),
     ];
     for (const r of await Promise.all(calls)) expect(r.status).toBe(401);
     expect(mem.counts()).toEqual({ workouts: 0, tests: 0, bests: 0, profiles: 0 });

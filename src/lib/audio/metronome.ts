@@ -19,6 +19,12 @@ export function nextLead(lead: number, measured: number): number {
   return lead * 0.7 + m * 0.3;
 }
 
+/** Loudness of the beat, and while the coach speaks (about −24 dB): the instructions must stay easy to follow. */
+export const METRO_GAIN = 0.9;
+export const METRO_DUCKED = 0.055;
+/** Time constants (s) of the change: down almost at once, back up softly. */
+const DUCK_DOWN = 0.03, DUCK_UP = 0.25;
+
 interface Clip { b: AudioBuffer; off: number }
 /** What the beat needs to know: is the workout running, what is the target rate, and which words to speak? */
 export interface MetroSource { running(): boolean; spm(): number; words(): Record<Beat, string> }
@@ -30,6 +36,8 @@ export const metro = {
   nextT: 0,
   mode: 'off' as MetroMode,
   gain: null as GainNode | null,
+  /** turned down because the coach is speaking */
+  ducked: false,
   loadedFor: '',
   beats: [] as { t: number; period: number }[],
   source: { running: () => false, spm: () => 20, words: () => ({ stroke: 'Drive.', and: 'and' }) } as MetroSource,
@@ -38,7 +46,7 @@ export const metro = {
     try {
       this.ctx = sound.get();
       await this.ctx.resume();
-      if (!this.gain) { this.gain = this.ctx.createGain(); this.gain.gain.value = 0.9; this.gain.connect(this.ctx.destination); }
+      if (!this.gain) { this.gain = this.ctx.createGain(); this.gain.gain.value = METRO_GAIN; this.ducked = false; this.gain.connect(this.ctx.destination); }
       const words = this.source.words(), id = voice.uri! + voice.rate + words.stroke + words.and;
       if (mode !== 'off' && mode !== 'click' && voice.isServer() && this.loadedFor !== id) {
         this.buf = {};
@@ -107,8 +115,16 @@ export const metro = {
     if (!b) return null;
     return { p: Math.min(0.999, (nowT - b.t) / b.period), period: b.period, n: Math.round(b.t / b.period) };
   },
+  /** Turn the beat down while the coach speaks; also affects beats that are already scheduled. */
+  duck() {
+    const on = voice.speaking();
+    if (!this.gain || on === this.ducked) return;
+    this.ducked = on;
+    this.gain.gain.setTargetAtTime(on ? METRO_DUCKED : METRO_GAIN, this.ctx!.currentTime, on ? DUCK_DOWN : DUCK_UP);
+  },
   schedule() {
     const c = this.ctx!;
+    this.duck();
     if (!this.source.running()) { this.nextT = 0; this.beats = []; return; }
     const spm = this.source.spm(), period = 60 / spm;
     if (!this.nextT || this.nextT < c.currentTime - period) this.nextT = c.currentTime + 0.15 + (this.browserWords() ? this.speechLead : 0);

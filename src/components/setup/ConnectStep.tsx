@@ -32,6 +32,7 @@ export default function ConnectStep({ n }: { n: number }) {
         <RowerTile />
         <HeartRateTile />
       </div>
+      <button id="selftest-btn" className="st-selftest" type="button" onClick={() => appState.set({ view: "selftest" })}>{m.selfTest.button}</button>
     </Step>
   );
 }

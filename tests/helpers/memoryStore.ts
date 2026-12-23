@@ -8,6 +8,7 @@ export function memoryStore() {
   const tests = new Map<string, TestRow>();
   const bests = new Map<string, { key: string; clientId: string; durationS: number; distanceM: number; achievedAt: string }>();
   const k = (u: string, id: string) => `${u}|${id}`;
+  const diagnostics = new Map<string, Record<string, unknown>>();
   const deletedUsers: string[] = [];
   const mine = (u: string) => [...workouts.entries()].filter(([key]) => key.startsWith(u + "|")).map(([, w]) => w.row);
   const byStartDesc = (a: WorkoutRow, b: WorkoutRow) => b.startedAt.getTime() - a.startedAt.getTime();
@@ -47,8 +48,10 @@ export function memoryStore() {
     async createTest(u, t) { if (!tests.has(k(u, t.clientId))) tests.set(k(u, t.clientId), t); },
     async deleteTest(u, id) { return tests.delete(k(u, id)); },
     async listTests(u) { return [...tests.entries()].filter(([key]) => key.startsWith(u + "|")).map(([, t]) => t).sort((a, b) => b.date.getTime() - a.date.getTime()); },
+    async saveDiagnostic(u, id, data) { diagnostics.set(k(u, id), data); },
+    async listDiagnostics(u) { return [...diagnostics.entries()].filter(([key]) => key.startsWith(u + "|")).map(([key, data]) => ({ id: key.slice(u.length + 1), at: "2026-12-23T00:00:00.000Z", data })); },
     async deleteUserData(u) {
-      for (const m of [workouts, tests, bests, profiles] as Map<string, unknown>[]) for (const key of [...m.keys()]) if (key === u || key.startsWith(u + "|")) m.delete(key);
+      for (const m of [workouts, tests, bests, profiles, diagnostics] as Map<string, unknown>[]) for (const key of [...m.keys()]) if (key === u || key.startsWith(u + "|")) m.delete(key);
     },
     async deleteAuthUser(u) { deletedUsers.push(u); return true; },
   };

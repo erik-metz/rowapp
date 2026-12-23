@@ -88,6 +88,15 @@ export const testPayload = z.looseObject({
 });
 export type TestPayload = z.infer<typeof testPayload>;
 
+/** PUT /api/diagnostics – the test mode's results so far (lib/selfTest.ts). */
+export const diagnosticPayload = z.object({
+  id: clientId,
+  results: z.array(z.looseObject({ step: z.string().max(40), state: z.string().max(20) })).max(50),
+  /** browser and app versions */
+  info: z.record(z.string(), z.string().max(400)).default({}),
+}).strict();
+export type DiagnosticPayload = z.infer<typeof diagnosticPayload>;
+
 export const IMPORT_BATCH = 10;
 /** POST /api/import – one batch of the local history (the browser sends several small batches). */
 export const importPayload = z.object({

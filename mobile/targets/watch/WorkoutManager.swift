@@ -2,69 +2,102 @@ import Foundation
 import HealthKit
 import WatchConnectivity
 
-/// Messages between the watch and the iPhone over the mirrored workout session.
+/// What the iPhone wants the watch to do. The phone sends the whole state with every contact (the answer to each heart
+/// rate, over the mirrored session, as application context), never single commands: a lost message is made up for by
+/// the next one, and applying the same state twice does nothing.
+/// Keep in sync with modules/hr-peripheral/ios/WatchLink.swift.
+struct CompanionState: Codable, Equatable {
+  /// Connect is on: keep the heart rate running.
+  var on = false
+  /// The browser's workout: start and end (seconds since 1970). `start` identifies it.
+  var start: Double?
+  var end: Double?
+  /// The browser's test mode: show it like a workout, but save nothing.
+  var test = false
+  /// When this state was set; an older one never replaces a newer one.
+  var at: Double = 0
+
+  var recording: Bool { start != nil && end == nil }
+}
+
+/// Both directions, over the mirrored session and over WatchConnectivity.
 /// Keep in sync with modules/hr-peripheral/ios/WatchLink.swift.
 struct WatchMessage: Codable {
-  /// heart rate in bpm (watch → iPhone)
+  /// watch → iPhone: heart rate in bpm and when it was measured
   var hr: Int?
-  /// command (iPhone → watch): "start" (pulse → workout), "end" (end the workout), "stop" (end the pulse session)
-  var cmd: String?
-  /// with "end": "pulse" = go back to the pulse session after saving the workout (the phone is still connected)
-  var then: String?
+  var at: Double?
+  /// watch → iPhone: `start` of the workout being recorded, and the build of the watch app
+  var rec: Double?
+  var build: String?
+  /// iPhone → watch
+  var state: CompanionState?
+
+  static func decode(_ info: [String: Any]) -> WatchMessage? {
+    (info["m"] as? Data).flatMap { try? JSONDecoder().decode(WatchMessage.self, from: $0) }
+  }
+  var data: Data? { try? JSONEncoder().encode(self) }
 }
 
-/// What the watch session is for. Watch apps only get a continuous heart rate while a workout session runs, so
-/// both are HKWorkoutSessions:
-/// - `pulse`: Connect in the phone app. Heart rate only, never saved to Apple Health.
-/// - `workout`: started by the RowApp browser (first strokes), saved to Apple Health when the browser ends it.
-/// The mode travels in the configuration's location type, which is all `startWatchApp(toHandle:)` passes on.
-enum WatchMode: String {
-  case pulse, workout
-
-  var configuration: HKWorkoutConfiguration {
-    let c = HKWorkoutConfiguration()
-    c.activityType = .rowing
-    c.locationType = self == .workout ? .indoor : .unknown
-    return c
-  }
-
-  init(_ c: HKWorkoutConfiguration) {
-    self = c.locationType == .indoor ? .workout : .pulse
-  }
-}
-
-/// Runs the watch session: heart rate from the watch sensor, mirrored to the iPhone, which forwards it to the
-/// RowApp browser as a Bluetooth heart-rate strap.
+/// Heart rate from the watch sensor, sent to the iPhone, which forwards it to the RowApp browser as a Bluetooth
+/// heart-rate strap.
 ///
-/// The watch has no buttons for any of it. Only the browser starts and ends workouts (via the iPhone); the phone's
-/// Connect / Stop only start and stop the pulse session. Every way a command can arrive is handled here:
-/// - the iPhone starts the watch app with a configuration (`start(configuration:)`; workout while pulse runs = switch),
-/// - the mirrored session is stopped or ended from the iPhone (state `.stopped` / `.ended`),
-/// - messages over the mirrored session and over WatchConnectivity (also when mirroring never came up or broke),
-/// - safety net: the session ends itself when the iPhone stays unreachable for `orphanTimeout`.
+/// One HKWorkoutSession runs from Connect to Stop (watch apps only get a continuous heart rate during one). It is never
+/// replaced while the heart rate is needed: starting a new one in the middle meant handing it to a locked iPhone again,
+/// and the heart rate was gone for the whole workout (2026-12-23). The browser's workout is only a time span within the
+/// session: its start begins the collection of the workout builder, its end saves it to Apple Health.
+///
+/// Every heart rate goes over both channels: the mirrored session, and a WatchConnectivity message, which also wakes the
+/// iPhone app in the background. The watch has no buttons; without contact to the iPhone for `orphanTimeout` it ends.
 @MainActor
 final class WorkoutManager: NSObject, ObservableObject {
   static let shared = WorkoutManager()
 
   let store = HKHealthStore()
-  @Published private(set) var mode: WatchMode?
+  @Published private(set) var running = false
   @Published private(set) var heartRate: Int = 0
-  @Published private(set) var startDate: Date?
+  /// Start of the browser's workout while it runs.
+  @Published private(set) var recordStart: Date?
+  /// `state.start` of that workout, as received: a Date does not keep every digit, and then no longer compares equal.
+  private var recording: Double?
   @Published private(set) var phoneConnected = false
   @Published var errorText: String?
 
-  var running: Bool { mode != nil }
-
   private var session: HKWorkoutSession?
-  private var builder: HKLiveWorkoutBuilder?
-  private var ending = false
+  private var live: HKLiveWorkoutBuilder?
+  /// The session's own builder can only save one workout; further ones in the same session get a plain builder.
+  private var liveUsed = false
+  private var builder: HKWorkoutBuilder?
+  private var heartRateQuery: HKAnchoredObjectQuery?
+  private var heartRateAt = Date.distantPast
+  private var polling = false
   private var starting = false
-  /// Started once the current session has ended: pulse → workout (browser start), workout → pulse (browser end
-  /// while the phone stays connected).
-  private var next: WatchMode?
-  private var orphanTimer: Task<Void, Never>?
-  /// Ends the session when the iPhone (and with it the browser) stays unreachable this long.
-  static let orphanTimeout: Duration = .seconds(300)
+  private var sessionStart = Date.distantPast
+
+  private var state = CompanionState()
+  /// `start` of the last workout that was recorded: the phone keeps sending it.
+  private var doneStart: Double?
+  /// Recording and ending happen one after the other.
+  private var work: Task<Void, Never>?
+
+  private var ticker: Task<Void, Never>?
+  private var lastContact = Date.distantPast
+  private var lastSent = Date.distantPast
+  private var lastMirrorTry = Date.distantPast
+  private var mirrored = false
+  private var inFlight = 0
+
+  static let orphanTimeout: TimeInterval = 300
+  /// Without an answer for this long the watch shows that the iPhone is missing.
+  static let contactWindow: TimeInterval = 20
+  static let mirrorRetry: TimeInterval = 15
+  static let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+
+  private static var configuration: HKWorkoutConfiguration {
+    let c = HKWorkoutConfiguration()
+    c.activityType = .rowing
+    c.locationType = .indoor
+    return c
+  }
 
   override init() {
     super.init()
@@ -86,209 +119,273 @@ final class WorkoutManager: NSObject, ObservableObject {
     }
   }
 
-  /// The iPhone started the watch app with this configuration.
-  func start(configuration: HKWorkoutConfiguration) async {
-    await start(WatchMode(configuration))
-  }
+  // MARK: Session (Connect … Stop)
 
-  func start(_ wanted: WatchMode) async {
-    if let current = mode {
-      // Browser start while the pulse session runs: replace it with the workout (a session's start date is fixed).
-      if current == .pulse, wanted == .workout { switchToWorkout() }
-      return
-    }
+  /// The iPhone opened the watch app (Connect, or it had not heard from the watch for a while).
+  func start() async {
+    if running { mirrorIfNeeded(now: true); return }
     guard !starting else { return }
     starting = true
     defer { starting = false }
     await requestAuthorization()
-    let configuration = wanted.configuration
     do {
-      let s = try HKWorkoutSession(healthStore: store, configuration: configuration)
+      let s = try HKWorkoutSession(healthStore: store, configuration: Self.configuration)
       let b = s.associatedWorkoutBuilder()
-      b.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: configuration)
+      b.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: Self.configuration)
       s.delegate = self
-      b.delegate = self
       session = s
-      builder = b
-      ending = false
-      let now = Date()
-      s.startActivity(with: now)
-      try await b.beginCollection(at: now)
-      startDate = now
-      mode = wanted
+      live = b
+      liveUsed = false
+      sessionStart = Date()
+      lastContact = sessionStart
       errorText = nil
-      do {
-        try await s.startMirroringToCompanionDevice()
-        setPhoneConnected(true)
-      } catch {
-        // The session still runs on the watch; the heart rate just doesn't reach the iPhone.
-        setPhoneConnected(false)
-        errorText = error.localizedDescription
-      }
+      s.startActivity(with: sessionStart)
+      running = true
+      readHeartRate(from: sessionStart)
+      mirrorIfNeeded(now: true)
+      startTicker()
+      send()
     } catch {
       errorText = error.localizedDescription
-      // Do not leave a half-started session running (it would keep the watch in workout mode).
-      session?.end()
-      builder?.discardWorkout()
       reset()
     }
   }
 
-  private func switchToWorkout() {
-    guard mode == .pulse else { return }
-    next = .workout
-    end()
-  }
-
-  /// End the current session: a workout is saved, a pulse session discarded. Safe to call repeatedly.
-  func end() {
-    guard let s = session, !ending else { return }
-    ending = true
-    switch s.state {
-    case .ended:
-      Task { await finish(at: Date()) }
-    default:
-      s.end()
-    }
-  }
-
-  private func finish(at date: Date) async {
-    guard let b = builder else { return reset() }
-    builder = nil  // finish only once, even if .ended arrives twice
-    if mode == .workout {
-      do {
-        try await b.endCollection(at: date)
-        _ = try await b.finishWorkout()
-      } catch {
-        errorText = error.localizedDescription
-      }
-    } else {
-      b.discardWorkout()
-    }
-    let following = next
+  private func endSession() {
+    guard let s = session else { return }
+    session = nil
+    if s.state != .ended { s.end() }
     reset()
-    if let following { await start(following) } else { closeApp() }
+    closeApp()
   }
 
-  /// Nothing runs any more (Stop in the phone app, the browser's end, a safety net): leave the watch on its clock
-  /// face instead of the idle "Indoor rowing" screen. watchOS has no API for this and would otherwise keep showing
-  /// the app on wrist raise for its "Return to Clock" time, so the app quits itself. The workout is saved by then.
-  /// Not with an error to show; the next startWatchApp from the iPhone launches the app again as usual.
+  private func reset() {
+    if let q = heartRateQuery { store.stop(q) }
+    heartRateQuery = nil
+    ticker?.cancel()
+    ticker = nil
+    session = nil
+    live = nil
+    builder = nil
+    running = false
+    mirrored = false
+    phoneConnected = false
+    recordStart = nil
+    recording = nil
+    heartRate = 0
+    heartRateAt = .distantPast
+  }
+
+  /// Nothing runs any more: leave the watch on its clock face instead of the idle "Indoor rowing" screen. watchOS has no
+  /// API for this and would otherwise keep showing the app on wrist raise for its "Return to Clock" time, so the app
+  /// quits itself. The workout is saved by then. Not with an error to show; the iPhone launches the app again as usual.
   private func closeApp() {
     Task {
       try? await Task.sleep(for: .seconds(1))
-      guard self.mode == nil, !self.starting, self.errorText == nil else { return }
+      guard !self.running, !self.starting, self.errorText == nil else { return }
       exit(0)
     }
   }
 
-  private func reset() {
-    session = nil
-    builder = nil
-    mode = nil
-    next = nil
-    ending = false
-    setPhoneConnected(false)
-    orphanTimer?.cancel()
-    orphanTimer = nil
-    startDate = nil
-    heartRate = 0
-  }
+  // MARK: Workout (browser start … end)
 
-  /// Track the link to the iPhone and arm the safety end while it is gone.
-  private func setPhoneConnected(_ connected: Bool) {
-    phoneConnected = connected
-    orphanTimer?.cancel()
-    orphanTimer = nil
-    guard !connected, running else { return }
-    orphanTimer = Task { [weak self] in
-      try? await Task.sleep(for: WorkoutManager.orphanTimeout)
-      guard !Task.isCancelled, let self, self.running, !self.phoneConnected else { return }
-      self.next = nil
-      self.end()
+  /// Bring the watch to the state the iPhone wants.
+  private func apply(_ s: CompanionState) {
+    guard running, s.at >= state.at else { return }
+    state = s
+    guard work == nil else { return } // looked at again when it is done
+    if let current = recording, s.start != current || s.end != nil {
+      // the browser ended the workout (or started another one without ending this)
+      let end = s.start == current ? s.end : s.start
+      run { await self.finishRecording(at: Date(timeIntervalSince1970: end ?? Date().timeIntervalSince1970)) }
+    } else if recording == nil, let start = s.start, start != doneStart, (s.end ?? .infinity) > sessionStart.timeIntervalSince1970 {
+      // also when the end is known already: the watch did not hear of the workout while it ran
+      run { await self.beginRecording(start, test: s.test) }
+    } else if !s.on, !s.recording {
+      endSession()
     }
   }
 
-  private func send(_ message: WatchMessage) {
-    guard let s = session, let data = try? JSONEncoder().encode(message) else { return }
+  private func run(_ step: @escaping @MainActor () async -> Void) {
+    work = Task {
+      await step()
+      self.work = nil
+      self.send()
+      self.apply(self.state)
+    }
+  }
+
+  private func beginRecording(_ start: Double, test: Bool) async {
+    let date = Date(timeIntervalSince1970: start)
+    recording = start
+    recordStart = date
+    guard !test else { return }
+    do {
+      let b: HKWorkoutBuilder
+      if let live, !liveUsed { b = live; liveUsed = true }
+      else { b = HKWorkoutBuilder(healthStore: store, configuration: Self.configuration, device: .local()) }
+      try await b.beginCollection(at: date)
+      builder = b
+    } catch {
+      errorText = error.localizedDescription
+    }
+  }
+
+  private func finishRecording(at end: Date) async {
+    guard let start = recordStart else { return }
+    doneStart = recording
+    defer { recording = nil; recordStart = nil; builder = nil }
+    guard let b = builder else { return } // test mode
+    do {
+      let end = max(end, start.addingTimeInterval(1))
+      if !(b is HKLiveWorkoutBuilder) {
+        let energy = await samples(HKQuantityType(.activeEnergyBurned), from: start, to: end)
+        if !energy.isEmpty { try await b.addSamples(energy) }
+      }
+      try await b.endCollection(at: end)
+      _ = try await b.finishWorkout()
+    } catch {
+      errorText = error.localizedDescription
+    }
+  }
+
+  private func samples(_ type: HKQuantityType, from: Date, to: Date) async -> [HKSample] {
+    let range = HKQuery.predicateForSamples(withStart: from, end: to, options: [.strictStartDate, .strictEndDate])
+    let q = HKSampleQueryDescriptor(predicates: [.quantitySample(type: type, predicate: range)], sortDescriptors: [])
+    return (try? await q.result(for: store)) ?? []
+  }
+
+  // MARK: Heart rate
+
+  /// All heart rates the sensor stores while the session runs, whether or not a workout is being recorded.
+  private func readHeartRate(from date: Date) {
+    let type = HKQuantityType(.heartRate)
+    let got: @Sendable (HKAnchoredObjectQuery, [HKSample]?, [HKDeletedObject]?, HKQueryAnchor?, Error?) -> Void = { [weak self] _, samples, _, _, _ in
+      guard let last = (samples as? [HKQuantitySample])?.max(by: { $0.endDate < $1.endDate }) else { return }
+      let bpm = Int(last.quantity.doubleValue(for: HKUnit.count().unitDivided(by: .minute())).rounded())
+      let at = last.endDate
+      Task { @MainActor in self?.measured(bpm, at: at) }
+    }
+    let q = HKAnchoredObjectQuery(type: type, predicate: HKQuery.predicateForSamples(withStart: date, end: nil), anchor: nil,
+      limit: HKObjectQueryNoLimit, resultsHandler: got)
+    q.updateHandler = got
+    heartRateQuery = q
+    store.execute(q)
+  }
+
+  /// The query's updates come late at times (up to half a minute in tests, although a value was stored every 5 s), so
+  /// look for the newest value as well.
+  private func pollHeartRate() {
+    guard !polling, let s = session, Date().timeIntervalSince(heartRateAt) > 5.5 else { return }
+    polling = true
+    let since = max(heartRateAt, sessionStart)
+    Task {
+      let q = HKSampleQueryDescriptor(
+        predicates: [.quantitySample(type: HKQuantityType(.heartRate), predicate: HKQuery.predicateForSamples(withStart: since, end: nil))],
+        sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1)
+      let last = try? await q.result(for: self.store).first
+      self.polling = false
+      guard self.session === s, let last else { return }
+      self.measured(Int(last.quantity.doubleValue(for: HKUnit.count().unitDivided(by: .minute())).rounded()), at: last.endDate)
+    }
+  }
+
+  private func measured(_ bpm: Int, at: Date) {
+    guard running, bpm > 0, at > heartRateAt else { return }
+    heartRateAt = at
+    heartRate = bpm
+    send()
+  }
+
+  // MARK: iPhone
+
+  /// Send the heart rate over both channels; the answer carries the state the iPhone wants.
+  private func send() {
+    guard running else { return }
+    lastSent = Date()
+    var m = WatchMessage(rec: recording, build: Self.build)
+    if heartRate > 0 { m.hr = heartRate; m.at = heartRateAt.timeIntervalSince1970 }
+    guard let data = m.data else { return }
+    if mirrored, let s = session {
+      Task {
+        do { try await s.sendToRemoteWorkoutSession(data: data) } catch { self.mirrored = false }
+      }
+    }
+    let wc = WCSession.default
+    guard WCSession.isSupported(), wc.activationState == .activated, inFlight < 3 else { return }
+    inFlight += 1
+    wc.sendMessage(["m": data], replyHandler: { [weak self] reply in
+      let state = WatchMessage.decode(reply)?.state
+      Task { @MainActor in self?.answered(state) }
+    }, errorHandler: { [weak self] _ in
+      Task { @MainActor in self?.inFlight -= 1 }
+    })
+  }
+
+  private func answered(_ s: CompanionState?) {
+    inFlight -= 1
+    received(s)
+  }
+
+  private func received(_ s: CompanionState?) {
+    guard let s else { return }
+    lastContact = Date()
+    phoneConnected = running
+    apply(s)
+  }
+
+  /// Hand the session to the iPhone, and again whenever that link broke.
+  private func mirrorIfNeeded(now: Bool = false) {
+    guard let s = session, !mirrored, now || Date().timeIntervalSince(lastMirrorTry) > Self.mirrorRetry else { return }
+    lastMirrorTry = Date()
     Task {
       do {
-        try await s.sendToRemoteWorkoutSession(data: data)
+        try await s.startMirroringToCompanionDevice()
+        if self.session === s { self.mirrored = true; self.send() }
       } catch {
-        // The mirrored session is broken or not set up (yet): the heart rate goes over WatchConnectivity instead,
-        // so the browser does not lose it for the rest of the workout.
-        if let bpm = message.hr { self.sendHeartRateFallback(bpm) }
+        // WatchConnectivity carries the heart rate meanwhile
       }
     }
   }
 
-  /// Heart rate over WatchConnectivity, only while the iPhone app is reachable (never queued: an old value is useless).
-  private func sendHeartRateFallback(_ bpm: Int) {
-    guard WCSession.isSupported() else { return }
-    let wc = WCSession.default
-    guard wc.activationState == .activated, wc.isReachable else { return }
-    wc.sendMessage(["hr": bpm, "at": Date().timeIntervalSince1970], replyHandler: nil, errorHandler: nil)
-  }
-
-  fileprivate func collected(_ types: Set<HKSampleType>) {
-    let hrType = HKQuantityType(.heartRate)
-    guard types.contains(hrType), let q = builder?.statistics(for: hrType)?.mostRecentQuantity() else { return }
-    let bpm = Int(q.doubleValue(for: HKUnit.count().unitDivided(by: .minute())).rounded())
-    heartRate = bpm
-    send(WatchMessage(hr: bpm))
-  }
-
-  /// A command from the iPhone. "end" only ends a workout and "stop" only a pulse session, so a command meant for
-  /// one can never end the other.
-  private func command(_ cmd: String, then: String?) {
-    switch cmd {
-    case "start":
-      switchToWorkout()
-    case "end" where mode == .workout:
-      if then == WatchMode.pulse.rawValue, next == nil { next = .pulse }
-      end()
-    case "stop" where mode == .pulse:
-      next = nil
-      end()
-    default:
-      break
+  private func startTicker() {
+    ticker?.cancel()
+    ticker = Task { [weak self] in
+      while !Task.isCancelled {
+        try? await Task.sleep(for: .seconds(2))
+        guard !Task.isCancelled, let self, self.running else { return }
+        self.tick()
+      }
     }
   }
 
-  fileprivate func received(_ data: [Data]) {
-    for d in data {
-      guard let m = try? JSONDecoder().decode(WatchMessage.self, from: d), let cmd = m.cmd else { continue }
-      command(cmd, then: m.then)
-    }
-  }
-
-  /// A command over WatchConnectivity. `at` is when the iPhone sent it: a queued message from an earlier session
-  /// must not end the current one. "start" never comes this way (a late start would be wrong).
-  fileprivate func receivedCommand(_ info: [String: Any]) {
-    guard let cmd = info["cmd"] as? String, cmd != "start", running else { return }
-    if let at = info["at"] as? TimeInterval, let start = startDate, Date(timeIntervalSince1970: at) < start { return }
-    command(cmd, then: info["then"] as? String)
-  }
-
-  fileprivate func stateChanged(_ state: HKWorkoutSessionState, date: Date) {
-    switch state {
-    case .stopped:
-      // The iPhone stopped the mirrored session: end it here (a workout is saved).
-      ending = false
-      end()
-    case .ended:
-      Task { await finish(at: date) }
-    default:
-      break
+  private func tick() {
+    let now = Date()
+    let silent = now.timeIntervalSince(lastContact)
+    phoneConnected = silent < Self.contactWindow
+    pollHeartRate()
+    if now.timeIntervalSince(lastSent) > 5 { send() }
+    mirrorIfNeeded()
+    if silent > Self.orphanTimeout {
+      // the iPhone (and with it the browser) is gone: save what there is, and end
+      var s = state
+      s.on = false
+      if s.recording { s.end = lastContact.timeIntervalSince1970 }
+      apply(s)
     }
   }
 }
 
 extension WorkoutManager: HKWorkoutSessionDelegate {
   nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didChangeTo toState: HKWorkoutSessionState, from fromState: HKWorkoutSessionState, date: Date) {
+    guard toState == .stopped || toState == .ended else { return }
     Task { @MainActor in
+      // Ended from outside (the iPhone stopped the mirrored session, or watchOS did): save a running workout first.
       guard self.session === workoutSession else { return }
-      self.stateChanged(toState, date: date)
+      var s = self.state
+      s.on = false
+      if s.recording { s.end = date.timeIntervalSince1970 }
+      self.apply(s)
     }
   }
 
@@ -297,33 +394,29 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
   }
 
   nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didReceiveDataFromRemoteWorkoutSession data: [Data]) {
-    Task { @MainActor in self.received(data) }
+    let states = data.compactMap { try? JSONDecoder().decode(WatchMessage.self, from: $0).state }
+    Task { @MainActor in for s in states { self.received(s) } }
   }
 
   nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didDisconnectFromRemoteDeviceWithError error: Error?) {
     Task { @MainActor in
-      guard self.session === workoutSession else { return }
-      self.setPhoneConnected(false)
+      if self.session === workoutSession { self.mirrored = false }
     }
   }
 }
 
-extension WorkoutManager: HKLiveWorkoutBuilderDelegate {
-  nonisolated func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
-    Task { @MainActor in self.collected(collectedTypes) }
-  }
-
-  nonisolated func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {}
-}
-
 extension WorkoutManager: WCSessionDelegate {
-  nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
+  nonisolated func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+    Task { @MainActor in self.send() }
+  }
 
   nonisolated func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
-    Task { @MainActor in self.receivedCommand(message) }
+    let state = WatchMessage.decode(message)?.state
+    Task { @MainActor in self.received(state) }
   }
 
-  nonisolated func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
-    Task { @MainActor in self.receivedCommand(userInfo) }
+  nonisolated func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+    let state = WatchMessage.decode(applicationContext)?.state
+    Task { @MainActor in self.received(state) }
   }
 }

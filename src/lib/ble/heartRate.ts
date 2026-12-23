@@ -12,7 +12,32 @@ export const HR_UUID = { service: 0x180d, measurement: 0x2a37 };
 export const COMPANION_UUID = {
   service: 'fbd74837-db3d-4d39-baae-b76bc721e8da',
   control: 'be670192-7469-4d4f-bd20-9e54c4106bde',
+  /** read: state of the phone and the watch as JSON (`CompanionStatus`), from build 14 of the iPhone app */
+  status: '7c6b0b0e-3b7e-4f4b-9c4c-6c5b5d0e8a21',
 };
+
+/** What the companion app says about itself and the watch. */
+export interface CompanionStatus {
+  /** build of the iPhone app and of the watch app (missing until the watch was heard) */
+  build: string;
+  watch?: string;
+  /** Connect is on */
+  on: boolean;
+  /** the iPhone app is in the foreground (false: iPhone locked, or another app open) */
+  fg: boolean;
+  paired: boolean;
+  installed: boolean;
+  /** heart rate the phone has, 0 without a recent one; `age` in seconds since it was measured */
+  bpm: number;
+  age?: number;
+  /** seconds since the watch was heard */
+  seen?: number;
+  /** the watch records the workout the browser started */
+  rec: boolean;
+  /** messages from the watch per channel: mirrored workout session, WatchConnectivity */
+  mirror: number;
+  wc: number;
+}
 
 export interface HrMeasurement {
   /** beats per minute; 0 when the strap reports no value */
@@ -56,7 +81,7 @@ export interface HrState {
 export const hr: HrState = { source: null, connected: false, bpm: 0, at: 0, rr: [] };
 export const hrConn = makeConnStore();
 /** Hook: the strap connection was lost (banner in the workout). */
-export const hrHooks: { onLost: () => void } = { onLost: () => {} };
+export const hrHooks: { onLost: () => void; onValue: (bpm: number, t: number) => void } = { onLost: () => {}, onValue: () => {} };
 
 /** Apply one measurement. Readings without skin contact or with 0 bpm are ignored. */
 export function hrIn(m: HrMeasurement, state: HrState = hr, t: number = now()) {
@@ -71,7 +96,7 @@ export function currentHr(state: HrState = hr, t: number = now()): number | null
 }
 
 /* Minimal types for Web Bluetooth (not part of lib.dom). */
-interface BleChar extends EventTarget { value: DataView; startNotifications(): Promise<BleChar>; writeValue(v: BufferSource): Promise<void> }
+interface BleChar extends EventTarget { value: DataView; startNotifications(): Promise<BleChar>; readValue(): Promise<DataView>; writeValue(v: BufferSource): Promise<void> }
 interface BleService { getCharacteristic(u: number | string): Promise<BleChar> }
 interface BleServer { getPrimaryService(u: number | string): Promise<BleService> }
 interface BleDevice extends EventTarget { name?: string; gatt: { connect(): Promise<BleServer>; disconnect?(): void } }
@@ -108,7 +133,15 @@ export async function hrConnect(noBluetooth: string) {
   await setup();
 }
 
-const onMeasurement = (e: Event) => hrIn(parseHeartRate((e.target as unknown as BleChar).value));
+const onMeasurement = (e: Event) => {
+  const m = parseHeartRate((e.target as unknown as BleChar).value), t = now();
+  link.heardAt = t;
+  hrIn(m, hr, t);
+  if (m.bpm > 0) hrHooks.onValue(m.bpm, t);
+};
+
+/** Health of the running connection: last notification, failed writes in a row, last look at the status. */
+const link = { heardAt: 0, failed: 0, checkedAt: 0 };
 
 async function setup() {
   const device = strap.device!;
@@ -120,10 +153,13 @@ async function setup() {
     ch.removeEventListener('characteristicvaluechanged', onMeasurement);
     ch.addEventListener('characteristicvaluechanged', onMeasurement);
     await ch.startNotifications();
-    companion.control = null;
+    companion.control = null; companion.status = null;
     try {
-      companion.control = await (await server.getPrimaryService(COMPANION_UUID.service)).getCharacteristic(COMPANION_UUID.control);
+      const service = await server.getPrimaryService(COMPANION_UUID.service);
+      companion.control = await service.getCharacteristic(COMPANION_UUID.control);
+      companion.status = await service.getCharacteristic(COMPANION_UUID.status).catch(() => null);
     } catch { /* a normal strap */ }
+    link.heardAt = link.checkedAt = now(); link.failed = 0;
     hr.source = 'ble'; hr.connected = true;
     if (companion.control && companion.pendingEnd) void companionCommand('end');
     if (companion.control) startKeepAlive();
@@ -137,19 +173,49 @@ async function setup() {
 /** Control channel to the RowApp companion app, if the connected "strap" is one.
  *  `pendingEnd`: an "end" that could not be delivered (connection lost at that moment); sent after the reconnect,
  *  so the watch workout never keeps running after the rowing workout. */
-const companion: { control: BleChar | null; pendingEnd: boolean } = { control: null, pendingEnd: false };
+const companion: { control: BleChar | null; status: BleChar | null; pendingEnd: boolean } = { control: null, status: null, pendingEnd: false };
 
 /** The write in flight. Web Bluetooth rejects a second GATT operation while one is running, so writes queue up. */
 let writing: Promise<void> | null = null;
 
-function writeCommand(c: BleChar, cmd: 'start' | 'end' | 'ping'): Promise<void> {
-  const write = () => c.writeValue(new TextEncoder().encode(JSON.stringify({ cmd })));
+function writeCommand(c: BleChar, cmd: 'start' | 'end' | 'ping', test = false): Promise<void> {
+  const write = () => c.writeValue(new TextEncoder().encode(JSON.stringify(test ? { cmd, test } : { cmd })));
   // Without a write in flight this starts synchronously: "end" on `pagehide` has no time to wait.
   const p = writing ? writing.then(write, write) : write();
   writing = p;
   const done = () => { if (writing === p) writing = null; };
   p.then(done, done);
   return p;
+}
+
+/** Is the connected "strap" the RowApp companion app? */
+export const isCompanion = () => hr.connected && hr.source === 'ble' && !!companion.control;
+
+/** Ask the companion app for its state; null for a normal strap, an older app, or when it does not answer. */
+export async function companionStatus(): Promise<CompanionStatus | null> {
+  const c = companion.status;
+  if (!c || !hr.connected) return null;
+  const read = () => c.readValue();
+  const p = writing ? writing.then(read, read) : read();
+  const settled = p.then(() => {}, () => {});
+  writing = settled;
+  void settled.then(() => { if (writing === settled) writing = null; });
+  try { return JSON.parse(new TextDecoder().decode(await p)) as CompanionStatus; } catch { return null; }
+}
+
+/** The connection can look alive while nothing arrives any more (the phone app was restarted, its services were added
+ *  again). If the phone has a heart rate that does not get here, or writes keep failing, connect anew. */
+const SILENT_MS = 10_000;
+async function checkLink() {
+  const t = now(), device = strap.device;
+  if (link.failed < 3) {
+    if (!companion.status || t - link.heardAt < SILENT_MS || t - link.checkedAt < SILENT_MS) return;
+    link.checkedAt = t;
+    const s = await companionStatus();
+    if (!s || s.bpm <= 0 || now() - link.heardAt < SILENT_MS) return;
+  }
+  link.failed = 0;
+  if (device === strap.device) device?.gatt.disconnect?.(); // the reconnect follows in onDisconnect
 }
 
 /** How often the companion app is pinged; well below HR_STALE_MS, so one lost ping doesn't blank the heart rate. */
@@ -164,7 +230,10 @@ function startKeepAlive() {
     const c = companion.control;
     if (!c || writing) return;
     if (companion.pendingEnd) void companionCommand('end');
-    else writeCommand(c, 'ping').catch(() => { /* the next ping or the reconnect follows */ });
+    else {
+      writeCommand(c, 'ping').then(() => { link.failed = 0; }, () => { link.failed++; }); // the next ping or the reconnect follows
+      void checkLink();
+    }
   }, KEEPALIVE_MS);
 }
 
@@ -173,8 +242,9 @@ function stopKeepAlive() {
   keepAlive = null;
 }
 
-/** Send a command to the companion app (no-op for normal straps). `start`/`end` run the Apple Watch workout. */
-export async function companionCommand(cmd: 'start' | 'end') {
+/** Send a command to the companion app (no-op for normal straps). `start`/`end` run the Apple Watch workout; with
+ *  `test` the watch behaves the same but saves nothing. */
+export async function companionCommand(cmd: 'start' | 'end', test = false) {
   if (cmd === 'start') companion.pendingEnd = false;
   const c = companion.control;
   if (!c || !hr.connected || hr.source !== 'ble') {
@@ -182,7 +252,7 @@ export async function companionCommand(cmd: 'start' | 'end') {
     return;
   }
   try {
-    await writeCommand(c, cmd);
+    await writeCommand(c, cmd, test);
     if (cmd === 'end') companion.pendingEnd = false;
   } catch (e) {
     if (cmd === 'end') companion.pendingEnd = true;
@@ -190,17 +260,24 @@ export async function companionCommand(cmd: 'start' | 'end') {
   }
 }
 
+let reconnecting = false;
+
 async function onDisconnect() {
   hr.connected = false;
-  companion.control = null;
+  companion.control = null; companion.status = null;
   stopKeepAlive();
   hrConn.set('lost');
   hrHooks.onLost();
-  for (let i = 0; i < 10 && strap.wanted && !hr.connected; i++) {
-    await new Promise((r) => setTimeout(r, 1500));
-    if (!strap.wanted || hr.source !== 'ble') return;
-    try { await setup(); } catch { /* next attempt */ }
-  }
+  if (reconnecting) return;
+  reconnecting = true;
+  try {
+    // keep trying: the phone may be out of reach for a while in the middle of a workout
+    for (let i = 0; strap.wanted && !hr.connected; i++) {
+      await new Promise((r) => setTimeout(r, i < 10 ? 1500 : 5000));
+      if (!strap.wanted || hr.source !== 'ble') return;
+      try { await setup(); } catch { /* next attempt */ }
+    }
+  } finally { reconnecting = false; }
 }
 
 /** Rest and simulated maximum heart rate of the simulation (bpm). */

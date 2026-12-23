@@ -96,8 +96,9 @@ Health Connect (Android) is better here: `ExerciseSessionRecord` with `EXERCISE_
    Check: RowApp in Chrome (Mac, Android, Windows) connects with the existing "connect heart rate" button,
    reconnect works, behavior with the app in the background.
 2. **11.2 Watch heart rate:** Connect in the phone app starts a heart-rate-only session on the watch (an
-   HKWorkoutSession that is never saved), mirrored to the iPhone, real heart rate over 0x180D. The browser's first
-   strokes replace it with the indoor rowing workout, its end saves the workout. This is the HeartCast replacement.
+   HKWorkoutSession), sent to the iPhone over two channels, real heart rate over 0x180D. The session runs until Stop; the
+   browser's first strokes and its end only mark the part that is saved as the indoor rowing workout (since build 14, see
+   `mobile/AGENTS.md`). This is the HeartCast replacement.
 3. **11.3 Workout to Apple Health:** RowApp BLE service (`live`, `control`, `status`); web app sends the values
    when the phone offers the service; the watch adds distance/speed/kcal and saves one workout. Test the
    power question. Show "saved to Apple Health" in the results.

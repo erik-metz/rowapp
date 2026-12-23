@@ -1,7 +1,7 @@
 /** Technique texts: types for the `technique` section of the locale files and the spoken sentences built from them. */
 import type { CoachStyle } from '../coach/phrases';
 import { drillById, type CheckKind, type DrillId } from './catalog';
-import type { TechEvent, TechState } from './engine';
+import { slotSteps, type TechEvent, type TechState } from './engine';
 
 /** One-sentence explanation and one reminder sentence of a drill. */
 export interface DrillCue { cue: string; remind: string }
@@ -60,8 +60,7 @@ export function techPrefetch(t: TechniqueTexts, style: CoachStyle | undefined, s
     if (!id) return;
     if (!slot.steps) say({ type: 'preview', drill: id });
     say({ type: 'start', drill: id });
-    const f = drillById(id).format;
-    const steps = slot.steps ?? ('steps' in f ? f.steps : null);
+    const steps = slotSteps(slot, id);
     if (steps) steps.forEach((s, k) => say({ type: 'stage', n: k + 1, drill: s.drill, strokes: s.strokes }));
     else say({ type: 'remind', drill: id });
     say({ type: 'end', drill: id });

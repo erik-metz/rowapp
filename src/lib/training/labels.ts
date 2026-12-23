@@ -15,9 +15,9 @@ export const planLabel = (mode: Mode, amount: number, int: Intensity, m: Message
  *  falls back to the label saved with it (older entries, unknown keys). */
 export function runLabel(run: { key: string; label: string }, m: Messages, fmt: Fmt): string {
   if (run.key === 'test') return planLabel('test', 0, 'mod', m, fmt);
-  const [mode, amount, int, tech] = run.key.split('|');
+  const [mode, amount, int, ...flags] = run.key.split('|');
   if ((mode === 'time' || mode === 'dist') && Number(amount) > 0 && (int === 'easy' || int === 'mod' || int === 'hard')) {
-    return planLabel(mode, Number(amount), int, m, fmt) + (tech === 'tech' ? m.technique.ui.historySuffix : '');
+    return planLabel(mode, Number(amount), int, m, fmt) + (flags.includes('tech') ? m.technique.ui.historySuffix : '');
   }
   return run.label;
 }

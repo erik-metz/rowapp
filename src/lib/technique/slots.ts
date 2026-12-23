@@ -1,10 +1,12 @@
 /** Technique slots (Plan 10): where in the workout drills may run. Pure – the plan itself stays unchanged
- *  (golden tests), the slots are a separate list in plan time. For distance workouts plan time is coach time,
- *  so the slots follow the coach distance like the sprints do. */
+ *  (golden tests), the slots are a separate list in plan time, which is the workout clock. */
 import type { Plan, Segment } from '../training/plan';
 import { cooldownSteps, warmupSteps, type DrillPhase, type DrillStep } from './catalog';
 import type { Frequency, TechniqueSettings } from './settings';
-import { PREVIEW_SEC } from './engine';
+
+/** Seconds of plan time before a drill (not the build-up sequences) when it is announced and explained, so there is
+ *  time to listen before doing it. Slots keep this much room free of sprints and other drills (technique/slots.ts). */
+export const PREVIEW_SEC = 60;
 
 export interface TechSlot {
   /** plan time (s) */
@@ -15,11 +17,19 @@ export interface TechSlot {
   seg: number;
   /** Plan 7 build-up / reverse sequence instead of a picked drill */
   steps?: DrillStep[];
+  /** distance workouts: after the (estimated) end of the main part, so not rowed */
+  skip?: boolean;
 }
 
-/** Length of a drill slot in the main part (90 s: long enough to get into a drill); shorter in recovery segments. */
-export const SLOT_SEC = 90;
-export const REST_SLOT_SEC = 45;
+/** Plan 7 cool-down: when its reverse stages start, so that arms only is reached shortly before the end. */
+export function coolStart(plan: Plan, steps: DrillStep[]): number {
+  const need = (steps.reduce((n, s) => n + s.strokes, 0) * 60) / COOL_SPM + 20;
+  return Math.max(plan.total - plan.cool, plan.total - need);
+}
+
+/** Length of a drill slot in whole minutes: two in the main part (time to get into a drill), one in recovery segments. */
+export const SLOT_SEC = 120;
+export const REST_SLOT_SEC = 60;
 /** Between the end of a hard segment and a drill announcement: room for "sprint done". */
 export const PREVIEW_PAD = 5;
 /** no drill in the last 20 s before a sprint; after a sprint only once its announcement (`PREVIEW_SEC`) fits after it */
@@ -130,10 +140,7 @@ export function planSlots(plan: Plan, t: Pick<TechniqueSettings, 'on' | 'freq' |
     slots.unshift({ start: 0, dur: plan.warm, phase: 'warm', seg: 0, steps: warmupSteps(t.warmupLen) });
     if (isTest) return slots;
     const cool = cooldownSteps(t.warmupLen);
-    const counted = cool.reduce((n, s) => n + s.strokes, 0);
-    // full slide easy first, then the stages, so that arms only is reached shortly before the end
-    const need = (counted * 60) / COOL_SPM + 20;
-    const start = Math.max(mainEnd, plan.total - need);
+    const start = coolStart(plan, cool);
     slots.push({ start, dur: plan.total - start, phase: 'cool', seg: segIdx(start), steps: cool });
   }
   return slots;

@@ -26,6 +26,7 @@ localStorage). With an account (Neon Auth) they are also stored in Neon Postgres
 | `POST /api/workouts/{clientId}/finish` | final upload; updates the personal best |
 | `GET/POST /api/tests` | step tests |
 | `DELETE /api/tests/{clientId}` | delete one step test (the history page deletes workouts and tests in the account and in this browser) |
+| `PUT /api/diagnostics` | results of the test mode, replaced while it runs (table `Diagnostic`: steps, heart-rate gaps, raw strokes) |
 | `POST /api/import` | one batch (≤ 10 workouts) of the local history; idempotent by client id |
 | `GET /api/bests` | personal best per plan key with its track (ghost boat) |
 | `GET /api/export` | everything as one JSON file |
