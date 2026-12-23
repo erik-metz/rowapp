@@ -64,9 +64,9 @@ interface IntensityDef {
 /** Average load of the moderate main part as a share of the steady power (prototype: 0.95). */
 export const MOD_BASE = 0.85;
 
-/** Session structure (docs/training-load.md, "Session structure"). The chosen time or distance is the main part
- *  (green, with drills and sprints); a warm-up before it and a cool-down after it come on top. Everything runs on the
- *  clock in whole minutes, also in distance workouts.
+/** Session structure (docs/training-load.md, "Session structure"). A chosen time is the whole workout,
+ *  with warm-up and cool-down; a chosen distance is the main part (green, with drills and sprints), and they come on
+ *  top. Everything runs on the clock in whole minutes, also in distance workouts.
  *
  *  The main part starts with a ramp of two steps. The low stroke rates also get the lower watts, so that the work per
  *  stroke stays about the same: a fixed wattage at a lower rate means pulling harder on every stroke, and that tired
@@ -87,6 +87,10 @@ export const INTENSITY: Record<Intensity, IntensityDef> = {
 export const warmupSec = (mainSec: number) => clamp(Math.round((mainSec * 0.12) / 60) * 60, 180, 420);
 /** Cool-down after the main part: 10 % of it in whole minutes, 2–5 min. */
 export const cooldownSec = (mainSec: number) => clamp(Math.round((mainSec * 0.1) / 60) * 60, 120, 300);
+/** Warm-up and cool-down within a workout of `total` seconds: the same shares of the total; a short workout gets less
+ *  than the usual minimum (about 20 % and 15 %, at least a minute each), so that a main part remains. */
+const within = (sec: number, total: number, share: number) => Math.min(sec, Math.max(60, Math.round((total * share) / 60) * 60));
+
 /** Ramp-up at the start of the main part: 15 % of it in whole minutes, 2–6 min; none under 15 min. */
 export const rampSec = (mainSec: number) => (mainSec < 900 ? 0 : clamp(Math.round((mainSec * 0.15) / 60) * 60, 120, 360));
 
@@ -129,10 +133,9 @@ function mainSegs(mainSec: number, cfg: IntensityDef, length = mainSec): Segment
 }
 
 /** Plan around a main part of `mainSec`, without target watts (finalizePlan adds them). */
-export function buildPlan(mainSec: number, intensity: Intensity, around = mainSec): Plan {
+export function buildPlan(mainSec: number, intensity: Intensity, around = mainSec, warm = warmupSec(around), cool = cooldownSec(around)): Plan {
   const cfg = INTENSITY[intensity];
   const S = Math.max(60, Math.round(mainSec));
-  const warm = warmupSec(around), cool = cooldownSec(around);
   const plan: Plan = {
     segs: [
       ...cfg.warm.map(([pf, spm], i) => newSeg('warm', 'warm', warm / cfg.warm.length, pf, spm, i + 1, cfg.warm.length)),
@@ -207,7 +210,10 @@ export function makeTestPlan(ref: number): Plan {
 
 export function makePlan(mode: Mode, amount: number, intensity: Intensity, ref: number): Plan {
   if (mode === 'test') return makeTestPlan(ref);
-  if (mode === 'time') return finalizePlan(buildPlan(amount * 60, intensity), ref);
+  if (mode === 'time') {
+    const total = amount * 60, warm = within(warmupSec(total), total, 0.2), cool = within(cooldownSec(total), total, 0.15);
+    return finalizePlan(buildPlan(total - warm - cool, intensity, total, warm, cool), ref);
+  }
   // distance: a main part in which the coach boat covers exactly the distance. The warm-up and cool-down only depend on
   // the distance (at 2:30 /500 m), so that two runs of the same distance can be compared.
   const cfg = INTENSITY[intensity], around = amount * 0.3;
@@ -245,6 +251,6 @@ export const segAt = (plan: Plan, t: number) => {
 };
 
 export const AMOUNTS: Record<'time' | 'dist', number[]> = { time: [15, 20, 30, 45, 60], dist: [1000, 2000, 5000, 10000] };
-/** Key for personal bests / the ghost boat (also stored in the history). `net`: the amount is the main part, without the
- *  warm-up and cool-down (since 2026-12-23), so older runs are not compared with it. */
-export const planKey = (mode: Mode, amount: number, int: Intensity) => (mode === 'test' ? 'test' : `${mode}|${amount}|${int}|net`);
+/** Key for personal bests / the ghost boat (also stored in the history). `net`: the distance is the main part, without
+ *  the warm-up and cool-down (since 2026-12-23), so older runs are not compared with it. */
+export const planKey = (mode: Mode, amount: number, int: Intensity) => (mode === 'test' ? 'test' : `${mode}|${amount}|${int}${mode === 'dist' ? '|net' : ''}`);

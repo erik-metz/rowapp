@@ -393,15 +393,15 @@ describe("Workout with technique drills (simulation)", () => {
   it("technique off: the workout is unchanged (no drills, plain key)", () => {
     const { game, said, bestKey } = run(undefined, 1, 10);
     expect(game.s.tech).toBeNull();
-    expect(bestKey).toBe("time|10|mod|net");
+    expect(bestKey).toBe("time|10|mod");
     expect(said.some((x) => x.startsWith("Technique"))).toBe(false);
   });
 
   it("drills run, mute the power/rate/technique hints, score a bonus and are excluded from on-target %", () => {
     // rowing at 60 % of the target: outside drills the coach keeps asking for more pressure
     const { game, said, hintsInDrill, bestKey, recorded } = run(tech({ freq: "many" }), 0.6, 20);
-    expect(bestKey).toBe("time|20|mod|net|tech");
-    expect(game.s.key).toBe("time|20|mod|net|tech");
+    expect(bestKey).toBe("time|20|mod|tech");
+    expect(game.s.key).toBe("time|20|mod|tech");
     const done = game.s.tech!.done;
     expect(done.length).toBeGreaterThanOrEqual(3);
     expect(recorded).toEqual(done.map((d) => d.id));
