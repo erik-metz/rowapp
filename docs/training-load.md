@@ -75,16 +75,16 @@ What the literature and rowing practice say:
 
 Now (`training/plan.ts`; changed again after the 5 km of 2026-12-23):
 
-**The chosen time or distance is the main part.** Warm-up and cool-down come on top, and everything runs on the clock
-in whole minutes, also in distance workouts: only the end of the main part depends on the distance rowed, and the whole
+**A chosen time is the whole workout, with warm-up and cool-down. A chosen distance is the main part**, and they come on
+top. Everything runs on the clock in whole minutes, also in distance workouts: only the end of the main part depends on the distance rowed, and the whole
 cool-down follows it. Until then the plan shows an estimate from the pace so far (`Game.fitDistance`).
 
 | Phase | Length | Load (share of the steady power `ref`), moderate |
 |---|---|---|
-| Warm-up | 12 % of the main part, 3–7 min | 40 → 50 → 60 % at 18 strokes/min |
+| Warm-up | 12 % of the time (distance: of the main part), 3–7 min; less under 15 min | 40 → 50 → 60 % at 18 strokes/min |
 | Ramp-up | 15 % of the main part, 2–6 min, two steps; none under 15 min | 66 % at 18, 74 % at 20 |
 | Main | the rest of the chosen time or distance | 3 min at 78 % / 20 strokes/min, 2 min at 86 % / 22, 1 min at 120 % / 26, 1 min easy |
-| Cool-down | 10 % of the main part, 2–5 min | 50 → 40 % at 18 |
+| Cool-down | 10 % likewise, 2–5 min | 50 → 40 % at 18 |
 
 Technique drills last two minutes (one in recovery segments); only drills that name a number of strokes (such as
 "10 power strokes") end after those.

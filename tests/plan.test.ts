@@ -79,9 +79,9 @@ describe("Session structure", () => {
 });
 
 describe("Plan generation – properties", () => {
-  it("30 min moderate: 30 min of main part, plus 4 min warm-up and 3 min cool-down, numbered sprints", () => {
+  it("30 min moderate: 30 min in all, with 4 min warm-up and 3 min cool-down, numbered sprints", () => {
     const p = makePlan("time", 30, "mod", 40);
-    expect(p.total).toBeCloseTo(1800 + 240 + 180);
+    expect(p.total).toBeCloseTo(1800);
     expect(p.warm).toBe(240);
     expect(p.cool).toBe(180);
     const sprints = p.segs.filter((s) => s.kind === "sprint");
@@ -95,6 +95,17 @@ describe("Plan generation – properties", () => {
     expect(p.warm).toBe(180);
     expect(p.cool).toBe(120);
     expect(p.segs.some((s) => s.name === "ramp")).toBe(false);
+  });
+  it("a chosen time is the whole workout, with a main part in it, also when it is short", () => {
+    for (const int of INTS) for (const min of [3, 5, 7, 10, 15, 20, 30, 45, 60, 90, 240]) {
+      const p = makePlan("time", min, int, 100);
+      expect(p.total).toBeCloseTo(min * 60);
+      expect(p.warm % 60).toBe(0);
+      expect(p.cool % 60).toBe(0);
+      expect(p.warm).toBeGreaterThanOrEqual(60);
+      expect(p.cool).toBeGreaterThanOrEqual(60);
+      expect(mainEnd(p) - p.warm).toBeGreaterThanOrEqual(p.total / 3 - 1);
+    }
   });
   it("segments follow each other without gaps", () => {
     for (const int of INTS) {
