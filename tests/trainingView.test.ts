@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { computeZone } from "@/lib/training/zones";
-import { makePlan, makeTestPlan, type SegKind } from "@/lib/training/plan";
+import { makePlan, setMainEnd, makeTestPlan, type SegKind } from "@/lib/training/plan";
 import type { TestState } from "@/lib/training/game";
 import de from "@/lib/i18n/locales/de";
 import { migrateSettings } from "@/lib/training/settings";
@@ -97,17 +97,18 @@ describe("Training view – content", () => {
 
   it("segment info: progress, time left and the next segment", () => {
     const plan = makePlan("time", 20, "mod", 50);
-    const i = segmentInfo(plan, 10, "time");
+    const i = segmentInfo(plan, 10);
     expect(i.index).toBe(0);
     expect(i.left).toBeCloseTo(plan.segs[0].dur - 10);
     expect(i.next).toBe(plan.segs[1]);
     expect(i.frac).toBeCloseTo(10 / plan.segs[0].dur);
-    // distance workouts: the warm-up counts down in seconds (it runs on the clock), the rest in metres
+    // distance workouts run on the clock too; only the last segment before the cool-down ends with the distance
     const dp = makePlan("dist", 2000, "mod", 50);
-    expect(segmentInfo(dp, 30, "dist").unit).toBe("s");
-    const d = segmentInfo(dp, dp.warm + 30, "dist");
-    expect(d.unit).toBe("m");
-    expect(Math.abs(segmentInfo(dp, dp.warm + 30, "dist", 2).left - d.left / 2)).toBeLessThanOrEqual(1);
+    expect(segmentInfo(dp, 30, 2000).unit).toBe("s");
+    expect(segmentInfo(dp, dp.warm + 30, 1900).unit).toBe("s");
+    setMainEnd(dp, dp.warm + 400, 50);
+    expect(segmentInfo(dp, dp.total - dp.cool - 5, 21)).toMatchObject({ unit: "m", left: 21 });
+    expect(segmentInfo(dp, dp.total - 5, null).unit).toBe("s");
   });
 
   it("force fields: the faulty region orange, all green when clean", () => {
@@ -168,7 +169,7 @@ describe("step test goal line", () => {
 describe("workout timeline", () => {
   it("normal plans: all segments, the marker at the plan time", () => {
     const p = makePlan("time", 30, "mod", 50);
-    const v = timelineView(p, null, 900);
+    const v = timelineView(p, null, p.total / 2);
     expect(v.segs).toHaveLength(p.segs.length);
     expect(v.frac).toBeCloseTo(0.5);
   });

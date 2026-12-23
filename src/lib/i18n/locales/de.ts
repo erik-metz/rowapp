@@ -266,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'Technik',
     include: 'Technikübungen einbauen',
-    includeNote: "Übungen in den ruhigen Phasen: Eine Minute vorher erklärt der Trainer, wie sie geht, worauf du achtest und wozu sie dient. Dann ruderst du sie etwa 90 Sekunden oder 20 Schläge lang.",
+    includeNote: "Übungen in den ruhigen Phasen: Eine Minute vorher erklärt der Trainer, wie sie geht, worauf du achtest und wozu sie dient. Dann ruderst du sie zwei Minuten lang.",
     freq: { few: 'selten', normal: 'normal', many: 'oft' },
     levels: { basic: 'Grundlagen', advanced: 'Fortgeschritten' },
     optIn: 'Auch Übungen mit geschlossenen Augen und ohne Fußgurte',

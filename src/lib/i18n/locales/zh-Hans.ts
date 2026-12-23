@@ -266,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: '技术',
     include: '加入技术练习',
-    includeNote: "在平稳阶段加入练习：每个练习开始前一分钟，教练会讲解做法、注意点和目的。然后你练习大约90秒或20桨。",
+    includeNote: "在平稳阶段加入练习：每个练习开始前一分钟，教练会讲解做法、注意点和目的。然后你练习两分钟。",
     freq: { few: '少', normal: '正常', many: '多' },
     levels: { basic: '基础', advanced: '进阶' },
     optIn: '也包括闭眼和松开脚带的练习',

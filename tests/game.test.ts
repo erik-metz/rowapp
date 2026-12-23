@@ -5,12 +5,13 @@ import { forces, forcesIn } from "@/lib/analysis/forces";
 import { simCurve } from "@/lib/analysis/curve";
 import { speedFromPower } from "@/lib/format";
 import { summarize } from "@/lib/training/result";
-import { TEST_COOL_SEC } from "@/lib/training/plan";
+import { mainEnd, TEST_COOL_SEC } from "@/lib/training/plan";
 import { history, simRuns, tests } from "@/lib/training/history";
 import { makeFmt } from "@/lib/format";
 import de from "@/lib/i18n/locales/de";
 import en from "@/lib/i18n/locales/en";
 import type { Messages } from "@/lib/i18n";
+import type { TechniqueSettings } from "@/lib/technique/settings";
 import { rng } from "./prototype";
 
 /** Smoke test: a whole simulated workout through the game logic (without a browser). */
@@ -20,7 +21,7 @@ describe("Game flow (simulation)", () => {
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
   function run(mode: "time" | "test" | "dist", amount: number, level: (t: number) => number, m: Messages = de,
-    extra: { hr?: () => number | null; lastTestMap?: () => number | null; stopAt?: number } = {}) {
+    extra: { hr?: () => number | null; lastTestMap?: () => number | null; stopAt?: number; technique?: TechniqueSettings; onGame?: (g: Game) => void } = {}) {
     const said: string[] = [];
     let finished: boolean | null = null;
     const game = new Game({
@@ -32,10 +33,11 @@ describe("Game flow (simulation)", () => {
     deviceHooks.onStroke = () => game.onStroke();
     forces.onCurve = (a) => game.onCurve(a, forces.analyses);
     Object.assign(dev, { source: "sim", connected: true, distance: 0, strokes: 0, lastActivity: 0, lastDistAt: 0, power: 0, spm: 0 });
-    game.start({ mode, amount, intensity: "mod", ref: 40, best: false, voice: true, coachStyle: "friendly" });
+    game.start({ mode, amount, intensity: "mod", ref: 40, best: false, voice: true, coachStyle: "friendly", technique: extra.technique });
+    extra.onGame?.(game);
     const r = rng(3);
     let dist = 0, strokes = 0, next = 1000;
-    for (clock = 0; clock < 40 * 60 * 1000 && finished === null; clock += 50) {
+    for (clock = 0; clock < 90 * 60 * 1000 && finished === null; clock += 50) {
       vi.advanceTimersByTime(50);
       const tg = game.currentTarget();
       if (extra.stopAt != null && game.s.elapsed >= extra.stopAt) { game.tick(); continue; } // stops rowing
@@ -70,20 +72,48 @@ describe("Game flow (simulation)", () => {
     expect(res.rows[0].label).toBe("Warm-up 1/3");
   });
 
-  it("distance workout: the warm-up runs on the clock even when rowed slowly, the rest follows the distance", () => {
-    // half the target power in the warm-up (much less distance than planned), on target afterwards
-    const { game, finished } = run("dist", 5000, (t) => (t < 400 ? 0.5 : 1));
-    expect(finished).toBe(false);
-    const s = game.s, plan = s.plan!;
-    expect(plan.warm % 60).toBe(0);
-    const lastWarm = s.strokeLog.filter((x) => x.seg === "warm").at(-1)!.t;
-    const firstAfter = s.strokeLog.find((x) => x.seg !== "warm")!.t;
-    expect(lastWarm).toBeLessThan(plan.warm + 0.1);
-    expect(firstAfter).toBeLessThan(plan.warm + 5);
-    // the plan still ends exactly at the finish: the cool-down is rowed, and the workout ends at 5000 m
-    expect(s.strokeLog.some((x) => x.seg === "cool")).toBe(true);
-    expect(game.dist()).toBeGreaterThanOrEqual(5000);
-    expect(game.planTime()).toBeGreaterThanOrEqual(plan.total - 1);
+  for (const [name, level] of [["on target", 1], ["much slower", 0.45], ["faster", 1.6]] as const) {
+    it(`distance workout, ${name}: warm-up, sprints and cool-down on the clock, 5000 m in the main part`, () => {
+      // a fixed share of what the plan first asked for, also when the targets come down
+      let g: Game | null = null;
+      const { game, finished } = run("dist", 5000, () => level / (g?.currentTarget().seg.ease ?? 1), de, { onGame: (x) => { g = x; } });
+      expect(finished).toBe(false);
+      const s = game.s, plan = s.plan!, end = mainEnd(plan);
+      expect(s.mainDone).toBe(true);
+      expect(plan.warm % 60).toBe(0);
+      // the chosen distance is rowed without the warm-up, then the whole cool-down follows
+      const at = (t: number) => s.track.filter(([x]) => x <= t).at(-1)![1];
+      expect(Math.abs(at(end) - at(plan.warm) - 5000)).toBeLessThan(25);
+      expect(s.elapsed).toBeGreaterThanOrEqual(end + plan.cool);
+      expect(s.elapsed).toBeLessThan(end + plan.cool + 1);
+      // every segment that was rowed to its end kept its planned minutes
+      for (const x of plan.segs) if (x.kind === "sprint" && x.start + x.dur < end - 1) expect(x.dur).toBe(60);
+      expect(s.segStats).toHaveLength(Math.max(s.segStats.length, plan.segs.length));
+      expect(plan.segs.filter((x) => x.kind === "cool").map((x) => s.segStats[plan.segs.indexOf(x)].strokes).every((n) => n > 5)).toBe(true);
+    });
+  }
+
+  it("distance workout with drills: whole minutes, none after the finish, the cool-down sequence still runs", () => {
+    const { game } = run("dist", 5000, () => 1.3, en, { technique: { on: true, freq: "many", level: "basic", optIn: false, warmup: true, warmupLen: "normal", select: "random", chosen: [] } });
+    const done = game.s.tech!.done, end = mainEnd(game.s.plan!);
+    expect(done[0].id).toBe("pick-drill");
+    expect(done.at(-1)!.id).toBe("reverse-pick");
+    const main = done.slice(1, -1);
+    expect(main.length).toBeGreaterThan(1);
+    for (const d of main) expect(d.start + d.dur).toBeLessThanOrEqual(end + 0.2);
+    expect(main.filter((d) => Math.abs(d.dur - 120) < 0.2).length).toBeGreaterThanOrEqual(main.length - 1);
+  });
+
+  it("steady targets that stay out of reach come down for the rest of the workout", () => {
+    // 85 % of what the plan first asks for, whatever the target becomes
+    let g: Game | null = null;
+    const { game } = run("time", 30, () => { const seg = g?.currentTarget().seg; return 0.85 / (seg?.ease ?? 1); }, de, { onGame: (x) => { g = x; } });
+    const base = game.s.plan!.segs.filter((x) => x.kind === "base" && x.name === "base");
+    expect(base[0].ease).toBeLessThan(1);
+    expect(base.at(-1)!.ease).toBeGreaterThan(0.8);
+    expect(base.at(-1)!.ease).toBeLessThan(0.95);
+    // on target: nothing changes
+    expect(run("time", 30, () => 1).game.s.plan!.segs.every((x) => x.ease === undefined)).toBe(true);
   });
 
   it("speaks and shows the active language", () => {

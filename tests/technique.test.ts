@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LOCALES, loadMessages } from "@/lib/i18n";
 import { COACH_STYLES } from "@/lib/coach/phrases";
-import { makePlan, coachDistAt, type Intensity, type Plan } from "@/lib/training/plan";
+import { makePlan, type Intensity, type Plan } from "@/lib/training/plan";
 import { DRILLS, DRILL_IDS, DRILL_CATEGORIES, drillById, warmupSteps, cooldownSteps, type DrillId } from "@/lib/technique/catalog";
 import { planSlots, AFTER_SPRINT, BEFORE_SPRINT, SLOT_SEC, type TechSlot } from "@/lib/technique/slots";
 import { eligible, pickDrill, seededRandom, type SelectContext } from "@/lib/technique/select";
@@ -153,7 +153,7 @@ describe("Slot planner", () => {
       expect(few[1].start).toBeGreaterThanOrEqual(mid);
     }
   });
-  it("many: base phases over 4 min get a drill (easy plan: 280 s base)", () => {
+  it("many: base phases over 4 min get a drill (easy plan: 240 s base)", () => {
     const plan = makePlan("time", 30, "easy", 40);
     const slots = planSlots(plan, tech({ freq: "many" }));
     for (const [i, s] of plan.segs.entries()) if (s.kind === "base" && s.dur > 240) expect(slots.some((x) => x.seg === i)).toBe(true);
@@ -179,11 +179,11 @@ describe("Slot planner", () => {
       }
     }
   });
-  it("distance workouts: slots are in coach time, i.e. placed by coach distance", () => {
+  it("distance workouts: slots inside the main part", () => {
     const plan = makePlan("dist", 5000, "mod", 40);
     const slots = planSlots(plan, tech({ freq: "many" }));
     expect(slots.length).toBeGreaterThan(2);
-    for (const s of slots) expect(coachDistAt(plan, s.start)).toBeLessThan(5000);
+    for (const s of slots) { expect(s.start).toBeGreaterThan(plan.warm); expect(s.start + s.dur).toBeLessThanOrEqual(plan.total - plan.cool + 1e-6); }
   });
   it("warm-up build-up covers the warm-up; the reverse ends the cool-down", () => {
     const plan = makePlan("time", 30, "mod", 40);
@@ -271,20 +271,19 @@ describe("Drill engine", () => {
     expect(techTick(st, plan.warm)).toEqual([{ type: "end", drill: "pick-drill" }]);
     expect(st.active).toBeNull();
   });
-  it("stroke drills end after their strokes with a reminder halfway; timed drills end with the time", () => {
-    const st = createTechState([{ start: 100, dur: 60, phase: "base", seg: 1 }, { start: 300, dur: 60, phase: "base", seg: 3 }], ["catch-pause", "breathing"]);
+  it("drills last as long as their slot with a reminder halfway; drills that name a count end after their strokes", () => {
+    const st = createTechState([{ start: 100, dur: 60, phase: "base", seg: 1 }, { start: 300, dur: 60, phase: "base", seg: 3 }], ["consistency", "breathing"]);
     expect(techTick(st, 30)).toEqual([]);
     // a minute ahead, the drill is announced once
-    expect(techTick(st, 41)).toEqual([{ type: "preview", drill: "catch-pause" }]);
+    expect(techTick(st, 41)).toEqual([{ type: "preview", drill: "consistency" }]);
     expect(techTick(st, 99)).toEqual([]);
-    expect(techTick(st, 100)[0]).toEqual({ type: "start", drill: "catch-pause" });
-    expect(drillTargets({ watt: 50, spm: 22 }, st.active)).toEqual({ watt: 50, spm: 18, power: false });
-    const evs = Array.from({ length: 20 }, (_, k) => techStroke(st, 101 + k * 3)).flat();
-    expect(evs).toEqual([{ type: "remind", drill: "catch-pause" }, { type: "end", drill: "catch-pause" }]);
+    expect(techTick(st, 100)[0]).toEqual({ type: "start", drill: "consistency" });
+    const evs = Array.from({ length: 10 }, (_, k) => techStroke(st, 101 + k * 3)).flat();
+    expect(evs).toEqual([{ type: "remind", drill: "consistency" }, { type: "end", drill: "consistency" }]);
     expect(techTick(st, 300)[0]).toEqual({ type: "start", drill: "breathing" });
     expect(techTick(st, 330)).toEqual([{ type: "remind", drill: "breathing" }]);
     expect(techTick(st, 360)).toEqual([{ type: "end", drill: "breathing" }]);
-    expect(st.done.map((d) => d.id)).toEqual(["catch-pause", "breathing"]);
+    expect(st.done.map((d) => d.id)).toEqual(["consistency", "breathing"]);
   });
   it("speech: name + one sentence; description first for new rowers; prefetch covers every phrase", () => {
     const ev: TechEvent = { type: "start", drill: "hands-away-pause" };
@@ -351,7 +350,7 @@ describe("Workout with technique drills (simulation)", () => {
     game.start({ mode: "time", amount: minutes, intensity: "mod", ref: 40, best: true, voice: true, coachStyle: "friendly", technique: t, device: { type: "water", straps: true }, experience, opponent });
     const r = rng(3);
     let dist = 0, strokes = 0, next = 1000, drillStrokes = 0;
-    for (clock = 0; clock < (minutes + 10) * 60 * 1000 && finished === null; clock += 50) {
+    for (clock = 0; clock < (minutes + 25) * 60 * 1000 && finished === null; clock += 50) {
       vi.advanceTimersByTime(50);
       const tg = game.currentTarget();
       const p = tg.watt * level;
@@ -394,15 +393,15 @@ describe("Workout with technique drills (simulation)", () => {
   it("technique off: the workout is unchanged (no drills, plain key)", () => {
     const { game, said, bestKey } = run(undefined, 1, 10);
     expect(game.s.tech).toBeNull();
-    expect(bestKey).toBe("time|10|mod");
+    expect(bestKey).toBe("time|10|mod|net");
     expect(said.some((x) => x.startsWith("Technique"))).toBe(false);
   });
 
   it("drills run, mute the power/rate/technique hints, score a bonus and are excluded from on-target %", () => {
     // rowing at 60 % of the target: outside drills the coach keeps asking for more pressure
     const { game, said, hintsInDrill, bestKey, recorded } = run(tech({ freq: "many" }), 0.6, 20);
-    expect(bestKey).toBe("time|20|mod|tech");
-    expect(game.s.key).toBe("time|20|mod|tech");
+    expect(bestKey).toBe("time|20|mod|net|tech");
+    expect(game.s.key).toBe("time|20|mod|net|tech");
     const done = game.s.tech!.done;
     expect(done.length).toBeGreaterThanOrEqual(3);
     expect(recorded).toEqual(done.map((d) => d.id));

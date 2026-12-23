@@ -266,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'Techniek',
     include: 'Techniekoefeningen inbouwen',
-    includeNote: "Oefeningen in de rustige fases: een minuut van tevoren legt de coach uit hoe het werkt, waar je op let en waarvoor het dient. Daarna roei je hem ongeveer 90 seconden of 20 halen.",
+    includeNote: "Oefeningen in de rustige fases: een minuut van tevoren legt de coach uit hoe het werkt, waar je op let en waarvoor het dient. Daarna roei je hem twee minuten lang.",
     freq: { few: 'weinig', normal: 'normaal', many: 'veel' },
     levels: { basic: 'basis', advanced: 'gevorderd' },
     optIn: 'Ook oefeningen met de ogen dicht en zonder voetbanden',

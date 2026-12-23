@@ -1,8 +1,8 @@
 /** Technique drill engine (Plan 10 + Plan 7): runs the planned slots during a workout. Pure state + events –
  *  `Game` turns the events into voice, banner and points. */
-import type { Segment } from '../training/plan';
+import type { Plan, Segment } from '../training/plan';
 import { drillById, type DrillId, type DrillStep, type DrillTargets } from './catalog';
-import type { TechSlot } from './slots';
+import { coolStart, PREVIEW_SEC, type TechSlot } from './slots';
 import type { CheckKind } from './catalog';
 import type { DrillSample } from './check';
 
@@ -44,9 +44,7 @@ export interface TechState {
   previewed: number;
 }
 
-/** Seconds of plan time before a drill (not the build-up sequences) when it is announced and explained, so there is
- *  time to listen before doing it. Slots keep this much room free of sprints and other drills (technique/slots.ts). */
-export const PREVIEW_SEC = 60;
+export { PREVIEW_SEC };
 export type TechEvent =
   | { type: 'preview'; drill: DrillId }
   | { type: 'start'; drill: DrillId }
@@ -64,15 +62,21 @@ export function currentDrill(a: ActiveDrill | null): DrillId | null {
   return a.steps ? a.steps[Math.min(a.step, a.steps.length - 1)].drill : a.id;
 }
 
+/** Stages of a sequence in this slot (null = a single drill); the last one runs until the time is up. */
+export function slotSteps(slot: Pick<TechSlot, 'steps'>, id: DrillId): DrillStep[] | null {
+  const f = drillById(id).format;
+  return slot.steps ?? ('steps' in f ? f.steps.map((s, k) => (k < f.steps.length - 1 ? s : { ...s, strokes: 0 })) : null);
+}
+
 function begin(st: TechState, i: number, pt: number): TechEvent[] {
   const slot = st.slots[i], id = st.picks[i];
   st.next = i + 1;
   if (!id) return [];
   const d = drillById(id), f = d.format;
-  const steps = slot.steps ?? ('steps' in f ? f.steps : null);
-  const timed = 'seconds' in f && !slot.steps;
-  const total = steps ? (steps.every((s) => s.strokes > 0) ? steps.reduce((n, s) => n + s.strokes, 0) : null) : 'strokes' in f ? f.strokes : null;
-  const end = slot.start + (timed ? Math.min((f as { seconds: number }).seconds, slot.dur) : slot.dur);
+  const steps = slotSteps(slot, id);
+  // drills last as long as their slot (whole minutes); only the ones whose texts name a count end after it
+  const total = !steps && 'strokes' in f ? f.strokes : null;
+  const end = slot.start + slot.dur;
   st.active = { slot: i, id, steps, step: 0, strokes: 0, stepStrokes: 0, total, start: Math.max(pt, slot.start), end, reminded: false };
   st.samples = [];
   const ev: TechEvent[] = [{ type: 'start', drill: id }];
@@ -87,11 +91,27 @@ function finish(st: TechState, pt: number): TechEvent[] {
   return [{ type: 'end', drill: a.id }];
 }
 
+/** Slots to pass over: their time is up (e.g. while paused), or the main part ends before them. */
+const isOver = (s: TechSlot, pt: number) => !!s.skip || s.start + s.dur <= pt;
+
+/** Distance workouts: the end of the main part moved (or was reached, `final`). Drills that would not fit any more are
+ *  skipped, a running one ends with the main part, and the cool-down sequence moves along. */
+export function fitSlots(st: TechState, plan: Plan, final: boolean) {
+  const end = plan.total - plan.cool;
+  st.slots.forEach((s, i) => {
+    if (s.phase === 'cool' && s.steps) { s.start = coolStart(plan, s.steps); s.dur = plan.total - s.start; return; }
+    if (s.phase === 'warm' || i < st.next) return;
+    // an announced drill still starts, unless the main part is over
+    s.skip = final || (i > st.previewed ? s.start + s.dur > end : false);
+  });
+  if (final && st.active) st.active.end = Math.min(st.active.end, end);
+}
+
 /** Index of the slot that starts at `pt` if nothing is running (so its drill can still be re-picked), else -1. */
 export function dueSlot(st: TechState, pt: number): number {
   if (st.active) return -1;
   let i = st.next;
-  while (i < st.slots.length && st.slots[i].start + st.slots[i].dur <= pt) i++;
+  while (i < st.slots.length && isOver(st.slots[i], pt)) i++;
   return i < st.slots.length && pt >= st.slots[i].start ? i : -1;
 }
 
@@ -100,7 +120,7 @@ export function dueSlot(st: TechState, pt: number): number {
 export function previewDue(st: TechState, pt: number): number {
   if (st.active) return -1;
   let i = st.next;
-  while (i < st.slots.length && st.slots[i].start + st.slots[i].dur <= pt) i++;
+  while (i < st.slots.length && isOver(st.slots[i], pt)) i++;
   const slot = st.slots[i];
   if (!slot || slot.steps || !st.picks[i] || i <= st.previewed) return -1;
   return pt >= slot.start - PREVIEW_SEC && pt < slot.start ? i : -1;
@@ -127,7 +147,7 @@ export function techTick(st: TechState, pt: number): TechEvent[] {
   const p = previewDue(st, pt);
   if (p >= 0) { st.previewed = p; return [{ type: 'preview', drill: st.picks[p]! }]; }
   // skip slots that passed without being started (e.g. while paused)
-  while (st.next < st.slots.length && st.slots[st.next].start + st.slots[st.next].dur <= pt) st.next++;
+  while (st.next < st.slots.length && isOver(st.slots[st.next], pt)) st.next++;
   const slot = st.slots[st.next];
   if (slot && pt >= slot.start) return begin(st, st.next, pt);
   return ev;

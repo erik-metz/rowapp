@@ -267,7 +267,7 @@ const technique = {
   ui: {
     title: 'Technique',
     include: 'Include technique drills',
-    includeNote: "Drills in the calm phases: a minute before each one, the coach explains how it works, what to watch and what it is for. Then you row it for about 90 seconds or 20 strokes.",
+    includeNote: "Drills in the calm phases: a minute before each one, the coach explains how it works, what to watch and what it is for. Then you row it for two minutes.",
     freq: { few: 'few', normal: 'normal', many: 'many' } as Record<Frequency, string>,
     levels: { basic: 'basic', advanced: 'advanced' } as Record<DrillLevel, string>,
     optIn: 'Also drills with eyes closed and feet out of the straps',

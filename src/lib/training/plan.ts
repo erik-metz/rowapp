@@ -21,6 +21,8 @@ export interface Segment {
   dur: number;
   /** fraction of the steady power */
   pf: number;
+  /** targets lowered during the workout (`Game.easeTargets`): share of the planned watts, unset = 1 */
+  ease?: number;
   spm: number;
   start: number;
   /** fitness test only: step number */
@@ -42,6 +44,8 @@ export interface Plan {
   cool: number;
   nSprint: number;
   coachTotal: number;
+  /** distance workouts: the main part ends with the distance, not with the clock (see `setMainEnd`) */
+  main?: { amount: number; segs: Segment[] };
   test?: { start: number; inc: number };
 }
 
@@ -53,88 +57,122 @@ interface IntensityDef {
   ramp: [number, number][];
   cool: [number, number][];
   block: BlockDef[];
-  fill: [SegKind, SegName, number, number];
-  blockLen: number;
+  /** rows the time before the first full block, repeated and cut to length */
+  fill: BlockDef[];
 }
 
-/** Moderate base as a share of the steady power (prototype: 0.95). */
+/** Average load of the moderate main part as a share of the steady power (prototype: 0.95). */
 export const MOD_BASE = 0.85;
 
-/** Session structure (docs/training-load.md, "Session structure"): a warm-up in minutes that starts at about 45 %
- *  of the steady power at 18 strokes/min, a ramp-up of two steps towards the main load, the main part, and a
- *  cool-down. The prototype went from a short warm-up straight into the full main load for the rest of the workout.
+/** Session structure (docs/training-load.md, "Session structure"). The chosen time or distance is the main part
+ *  (green, with drills and sprints); a warm-up before it and a cool-down after it come on top. Everything runs on the
+ *  clock in whole minutes, also in distance workouts.
  *
- *  The moderate main part is a rate ladder (20 → 22 → 26 strokes/min, then 30 s easy) instead of 3½ minutes at
- *  22 strokes/min followed by a sprint: the same average load (≈ 85 % of the steady power, UT2/UT1), but the
- *  changes break it into short pieces and the low rates come first. */
+ *  The main part starts with a ramp of two steps. The low stroke rates also get the lower watts, so that the work per
+ *  stroke stays about the same: a fixed wattage at a lower rate means pulling harder on every stroke, and that tired
+ *  the muscles long before the heart (workouts of 2026-12-22 and 23). The moderate main part is a rate ladder
+ *  (20 → 22 → 26 strokes/min, then a minute easy). */
 export const INTENSITY: Record<Intensity, IntensityDef> = {
-  easy: { warm: [[0.45, 18], [0.55, 18], [0.65, 18]], ramp: [[0.68, 18], [0.72, 19]], cool: [[0.55, 18], [0.4, 18]],
-    block: [['base', 'base', 280, 0.75, 20], ['sprint', 'build', 20, 1.0, 24]], fill: ['base', 'base', 0.75, 20], blockLen: 300 },
-  mod: { warm: [[0.45, 18], [0.6, 18], [0.7, 18]], ramp: [[0.72, 18], [0.78, 20]], cool: [[0.55, 18], [0.4, 18]],
-    block: [['base', 'base', 180, 0.78, 20], ['base', 'base', 120, 0.88, 22], ['sprint', 'sprint', 30, 1.25, 26], ['rest', 'rest', 30, 0.7, 20]],
-    fill: ['base', 'base', 0.8, 20], blockLen: 360 },
-  hard: { warm: [[0.5, 18], [0.65, 19], [0.75, 20]], ramp: [[0.78, 20], [0.88, 22]], cool: [[0.6, 18], [0.4, 18]],
-    block: [['work', 'work', 180, 1.15, 25], ['rest', 'rest', 60, 0.65, 20], ['sprint', 'sprint', 30, 1.7, 30], ['rest', 'rest', 90, 0.65, 20]],
-    fill: ['base', 'base', 0.85, 22], blockLen: 360 },
+  easy: { warm: [[0.4, 18], [0.5, 18], [0.58, 18]], ramp: [[0.62, 18], [0.7, 19]], cool: [[0.5, 18], [0.4, 18]],
+    block: [['base', 'base', 240, 0.75, 20], ['sprint', 'build', 60, 0.95, 23]], fill: [['base', 'base', 240, 0.75, 20]] },
+  mod: { warm: [[0.4, 18], [0.5, 18], [0.6, 18]], ramp: [[0.66, 18], [0.74, 20]], cool: [[0.5, 18], [0.4, 18]],
+    block: [['base', 'base', 180, 0.78, 20], ['base', 'base', 120, 0.86, 22], ['sprint', 'sprint', 60, 1.2, 26], ['rest', 'rest', 60, 0.65, 20]],
+    fill: [['base', 'base', 180, 0.78, 20], ['base', 'base', 120, 0.86, 22]] },
+  hard: { warm: [[0.45, 18], [0.55, 18], [0.65, 19]], ramp: [[0.74, 20], [0.85, 22]], cool: [[0.55, 18], [0.4, 18]],
+    block: [['work', 'work', 180, 1.15, 25], ['rest', 'rest', 60, 0.65, 20], ['sprint', 'sprint', 60, 1.5, 29], ['rest', 'rest', 120, 0.65, 20]],
+    fill: [['base', 'base', 180, 0.85, 22]] },
 };
 
-/** Warm-up length: 12 % of the workout in whole minutes, 3–7 min (short workouts: 20 %). Always time, also in
- *  distance workouts (see `Game.planTime`): an easy warm-up covers little distance, so tied to the distance it
- *  dragged on (10 min instead of 7 in a 10 km workout). */
-export function warmupSec(totalSec: number): number {
-  return totalSec < 900 ? Math.round(totalSec * 0.2) : clamp(Math.round((totalSec * 0.12) / 60) * 60, 180, 420);
-}
-/** Cool-down length: 10 % in whole minutes, 2–5 min (short workouts: 15 %). */
-export function cooldownSec(totalSec: number): number {
-  return totalSec < 900 ? Math.round(totalSec * 0.15) : clamp(Math.round((totalSec * 0.1) / 60) * 60, 120, 300);
-}
-/** Ramp-up length: 15 % of the main part in whole minutes, 2–6 min; none in workouts under 15 min. */
-export function rampSec(totalSec: number, mainSec: number): number {
-  return totalSec < 900 ? 0 : clamp(Math.round((mainSec * 0.15) / 60) * 60, 120, 360);
-}
+/** Warm-up before the main part: 12 % of it in whole minutes, 3–7 min. */
+export const warmupSec = (mainSec: number) => clamp(Math.round((mainSec * 0.12) / 60) * 60, 180, 420);
+/** Cool-down after the main part: 10 % of it in whole minutes, 2–5 min. */
+export const cooldownSec = (mainSec: number) => clamp(Math.round((mainSec * 0.1) / 60) * 60, 120, 300);
+/** Ramp-up at the start of the main part: 15 % of it in whole minutes, 2–6 min; none under 15 min. */
+export const rampSec = (mainSec: number) => (mainSec < 900 ? 0 : clamp(Math.round((mainSec * 0.15) / 60) * 60, 120, 360));
 
-/** Segments without target watts (finalizePlan adds them). */
-export function buildPlan(totalSec: number, intensity: Intensity): Plan {
-  const cfg = INTENSITY[intensity];
-  const S = Math.max(180, Math.round(totalSec));
-  const warm = warmupSec(S), cool = cooldownSec(S);
-  const segs: Segment[] = [];
-  const add = (kind: SegKind, name: SegName, dur: number, pf: number, spm: number, part?: number, parts?: number) => {
-    if (dur > 0.5) segs.push({ kind, name, ...(part ? { part, parts } : {}), dur, pf, spm, start: 0, watt: 0, v: 0, d0: 0 });
-  };
+const newSeg = (kind: SegKind, name: SegName, dur: number, pf: number, spm: number, part?: number, parts?: number): Segment =>
+  ({ kind, name, ...(part ? { part, parts } : {}), dur, pf, spm, start: 0, watt: 0, v: 0, d0: 0 });
 
-  cfg.warm.forEach(([pf, spm], i) => add('warm', 'warm', warm / cfg.warm.length, pf, spm, i + 1, cfg.warm.length));
-  const ramp = rampSec(S, S - warm - cool);
-  cfg.ramp.forEach(([pf, spm], i) => add('base', 'ramp', ramp / cfg.ramp.length, pf, spm, i + 1, cfg.ramp.length));
-  const main = S - warm - cool - ramp;
-  const nBlocks = Math.floor(main / cfg.blockLen);
-  const rest = main - nBlocks * cfg.blockLen;
-  const [fk, fl, fpf, fspm] = cfg.fill;
-  add(fk, fl, rest, fpf, fspm);
-  for (let b = 0; b < nBlocks; b++) cfg.block.forEach(([k, l, d, pf, spm]) => add(k, l, d, pf, spm));
-  cfg.cool.forEach(([pf, spm], i) => add('cool', 'cool', cool / cfg.cool.length, pf, spm, i + 1, cfg.cool.length));
-
-  // merge equal neighbours
-  const merged: Segment[] = [];
-  for (const s of segs) {
-    const last = merged[merged.length - 1];
-    if (last && last.kind === s.kind && last.pf === s.pf && last.spm === s.spm && last.name === s.name && last.part === s.part) last.dur += s.dur;
-    else merged.push({ ...s });
-  }
-  const nSprint = merged.filter((s) => s.kind === 'sprint').length;
+/** Start times and sprint numbers of the segments, and the totals of the plan. */
+function layout(plan: Plan) {
+  const nSprint = plan.segs.filter((s) => s.kind === 'sprint').length;
   let t = 0, k = 0;
-  for (const s of merged) {
+  for (const s of plan.segs) {
     s.start = t; t += s.dur;
     if (s.kind === 'sprint') { s.part = ++k; s.parts = nSprint; }
   }
-  return { segs: merged, total: t, intensity, warm, cool, nSprint, coachTotal: 0 };
+  plan.total = t; plan.nSprint = nSprint;
 }
+
+/** The main part: ramp-up, the time that does not make a full block, then blocks. `length` > `mainSec` appends
+ *  further blocks (distance workouts, whose end is only known while rowing). */
+function mainSegs(mainSec: number, cfg: IntensityDef, length = mainSec): Segment[] {
+  const segs: Segment[] = [];
+  const add = (kind: SegKind, name: SegName, dur: number, pf: number, spm: number, part?: number, parts?: number) => {
+    const last = segs[segs.length - 1];
+    if (dur < 0.5) return;
+    if (last && last.kind === kind && last.name === name && last.pf === pf && last.spm === spm && last.part === part) last.dur += dur;
+    else segs.push(newSeg(kind, name, dur, pf, spm, part, parts));
+  };
+  const ramp = rampSec(mainSec);
+  cfg.ramp.forEach(([pf, spm], i) => add('base', 'ramp', ramp / cfg.ramp.length, pf, spm, i + 1, cfg.ramp.length));
+  const blockLen = cfg.block.reduce((n, b) => n + b[2], 0);
+  const nBlocks = Math.floor((mainSec - ramp) / blockLen + 1e-6);
+  let rest = mainSec - ramp - nBlocks * blockLen;
+  for (let i = 0; rest >= 0.5; i = (i + 1) % cfg.fill.length) {
+    const [k, l, d, pf, spm] = cfg.fill[i], dur = Math.min(d, rest);
+    add(k, l, dur, pf, spm); rest -= dur;
+  }
+  const blocks = nBlocks + Math.max(0, Math.ceil((length - mainSec) / blockLen - 1e-6));
+  for (let b = 0; b < blocks; b++) cfg.block.forEach(([k, l, d, pf, spm]) => add(k, l, d, pf, spm));
+  return segs;
+}
+
+/** Plan around a main part of `mainSec`, without target watts (finalizePlan adds them). */
+export function buildPlan(mainSec: number, intensity: Intensity, around = mainSec): Plan {
+  const cfg = INTENSITY[intensity];
+  const S = Math.max(60, Math.round(mainSec));
+  const warm = warmupSec(around), cool = cooldownSec(around);
+  const plan: Plan = {
+    segs: [
+      ...cfg.warm.map(([pf, spm], i) => newSeg('warm', 'warm', warm / cfg.warm.length, pf, spm, i + 1, cfg.warm.length)),
+      ...mainSegs(S, cfg),
+      ...cfg.cool.map(([pf, spm], i) => newSeg('cool', 'cool', cool / cfg.cool.length, pf, spm, i + 1, cfg.cool.length)),
+    ],
+    total: 0, intensity, warm, cool, nSprint: 0, coachTotal: 0,
+  };
+  layout(plan);
+  return plan;
+}
+
+/** End of the main part (plan seconds). */
+export const mainEnd = (plan: Plan) => plan.total - plan.cool;
+
+/** Distance workouts: let the main part end at `end` (plan seconds); the cool-down follows. Segments that are already
+ *  over never change, so segment numbers stay valid. */
+export function setMainEnd(plan: Plan, end: number, ref: number) {
+  if (!plan.main) return;
+  const out = plan.segs.filter((s) => s.kind === 'warm');
+  let t = plan.warm;
+  for (const s of plan.main.segs) {
+    const dur = Math.min(s.dur, end - t);
+    if (dur <= 0.01) break;
+    out.push({ ...s, dur }); t += dur;
+  }
+  plan.segs = [...out, ...plan.segs.filter((s) => s.kind === 'cool')];
+  layout(plan);
+  finalizePlan(plan, ref);
+}
+/** Longest main part a distance workout has segments for (plan seconds of its end). */
+export const mainLimit = (plan: Plan) => plan.warm + (plan.main?.segs.reduce((n, s) => n + s.dur, 0) ?? 0);
+
+export const segWatt = (s: Pick<Segment, 'pf' | 'ease'>, ref: number) => Math.round(ref * s.pf * (s.ease ?? 1));
 
 /** Add target watts to the plan and compute the coach distance. */
 export function finalizePlan(plan: Plan, ref: number): Plan {
   let d = 0;
   for (const s of plan.segs) {
-    s.watt = Math.round(ref * s.pf);
+    s.watt = segWatt(s, ref);
     s.v = speedFromPower(s.watt);
     s.d0 = d; d += s.v * s.dur;
   }
@@ -170,18 +208,26 @@ export function makeTestPlan(ref: number): Plan {
 export function makePlan(mode: Mode, amount: number, intensity: Intensity, ref: number): Plan {
   if (mode === 'test') return makeTestPlan(ref);
   if (mode === 'time') return finalizePlan(buildPlan(amount * 60, intensity), ref);
-  // distance: choose the total time so that the coach boat covers exactly the distance
-  let S = amount / speedFromPower(ref * 0.9), plan: Plan;
-  for (let i = 0; i < 4; i++) {
-    plan = finalizePlan(buildPlan(S, intensity), ref);
-    S = S * (amount / plan.coachTotal);
+  // distance: a main part in which the coach boat covers exactly the distance. The warm-up and cool-down only depend on
+  // the distance (at 2:30 /500 m), so that two runs of the same distance can be compared.
+  const cfg = INTENSITY[intensity], around = amount * 0.3;
+  const covered = (p: Plan) => coachDistAt(p, mainEnd(p)) - coachDistAt(p, p.warm);
+  let S = amount / speedFromPower(ref * 0.85), plan = finalizePlan(buildPlan(S, intensity, around), ref);
+  for (let i = 0; i < 5; i++) {
+    S = S * (amount / covered(plan));
+    plan = finalizePlan(buildPlan(S, intensity, around), ref);
   }
-  plan = finalizePlan(buildPlan(S, intensity), ref);
-  // put the remaining error into the last segment
-  const last = plan.segs[plan.segs.length - 1];
-  last.dur = Math.max(10, last.dur + (amount - plan.coachTotal) / last.v);
-  plan.total = last.start + last.dur;
-  return finalizePlan(plan, ref);
+  // segments for slower rowers too: the distance decides when the main part ends (Game.fitDistance)
+  const len = Math.round(S);
+  plan.main = { amount, segs: mainSegs(len, cfg, len * 2.5) };
+  let end = plan.warm, d = 0;
+  for (const s of plan.main.segs) {
+    const v = speedFromPower(segWatt(s, ref));
+    if (d + v * s.dur >= amount) { end += (amount - d) / v; break; }
+    d += v * s.dur; end += s.dur;
+  }
+  setMainEnd(plan, end, ref);
+  return plan;
 }
 
 export const coachDistAt = (plan: Plan, t: number) => {
@@ -199,5 +245,6 @@ export const segAt = (plan: Plan, t: number) => {
 };
 
 export const AMOUNTS: Record<'time' | 'dist', number[]> = { time: [15, 20, 30, 45, 60], dist: [1000, 2000, 5000, 10000] };
-/** Key for personal bests / the ghost boat, as in the prototype (also stored in the history). */
-export const planKey = (mode: Mode, amount: number, int: Intensity) => (mode === 'test' ? 'test' : `${mode}|${amount}|${int}`);
+/** Key for personal bests / the ghost boat (also stored in the history). `net`: the amount is the main part, without the
+ *  warm-up and cool-down (since 2026-12-23), so older runs are not compared with it. */
+export const planKey = (mode: Mode, amount: number, int: Intensity) => (mode === 'test' ? 'test' : `${mode}|${amount}|${int}|net`);

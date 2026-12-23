@@ -266,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'Tecnica',
     include: 'Includi esercizi di tecnica',
-    includeNote: "Esercizi nelle fasi tranquille: un minuto prima l'allenatore spiega come si fa, a cosa fare attenzione e a cosa serve. Poi lo fai per circa 90 secondi o 20 colpi.",
+    includeNote: "Esercizi nelle fasi tranquille: un minuto prima l'allenatore spiega come si fa, a cosa fare attenzione e a cosa serve. Poi lo fai per due minuti.",
     freq: { few: 'pochi', normal: 'normale', many: 'molti' },
     levels: { basic: 'base', advanced: 'avanzato' },
     optIn: 'Anche esercizi a occhi chiusi e senza cinghie',

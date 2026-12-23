@@ -56,7 +56,7 @@ export default function NewTrainingScreen() {
       if (!s.plan) return;
       const { m, fmt } = i18n.get();
       const pt = game.planTime();
-      const info = segmentInfo(s.plan, pt, s.mode, game.distScale());
+      const info = segmentInfo(s.plan, pt, s.mode === "dist" && !s.mainDone ? game.metresLeft() : null);
       const drill = s.tech?.active ?? null;
       const tg = drillTargets(info.seg, drill);
       const rowing = now() - dev.lastActivity < 6000;
@@ -110,10 +110,10 @@ function TimeTiles({ register }: { register: Register }) {
   useEffect(() => register((f) => {
     const s = f.s;
     setText(time.current, fmtTime(s.mode === "time" ? Math.max(0, s.plan!.total - s.elapsed) : s.elapsed));
-    latch.current.update(f.stroke, f.t, () => s.dispDist);
+    latch.current.update(f.stroke, f.t, () => (s.mode === "dist" ? game.metresLeft() : s.dispDist));
     const d = latch.current.value;
     // number large, unit small behind it (never on a line of its own)
-    const text = f.fmt.dist(s.mode === "dist" ? Math.max(0, s.amount - d) : d), sp = text.lastIndexOf(" ");
+    const text = f.fmt.dist(d), sp = text.lastIndexOf(" ");
     setText(dist.current, sp > 0 ? text.slice(0, sp) : text);
     setText(unit.current, sp > 0 ? text.slice(sp + 1) : "");
   }), [register]);

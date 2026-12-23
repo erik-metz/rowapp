@@ -266,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'Técnica',
     include: 'Incluir ejercicios de técnica',
-    includeNote: "Ejercicios en las fases tranquilas: un minuto antes, el entrenador explica cómo se hace, en qué fijarte y para qué sirve. Luego lo remas unos 90 segundos o 20 paladas.",
+    includeNote: "Ejercicios en las fases tranquilas: un minuto antes, el entrenador explica cómo se hace, en qué fijarte y para qué sirve. Luego lo remas durante dos minutos.",
     freq: { few: 'pocos', normal: 'normal', many: 'muchos' },
     levels: { basic: 'básico', advanced: 'avanzado' },
     optIn: 'También ejercicios con los ojos cerrados y sin correas',

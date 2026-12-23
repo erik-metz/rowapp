@@ -266,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'テクニック',
     include: 'テクニック練習を入れる',
-    includeNote: "落ち着いた区間に練習を入れます：各練習の1分前に、コーチがやり方、注意点、目的を説明します。その後、約90秒または20ストローク行います。",
+    includeNote: "落ち着いた区間に練習を入れます：各練習の1分前に、コーチがやり方、注意点、目的を説明します。その後、2分間行います。",
     freq: { few: '少なめ', normal: '普通', many: '多め' },
     levels: { basic: '基本', advanced: '上級' },
     optIn: '目を閉じる練習とストラップなしの練習も含める',

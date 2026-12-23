@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { metro, nextLead, SPEECH_LEAD_RANGE, SPEECH_LEAD_START } from "@/lib/audio/metronome";
+import { metro, METRO_DUCKED, METRO_GAIN, nextLead, SPEECH_LEAD_RANGE, SPEECH_LEAD_START } from "@/lib/audio/metronome";
 import { voice } from "@/lib/audio/voice";
 
 describe("metronome speech latency", () => {
@@ -47,5 +47,23 @@ describe("metronome with a browser voice", () => {
     expect(metro.browserWords()).toBe(false);
     voice.uri = "Samantha";
     expect(metro.browserWords()).toBe(true);
+  });
+});
+
+describe("metronome while the coach speaks", () => {
+  afterEach(() => { vi.restoreAllMocks(); metro.ctx = null; metro.gain = null; metro.ducked = false; });
+
+  it("is turned down far below the voice and comes back afterwards", () => {
+    const set = vi.fn();
+    metro.ctx = { currentTime: 3 } as AudioContext;
+    metro.gain = { gain: { setTargetAtTime: set } } as unknown as GainNode;
+    metro.source = { running: () => false, spm: () => 20, words: () => ({ stroke: "Drive!", and: "and" }) };
+    const speaking = vi.spyOn(voice, "speaking").mockReturnValue(true);
+    metro.schedule(); metro.schedule();
+    expect(set.mock.calls.map((c) => c[0])).toEqual([METRO_DUCKED]);
+    expect(20 * Math.log10(METRO_DUCKED / METRO_GAIN)).toBeLessThan(-20);
+    speaking.mockReturnValue(false);
+    metro.schedule();
+    expect(set.mock.calls.at(-1)![0]).toBe(METRO_GAIN);
   });
 });

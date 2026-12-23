@@ -266,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'Technique',
     include: 'Inclure des exercices de technique',
-    includeNote: "Des exercices dans les phases calmes : une minute avant, le coach explique comment faire, à quoi faire attention et à quoi ça sert. Ensuite tu le fais pendant environ 90 secondes ou 20 coups.",
+    includeNote: "Des exercices dans les phases calmes : une minute avant, le coach explique comment faire, à quoi faire attention et à quoi ça sert. Ensuite tu le fais pendant deux minutes.",
     freq: { few: 'peu', normal: 'normale', many: 'souvent' },
     levels: { basic: 'débutant', advanced: 'avancé' },
     optIn: 'Aussi des exercices yeux fermés et pieds hors des sangles',

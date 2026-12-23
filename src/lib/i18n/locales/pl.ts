@@ -272,7 +272,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'Technika',
     include: 'Dodaj ćwiczenia techniki',
-    includeNote: "Ćwiczenia w spokojnych fazach: minutę wcześniej trener wyjaśnia, jak je wykonać, na co uważać i czemu służą. Potem wykonujesz je przez około 90 sekund lub 20 pociągnięć.",
+    includeNote: "Ćwiczenia w spokojnych fazach: minutę wcześniej trener wyjaśnia, jak je wykonać, na co uważać i czemu służą. Potem wykonujesz je przez dwie minuty.",
     freq: { few: 'rzadko', normal: 'normalnie', many: 'często' },
     levels: { basic: 'podstawowy', advanced: 'zaawansowany' },
     optIn: 'Także ćwiczenia z zamkniętymi oczami i bez pasków na stopy',

@@ -187,7 +187,7 @@ describe("Game with the opponent", () => {
     game.start({ mode: "time", amount: opts.minutes ?? 8, intensity: "mod", ref: 40, best: false, voice: true, coachStyle: opts.style ?? "friendly", opponent: level });
     let dist = 0, strokes = 0, next = 1000;
     const track: { t: number; d: number; plan: number }[] = [];
-    for (clock = 0; clock < 20 * 60 * 1000 && !game.s.finished; clock += 50) {
+    for (clock = 0; clock < 45 * 60 * 1000 && !game.s.finished; clock += 50) {
       vi.advanceTimersByTime(50);
       const p = power(game);
       dist += speedFromPower(p) * 0.05;
@@ -209,7 +209,7 @@ describe("Game with the opponent", () => {
   });
 
   it("the drill switch makes the coach boat row alongside, also at level 0", () => {
-    const { game } = run(0, (g) => g.currentTarget().watt * 1.5, { until: (g) => g.s.elapsed > 150 });
+    const { game } = run(0, (g) => g.currentTarget().watt * 1.5, { until: (g) => g.s.elapsed > g.s.plan!.warm + 90 });
     game.setOpponentAlongside(true);
     const gap0 = Math.abs(game.s.opponent.d - game.s.dispDist);
     expect(gap0).toBeGreaterThan(20);
