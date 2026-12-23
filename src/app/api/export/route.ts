@@ -13,6 +13,7 @@ export function GET() {
       profile: await store.getProfile(userId),
       workouts,
       tests: (await store.listTests(userId)).map(toTestSummary),
+      diagnostics: await store.listDiagnostics(userId),
       personalBests: (await store.listBests(userId)).map(({ track: _t, ...b }) => { void _t; return b; }),
     };
     return new Response(JSON.stringify(body, null, 1), {

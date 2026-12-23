@@ -22,7 +22,7 @@ import { now } from './format';
 import { pastIssueRates } from './technique/select';
 import { drillRecords } from './training/result';
 
-export type View = 'setup' | 'game' | 'result' | 'calibrate';
+export type View = 'setup' | 'game' | 'result' | 'calibrate' | 'selftest';
 
 /** View + result as a subscribable state for React. */
 let app: { view: View; result: RunResult | null; run: number } = { view: 'setup', result: null, run: 0 };

@@ -389,6 +389,13 @@ tr.picked td { background: #4fb3ff14; }
 .cal-form input { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); font-size: 20px; }
 .cal-result { padding-left: 20px; line-height: 1.5; }
 .cal-result li { margin-bottom: 8px; }
+.cal-steps { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 8px; }
+.cal-steps li { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.cal-steps b { font-weight: 600; }
+.cal-steps span[data-tone="ok"] { color: var(--ok); }
+.cal-steps span[data-tone="off"] { color: var(--warn, #ffb020); }
+.cal-steps small { grid-column: 1 / -1; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.st-selftest { margin-top: 14px; }
 .cal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 
 /* ---------- Training view, new (Plan 5, the default view) ----------

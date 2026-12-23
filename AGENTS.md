@@ -33,7 +33,7 @@ The repo is public and the app is non-commercial.
 | Path | Contents |
 |---|---|
 | `src/app/` | Pages and API routes |
-| `src/lib/` | Browser game logic: `ble/`, `training/`, `coach/`, `analysis/`, `audio/`, `ui/`; account sync in `account/`; server code in `server/` |
+| `src/lib/` | Browser game logic: `ble/`, `training/`, `coach/`, `analysis/`, `audio/`, `ui/`; account sync in `account/`; the test mode in `selfTest.ts`; server code in `server/` |
 | `src/components/` | React UI |
 | `prisma/` | Schema and migrations |
 | `tests/` | Vitest, including golden tests against `prototype/app.js` |

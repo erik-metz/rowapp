@@ -50,6 +50,11 @@ export interface AppStore {
   listTests(userId: string): Promise<TestRow[]>;
   deleteTest(userId: string, clientId: string): Promise<boolean>;
 
+  /** Create or replace one test-mode result. */
+  saveDiagnostic(userId: string, clientId: string, data: Record<string, unknown>): Promise<void>;
+  /** Newest first. */
+  listDiagnostics(userId: string): Promise<{ id: string; at: string; data: unknown }[]>;
+
   /** Remove every row of this user (account deletion). */
   deleteUserData(userId: string): Promise<void>;
   /** Remove the Neon Auth user (sessions and linked accounts cascade). Returns false if it did not exist. */

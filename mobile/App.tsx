@@ -35,7 +35,10 @@ export default function App() {
       HrPeripheral.addListener('onState', (s) => setState(s)),
       HrPeripheral.addListener('onSubscribers', ({ subscribers }) => setState((s) => ({ ...s, subscribers }))),
       HrPeripheral.addListener('onError', ({ message }) => setError(message)),
-      HrPeripheral.addListener('onWatch', (w) => setWatch(w)),
+      HrPeripheral.addListener('onWatch', (w) => {
+        setWatch(w);
+        if (w.bpm > 0) setError(null); // it works: an earlier problem is over
+      }),
     ];
     // The watch may have started the workout (and the broadcast) before the screen was shown, and events
     // sent while the app was in the background can be missed: read the native state again on every return.
@@ -47,10 +50,13 @@ export default function App() {
     const appState = AppState.addEventListener('change', (s) => {
       if (s === 'active') refresh();
     });
+    // an old heart rate disappears without an event
+    const age = setInterval(() => { if (AppState.currentState === 'active') setWatch(HrPeripheral.getWatchState()); }, 3000);
     void checkForUpdate();
     return () => {
       subs.forEach((s) => s.remove());
       appState.remove();
+      clearInterval(age);
     };
   }, []);
 

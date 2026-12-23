@@ -159,11 +159,21 @@ export function prismaStore(db: PrismaClient): AppStore {
       return count > 0;
     },
 
+    async saveDiagnostic(userId, clientId, data) {
+      const d = data as Prisma.InputJsonValue;
+      await db.diagnostic.upsert({ where: { userId_clientId: { userId, clientId } }, update: { data: d }, create: { userId, clientId, data: d } });
+    },
+    async listDiagnostics(userId) {
+      const ds = await db.diagnostic.findMany({ where: { userId }, orderBy: { createdAt: "desc" } });
+      return ds.map((x) => ({ id: x.clientId, at: x.createdAt.toISOString(), data: x.data }));
+    },
+
     async deleteUserData(userId) {
       await db.$transaction([
         db.personalBest.deleteMany({ where: { userId } }),
         db.workout.deleteMany({ where: { userId } }),
         db.fitnessTest.deleteMany({ where: { userId } }),
+        db.diagnostic.deleteMany({ where: { userId } }),
         db.profile.deleteMany({ where: { userId } }),
       ]);
     },

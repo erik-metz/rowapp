@@ -9,15 +9,15 @@ export type PeripheralState = {
   subscribers: number;
 };
 
-/** Apple Watch workout mirrored to this iPhone (iOS only; always inactive on Android). */
+/** State of the Apple Watch heart rate on this iPhone (iOS only; always inactive on Android). */
 export type WatchState = {
   /** HealthKit exists on this device (false on iPad and Android) */
   available: boolean;
-  /** a workout runs on the watch and is mirrored to the phone */
+  /** Connect is on, or a workout runs */
   active: boolean;
-  /** what the watch session is for: 'pulse' (Connect, heart rate only), 'workout' (started by the browser), '' none */
+  /** 'pulse' (Connect, heart rate only), 'workout' (the browser's workout is being recorded), '' none */
   mode: 'pulse' | 'workout' | '';
-  /** last heart rate from the watch, 0 if none yet */
+  /** heart rate from the watch, 0 without a recent one */
   bpm: number;
   /** an Apple Watch is paired with this iPhone */
   paired: boolean;

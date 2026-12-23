@@ -73,20 +73,41 @@ What the literature and rowing practice say:
 | Steady state (UT2) | 18–22 strokes/min, ≈ 55–65 % of 2000 m power, conversational | British Rowing; ErgManiac zone guide |
 | Distribution | most volume easy, few hard pieces | Seiler 2010 (IJSPP 5); British Rowing |
 
-Now (`training/plan.ts`):
+Now (`training/plan.ts`; changed again after the 5 km of 2026-12-23):
 
-| Phase | Length | Load (share of the steady power `ref`) |
+**The chosen time or distance is the main part.** Warm-up and cool-down come on top, and everything runs on the clock
+in whole minutes, also in distance workouts: only the end of the main part depends on the distance rowed, and the whole
+cool-down follows it. Until then the plan shows an estimate from the pace so far (`Game.fitDistance`).
+
+| Phase | Length | Load (share of the steady power `ref`), moderate |
 |---|---|---|
-| Warm-up | 12 % of the workout in whole minutes, 3–7 min; **always on the clock**, also in distance workouts | 18 strokes/min, 45 → 60 → 70 % (moderate) |
-| Ramp-up | 15 % of the main part, 2–6 min, two steps | 72 % at 18, 78 % at 20 strokes/min (moderate) |
-| Main | the rest | moderate: 3 min at 78 % / 20 strokes/min, 2 min at 88 % / 22, 30 s at 125 % / 26, 30 s easy |
-| Cool-down | 10 %, 2–5 min | 55 % → 40 % at 18 strokes/min |
+| Warm-up | 12 % of the main part, 3–7 min | 40 → 50 → 60 % at 18 strokes/min |
+| Ramp-up | 15 % of the main part, 2–6 min, two steps; none under 15 min | 66 % at 18, 74 % at 20 |
+| Main | the rest of the chosen time or distance | 3 min at 78 % / 20 strokes/min, 2 min at 86 % / 22, 1 min at 120 % / 26, 1 min easy |
+| Cool-down | 10 % of the main part, 2–5 min | 50 → 40 % at 18 |
 
-The moderate main part keeps the average load of before (≈ 85 % of `ref`), but as a rate ladder: no piece longer than
-3 minutes, the low rates first. For 128 W that is a warm-up of 58 → 77 → 90 W at 18 strokes/min, a ramp-up of 92 and
-100 W, then 100 / 113 / 160 W blocks. Distance workouts: after the warm-up, the distance still to go is spread over the
-rest of the plan (`Game.planTime`), so the plan still ends at the finish line. Workouts under 15 min keep the short
-rule (20 % warm-up, no ramp-up).
+Technique drills last two minutes (one in recovery segments); only drills that name a number of strokes (such as
+"10 power strokes") end after those.
+
+**Same work per stroke.** Watts = work per stroke × stroke rate / 60, so a fixed wattage at a lower rate means pulling
+harder. The old plan asked for up to 350 J per stroke at 20 strokes/min, about 85 % of what the rower managed per stroke in
+the hardest minute of the step test. Low rates now also get lower watts. If a steady segment still averages below 90 % of its
+target, the later targets come down (`Game.easeTargets`, never below 60 % of the plan).
+
+## 5. Are the watts right? A check without a second meter
+
+The heart rate of a step test rises linearly with the power. Extending that line to the maximum heart rate gives the
+aerobic power the watts imply. For the test of 2026-12-19 the result is a normal value; if the real watts were much
+higher, it would no longer be plausible. So the inertia of 0.72 kg·m² does not read too low. A luggage scale between
+handle and strap (peak force of a slow, even pull) would be an independent check.
+
+## 6. Is the jagged force curve real?
+
+Yes. Averaged over hundreds of strokes from three workouts and the recorded 100 strokes, the curve has the same three
+humps at about 20, 45 and 77 % of the drive, whether the drive takes 0.5 or 1.25 s. Sloshing water would sit at a fixed
+time, not at a fixed share of the drive, and would average out. Unequal magnet spacing (about ±1.3 %) changes the
+score by 0.05 points when corrected, so it is not corrected. The humps are legs, back and arms working one after
+another instead of overlapping. The test mode records strokes with legs only and arms only to confirm this.
 
 ## Sources
 
