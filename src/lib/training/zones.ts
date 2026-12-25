@@ -1,18 +1,20 @@
-/** Target zones during the workout and training zones from the step test. Behaviour unchanged from prototype/app.js. */
+/** Target zones during the workout and training zones from the step test. Behaviour as in prototype/app.js, except that
+ *  a sprint has no upper limit for the stroke rate. */
 import type { Messages } from '../i18n/locales/en';
 import type { Segment } from './plan';
 
 export type PowerZone = 'low' | 'ok' | 'high';
 export type RateZone = 'low' | 'ok' | 'high';
 
-/** Is the rower on target? Warm-up/cool-down are guide values and generous (no "more pressure", stroke rate ±4). */
+/** Is the rower on target? Warm-up/cool-down are guide values and generous (no "more pressure", stroke rate ±4).
+ *  In a sprint more is always fine, in watts and in stroke rate: the target is the minimum. */
 export function computeZone(seg: Pick<Segment, 'kind' | 'watt' | 'spm'>, pSmooth: number, spm: number): { pz: PowerZone; sz: RateZone } {
   const hardSeg = ['sprint', 'work', 'step'].includes(seg.kind);
   const pr = seg.watt ? pSmooth / seg.watt : 1;
   const easy = ['warm', 'cool'].includes(seg.kind); // warm-up/cool-down: guide values, no pressure
   const pz: PowerZone = easy ? (pr > 1.35 ? 'high' : 'ok') : pr < 0.9 ? 'low' : pr > 1.25 && !hardSeg ? 'high' : 'ok';
   const tol = easy ? 4 : 2;
-  const sz: RateZone = spm < seg.spm - tol ? (easy ? 'ok' : 'low') : spm > seg.spm + tol ? 'high' : 'ok';
+  const sz: RateZone = spm < seg.spm - tol ? (easy ? 'ok' : 'low') : spm > seg.spm + tol && seg.kind !== 'sprint' ? 'high' : 'ok';
   return { pz, sz };
 }
 

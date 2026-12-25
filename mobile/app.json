@@ -9,7 +9,7 @@
     "backgroundColor": "#0b1420",
     "ios": {
       "bundleIdentifier": "app.openrowapp",
-      "buildNumber": "15",
+      "buildNumber": "16",
       "deploymentTarget": "18.0",
       "supportsTablet": true,
       "appleTeamId": "GS338K2H7M",

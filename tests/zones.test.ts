@@ -21,7 +21,7 @@ describe("Zones – identical to the prototype", () => {
             proto.game.pSmooth = seg.watt * pr;
             proto.dev.spm = seg.spm + ds;
             const want = proto.game.zone();
-            expect(computeZone(seg, seg.watt * pr, seg.spm + ds)).toEqual({ pz: want.pz, sz: want.sz });
+            expect(computeZone(seg, seg.watt * pr, seg.spm + ds)).toEqual({ pz: want.pz, sz: kind === "sprint" && want.sz === "high" ? "ok" : want.sz }); // no upper limit in a sprint
           }
         }
       });
@@ -52,7 +52,8 @@ describe("Zones – generous in warm-up/cool-down", () => {
     expect(computeZone(base, base.watt, base.spm - 3).sz).toBe("low");
     expect(computeZone(base, base.watt, base.spm + 2).sz).toBe("ok");
   });
-  it("sprint: much more power is never too much", () => {
-    expect(computeZone(sprint, sprint.watt * 2, sprint.spm).pz).toBe("ok");
+  it("sprint: more power and a higher stroke rate are never too much, but the rate does not replace the power", () => {
+    expect(computeZone(sprint, sprint.watt * 2, sprint.spm + 12)).toEqual({ pz: "ok", sz: "ok" });
+    expect(computeZone(sprint, sprint.watt * 0.8, sprint.spm + 12).pz).toBe("low");
   });
 });

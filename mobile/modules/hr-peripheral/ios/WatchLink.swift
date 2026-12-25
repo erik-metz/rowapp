@@ -67,8 +67,10 @@ public class CompanionAppDelegate: BaseExpoAppDelegateSubscriber, ExpoAppDelegat
 /// Who does what:
 /// - Connect (this app) opens the watch app, whose session then runs until Stop.
 /// - Stop (this app) ends it. A running workout goes on until the browser ends it.
-/// - Browser {"cmd":"start"} / {"cmd":"end"} only mark the span of the session that is saved as a workout, so nothing
+/// - Browser {"cmd":"start"} / {"cmd":"end"} mark the span of the session that is saved as a workout, so nothing
 ///   has to be started on the watch while the iPhone is locked (iOS allows that only in the foreground).
+/// - The end of a workout also ends everything else, like Stop: the watch saves, then closes its app; the Live Activity
+///   and the broadcast end here. Not after the test mode: the rower usually goes on to a workout.
 /// All state is changed on the main queue.
 final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
   static let shared = WatchLink()
@@ -215,8 +217,24 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
   func disconnect() {
     change { $0.on = false }
     // Also ends the session on the watch when its app does not answer; never during a workout.
-    if !state.recording { session?.stopActivity(with: Date()) }
+    if !state.recording, !justEnded { session?.stopActivity(with: Date()) }
     updateActivity()
+  }
+
+  /// The watch may still be saving the workout. It ends its session itself then; ending it from here could be faster than
+  /// the message with the end and the distance.
+  private var justEnded: Bool { state.end.map { Date().timeIntervalSince1970 - $0 < 60 } ?? false }
+
+  /// The workout is over: the watch saves it and ends its session (`on` is false), nothing is left on either screen.
+  private func finishWorkout(at end: Double, watts: Double? = nil) {
+    let all = !state.test
+    change { $0.end = end; $0.watts = watts; if all { $0.on = false } }
+    guard all else { return }
+    updateActivity()
+    // a moment later, so the browser still gets the answer to its "end"
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+      if !self.active { HrPeripheral.shared.stop() }
+    }
   }
 
   /// Opening the watch app is only possible while this app is in the foreground.
@@ -252,7 +270,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
       change { $0.start = now; $0.end = nil; $0.test = test; $0.track = nil; $0.watts = nil }
     case "end" where state.recording:
       if let m = c.metres { addDistance(m, at: now, always: true) }
-      change { $0.end = now; $0.watts = c.watts }
+      finishWorkout(at: now, watts: c.watts)
     default: // "ping" wakes the app; unknown commands are ignored
       if let m = c.metres { addDistance(m, at: now) }
       checkOrphans()
@@ -289,7 +307,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
     let alone = Date().timeIntervalSince(since)
     if state.recording {
       guard alone > Self.workoutOrphanTimeout else { return }
-      change { $0.end = max(since.timeIntervalSince1970, $0.start ?? 0) }
+      finishWorkout(at: max(since.timeIntervalSince1970, state.start ?? 0))
       scheduleOrphanCheck()
     } else if state.on, alone > Self.pulseOrphanTimeout {
       // Like Stop in the app: the screen goes back to Connect.
@@ -345,7 +363,10 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
     guard mirrored.state != .ended, mirrored.state != .stopped else { return }
     session = mirrored
     mirrored.delegate = self
-    guard active else { return disconnect() } // Stop was pressed while the watch was starting
+    guard active else { // Stop was pressed while the watch was starting, or the workout has just ended
+      answer(mirrored)
+      return disconnect()
+    }
     updateActivity()
     answer(mirrored)
     emitState()
