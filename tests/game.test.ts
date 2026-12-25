@@ -101,7 +101,7 @@ describe("Game flow (simulation)", () => {
     const main = done.slice(1, -1);
     expect(main.length).toBeGreaterThan(1);
     for (const d of main) expect(d.start + d.dur).toBeLessThanOrEqual(end + 0.2);
-    expect(main.filter((d) => Math.abs(d.dur - 120) < 0.2).length).toBeGreaterThanOrEqual(main.length - 1);
+    expect(main.filter((d) => Math.abs(d.dur - 60) < 0.2).length).toBeGreaterThanOrEqual(main.length - 1);
   });
 
   it("steady targets that stay out of reach come down for the rest of the workout", () => {

@@ -1,6 +1,6 @@
 /** Dutch. */
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
-import type { Intensity, SegName, Segment } from '../../training/plan';
+import { byRate, type Intensity, type SegName, type Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
 import { cueTable, guideTable } from '../../technique/texts';
 import guide from '../drillGuide/nl';
@@ -34,7 +34,7 @@ const friendly: Phrases = {
   ready: () => 'Training klaar. De eerste haal start de klok.',
   go: (s: Segment) => `Daar gaan we. ${segName[s.name]}.`,
   seg: (s: Segment) => s.kind === 'warm' ? `Warming-up. Heel rustig, tempo ${s.spm}, ongeveer ${s.watt} watt.` : s.kind === 'step' ? (s.n === 1 ? `De test begint. Trede 1. ${s.watt} watt. Elke minuut wordt het iets zwaarder.` : `Trede ${s.n}. ${s.watt} watt.`)
-    : `${segName[s.name]}. Tempo ${s.spm}. Vermogen ${s.watt} watt.`,
+    : `${byRate(s) ? '' : `${segName[s.name]}. `}Tempo ${s.spm}. Vermogen ${s.watt} watt.`,
   testLow: (s: Segment) => [`Volhouden! ${s.watt} watt. Nog niet opgeven.`, `Blijf erbij! Duw krachtig met de benen. ${s.watt} watt.`],
   testEnd: (w: number) => `Test klaar. Je maximale vermogen: ${w} watt. Roei nu een paar minuten rustig uit.`,
   sprintSoon: (s: Segment) => `Sprint over 5 seconden. Tempo ${s.spm}. Vermogen ${s.watt} watt.`,
@@ -67,8 +67,8 @@ const drill: Phrases = {
   go: (s: Segment) => s.kind === 'warm' ? 'Voorwaarts, mars! Rustig inroeien, de spieren opwarmen.' : `Gaan, gaan, gaan! ${segName[s.name]}! Voorwaarts, mars!`,
   seg: (s: Segment) => ({
     warm: `Warming-up. Tempo ${s.spm}, ongeveer ${s.watt} watt. Heel rustig, nog niet knallen.`,
-    base: `Duurroeien! Tempo ${s.spm}! ${s.watt} watt! Geen smoesjes!`,
-    ramp: `Opbouw! Tempo ${s.spm}! ${s.watt} watt! Langzaam opbouwen!`,
+    base: `Tempo ${s.spm}! ${s.watt} watt! Geen smoesjes!`,
+    ramp: `Tempo ${s.spm}! ${s.watt} watt! Langzaam opbouwen!`,
     work: `Blok! Tempo ${s.spm}! ${s.watt} watt! Nu wordt er gewerkt!`,
     sprint: `Sprint! Tempo ${s.spm}! ${s.watt} watt! Geef alles wat je hebt!`,
     rest: `Herstel! Tempo ${s.spm}. Uitademen, maar niet gaan liggen!`,
@@ -266,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'Techniek',
     include: 'Techniekoefeningen inbouwen',
-    includeNote: "Oefeningen in de rustige fases: een minuut van tevoren legt de coach uit hoe het werkt, waar je op let en waarvoor het dient. Daarna roei je hem twee minuten lang.",
+    includeNote: "Oefeningen in de rustige fases: een minuut van tevoren legt de coach uit hoe het werkt, waar je op let en waarvoor het dient. Daarna roei je hem één minuut lang.",
     freq: { few: 'weinig', normal: 'normaal', many: 'veel' },
     levels: { basic: 'basis', advanced: 'gevorderd' },
     optIn: 'Ook oefeningen met de ogen dicht en zonder voetbanden',
@@ -466,6 +466,7 @@ const nl: Messages = {
     sprintDone: 'Sprint gehaald!',
     sprintMissed: 'Sprint voorbij – volgende keer meer druk!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} halen/min`,
+    strokeRate: (spm: number) => `${spm} halen/min`,
     connectionLost: 'Verbinding met de roeitrainer verbroken – opnieuw verbinden…',
     /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
     testHrLost: 'Hartslagband verbroken – conditietest afgebroken. Verbind de band opnieuw en start de test nog een keer.',

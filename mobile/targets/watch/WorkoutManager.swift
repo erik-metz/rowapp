@@ -16,6 +16,9 @@ struct CompanionState: Codable, Equatable {
   var test = false
   /// When this state was set; an older one never replaces a newer one.
   var at: Double = 0
+  /// Distance of the ended workout, for Apple Health: [seconds since `start`, metres so far]; and its average watts.
+  var track: [[Double]]?
+  var watts: Double?
 
   var recording: Bool { start != nil && end == nil }
 }
@@ -109,7 +112,7 @@ final class WorkoutManager: NSObject, ObservableObject {
 
   func requestAuthorization() async {
     var share: Set<HKSampleType> = [HKObjectType.workoutType(), HKQuantityType(.activeEnergyBurned)]
-    // Rowing distance exists from watchOS 11; on watchOS 10 the workout is saved without it.
+    // Rowing distance exists from watchOS 11; before, only the total can be saved (`saveOld`).
     if #available(watchOS 11.0, *) { share.insert(HKQuantityType(.distanceRowing)) }
     let read: Set<HKObjectType> = [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned), HKObjectType.workoutType()]
     do {
@@ -197,7 +200,11 @@ final class WorkoutManager: NSObject, ObservableObject {
     if let current = recording, s.start != current || s.end != nil {
       // the browser ended the workout (or started another one without ending this)
       let end = s.start == current ? s.end : s.start
-      run { await self.finishRecording(at: Date(timeIntervalSince1970: end ?? Date().timeIntervalSince1970)) }
+      let own = s.start == current
+      run {
+        await self.finishRecording(at: Date(timeIntervalSince1970: end ?? Date().timeIntervalSince1970),
+          track: own ? s.track ?? [] : [], watts: own ? s.watts : nil)
+      }
     } else if recording == nil, let start = s.start, start != doneStart, (s.end ?? .infinity) > sessionStart.timeIntervalSince1970 {
       // also when the end is known already: the watch did not hear of the workout while it ran
       run { await self.beginRecording(start, test: s.test) }
@@ -231,7 +238,7 @@ final class WorkoutManager: NSObject, ObservableObject {
     }
   }
 
-  private func finishRecording(at end: Date) async {
+  private func finishRecording(at end: Date, track: [[Double]], watts: Double?) async {
     guard let start = recordStart else { return }
     doneStart = recording
     defer { recording = nil; recordStart = nil; builder = nil }
@@ -242,11 +249,54 @@ final class WorkoutManager: NSObject, ObservableObject {
         let energy = await samples(HKQuantityType(.activeEnergyBurned), from: start, to: end)
         if !energy.isEmpty { try await b.addSamples(energy) }
       }
+      // Extras: the workout is saved without them if the rower does not allow the distance.
+      let distance = Self.distanceSamples(track, from: start, to: end)
+      if !distance.isEmpty { try? await b.addSamples(distance) }
+      if let watts, watts > 0 { try? await b.addMetadata([Self.wattsKey: HKQuantity(unit: .watt(), doubleValue: watts)]) }
+      if #unavailable(watchOS 11.0), await saveOld(b, from: start, to: end, metres: track.last?.last ?? 0, watts: watts) { return }
       try await b.endCollection(at: end)
       _ = try await b.finishWorkout()
     } catch {
       errorText = error.localizedDescription
     }
+  }
+
+  /// Apple Health has no type for rowing power (only for cycling and running), so the average is a detail of the workout.
+  static let wattsKey = "RowApp average power"
+
+  /// The rowed distance as Apple Health wants it: metres per stretch of time. Rowing distance exists from watchOS 11.
+  static func distanceSamples(_ track: [[Double]], from start: Date, to end: Date) -> [HKSample] {
+    guard #available(watchOS 11.0, *) else { return [] }
+    var out: [HKSample] = []
+    var from = start, metres = 0.0
+    for p in track where p.count == 2 {
+      let to = min(end, start.addingTimeInterval(p[0]))
+      guard to > from, p[1] > metres else { continue }
+      out.append(HKQuantitySample(type: HKQuantityType(.distanceRowing), quantity: HKQuantity(unit: .meter(), doubleValue: p[1] - metres),
+        start: from, end: to, device: .local(), metadata: nil))
+      from = to
+      metres = p[1]
+    }
+    return out
+  }
+
+  /// Before watchOS 11 a workout builder has no place for a rowing distance. The older way to save a workout takes it as a
+  /// plain total, which the Fitness app shows as well. (Samples the iPhone adds to the saved workout later are not shown.)
+  /// If it fails, the caller saves the workout without the distance.
+  private func saveOld(_ b: HKWorkoutBuilder, from start: Date, to end: Date, metres: Double, watts: Double?) async -> Bool {
+    guard metres > 0 else { return false }
+    let energy = await samples(HKQuantityType(.activeEnergyBurned), from: start, to: end)
+    let kcal = energy.reduce(0) { $0 + (($1 as? HKQuantitySample)?.quantity.doubleValue(for: .kilocalorie()) ?? 0) }
+    var metadata: [String: Any] = [HKMetadataKeyIndoorWorkout: true]
+    if let watts, watts > 0 { metadata[Self.wattsKey] = HKQuantity(unit: .watt(), doubleValue: watts) }
+    let workout = HKWorkout(activityType: .rowing, start: start, end: end, workoutEvents: nil,
+      totalEnergyBurned: kcal > 0 ? HKQuantity(unit: .kilocalorie(), doubleValue: kcal) : nil,
+      totalDistance: HKQuantity(unit: .meter(), doubleValue: metres), device: .local(), metadata: metadata)
+    do { try await store.save(workout) } catch { return false }
+    b.discardWorkout() // keeps the samples
+    let all = energy + (await samples(HKQuantityType(.heartRate), from: start, to: end))
+    if !all.isEmpty { try? await store.addSamples(all, to: workout) }
+    return true
   }
 
   private func samples(_ type: HKQuantityType, from: Date, to: Date) async -> [HKSample] {

@@ -68,7 +68,11 @@ buttons. The app does not keep the screen on.
   `src/lib/ble/heartRate.ts` of the web app). The web app writes `{"cmd":"start"}` on the first strokes and
   `{"cmd":"end"}` when the workout finishes or is ended (also on closing the tab). An undelivered "end" is resent with
   the next ping or after the reconnect. With `"test":true` (the web app's test mode) the watch shows the workout but
-  saves nothing. `{"cmd":"ping"}` only wakes the app; unknown commands must stay ignored. The `status` characteristic
+  saves nothing. `{"cmd":"ping"}` only wakes the app; unknown commands must stay ignored.
+  Pings carry the metres so far (`"m"`), "end" the metres and average watts (`"m"`, `"w"`). The iPhone collects them
+  (`CompanionState.track`) and the watch saves them with the workout: from watchOS 11 as `distanceRowing` samples, before
+  that as the total of an old-style `HKWorkout` (`saveOld`). The iPhone must not add the distance afterwards: Fitness does
+  not show it. There is no rowing power in Apple Health, so the watts are only metadata. The `status` characteristic
   returns the state of phone and watch as JSON (`WatchLink.status`, iOS only).
 - Safety nets when the browser is gone: the phone ends the workout after 3 minutes without a connected browser
   (`WatchLink.workoutOrphanTimeout`, also after Stop in the app) and the heart rate after 20 minutes

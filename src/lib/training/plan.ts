@@ -12,6 +12,12 @@ export const TECH_SCORED = (kind: SegKind) => kind !== 'warm' && kind !== 'cool'
  *  `ramp` for the steps between the warm-up and the main part (kind `base`). */
 export type SegName = SegKind | 'build' | 'ramp';
 
+/** Steady rowing is named by its stroke rate ("20 strokes/min"): "next: steady" said nothing while one was already
+ *  rowing steadily, what changes is the rate. */
+export const byRate = (s: { name: SegName }) => s.name === 'base' || s.name === 'ramp';
+/** The same phase for the rower: steady rowing that goes on at the same stroke rate (only the watts change a little). */
+export const samePhase = (a: Segment | undefined | null, b: Segment | undefined | null) => !!a && !!b && byRate(a) && byRate(b) && a.spm === b.spm;
+
 export interface Segment {
   kind: SegKind;
   name: SegName;

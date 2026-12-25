@@ -1,6 +1,6 @@
 /** Spanish (Spain). */
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
-import type { Intensity, SegName, Segment } from '../../training/plan';
+import { byRate, type Intensity, type SegName, type Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
 import { cueTable, guideTable } from '../../technique/texts';
 import guide from '../drillGuide/es';
@@ -34,7 +34,7 @@ const friendly: Phrases = {
   ready: () => 'Entrenamiento listo. La primera palada pone en marcha el reloj.',
   go: (s: Segment) => `Vamos allá. ${segName[s.name]}.`,
   seg: (s: Segment) => s.kind === 'warm' ? `Calentamiento. Muy suave, ritmo ${s.spm}, unos ${s.watt} vatios.` : s.kind === 'step' ? (s.n === 1 ? `Empieza el test. Escalón 1. ${s.watt} vatios. Cada minuto será un poco más duro.` : `Escalón ${s.n}. ${s.watt} vatios.`)
-    : `${segName[s.name]}. Ritmo ${s.spm}. Potencia ${s.watt} vatios.`,
+    : `${byRate(s) ? '' : `${segName[s.name]}. `}Ritmo ${s.spm}. Potencia ${s.watt} vatios.`,
   testLow: (s: Segment) => [`¡Aguanta! ${s.watt} vatios. Todavía no te rindas.`, `¡Sigue ahí! Empuja fuerte con las piernas. ${s.watt} vatios.`],
   testEnd: (w: number) => `Test terminado. Tu potencia máxima: ${w} vatios. Ahora rema suave unos minutos.`,
   sprintSoon: (s: Segment) => `Sprint en 5 segundos. Ritmo ${s.spm}. Potencia ${s.watt} vatios.`,
@@ -67,8 +67,8 @@ const drill: Phrases = {
   go: (s: Segment) => s.kind === 'warm' ? '¡En marcha! Remo suave, a calentar esos músculos.' : `¡Vamos, vamos, vamos! ¡${segName[s.name]}! ¡En marcha!`,
   seg: (s: Segment) => ({
     warm: `Calentamiento. Ritmo ${s.spm}, unos ${s.watt} vatios. Suave, todavía sin apretar.`,
-    base: `¡Ritmo constante! ¡Ritmo ${s.spm}! ¡${s.watt} vatios! ¡Sin excusas!`,
-    ramp: `¡Rampa! ¡Ritmo ${s.spm}! ¡${s.watt} vatios! ¡Ve subiendo!`,
+    base: `¡Ritmo ${s.spm}! ¡${s.watt} vatios! ¡Sin excusas!`,
+    ramp: `¡Ritmo ${s.spm}! ¡${s.watt} vatios! ¡Ve subiendo!`,
     work: `¡Intervalo! ¡Ritmo ${s.spm}! ¡${s.watt} vatios! ¡Ahora toca trabajar!`,
     sprint: `¡Sprint! ¡Ritmo ${s.spm}! ¡${s.watt} vatios! ¡Dalo todo!`,
     rest: `¡Recuperación! Ritmo ${s.spm}. ¡Respira, pero no te duermas!`,
@@ -266,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'Técnica',
     include: 'Incluir ejercicios de técnica',
-    includeNote: "Ejercicios en las fases tranquilas: un minuto antes, el entrenador explica cómo se hace, en qué fijarte y para qué sirve. Luego lo remas durante dos minutos.",
+    includeNote: "Ejercicios en las fases tranquilas: un minuto antes, el entrenador explica cómo se hace, en qué fijarte y para qué sirve. Luego lo remas durante un minuto.",
     freq: { few: 'pocos', normal: 'normal', many: 'muchos' },
     levels: { basic: 'básico', advanced: 'avanzado' },
     optIn: 'También ejercicios con los ojos cerrados y sin correas',
@@ -466,6 +466,7 @@ const es: Messages = {
     sprintDone: '¡Sprint completado!',
     sprintMissed: 'Sprint terminado: ¡la próxima vez, más presión!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} paladas/min`,
+    strokeRate: (spm: number) => `${spm} paladas/min`,
     connectionLost: 'Conexión con el remoergómetro perdida: reconectando…',
     /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
     testHrLost: 'Banda de pulso desconectada: test interrumpido. Vuelve a conectar la banda y empieza el test de nuevo.',

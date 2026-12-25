@@ -1,11 +1,11 @@
 /** Display texts for plans and segments in the active language. */
 import type { Fmt } from '../format';
 import type { Messages } from '../i18n/locales/en';
-import type { Intensity, Mode, Segment } from './plan';
+import { byRate, type Intensity, type Mode, type Segment } from './plan';
 
-/** e.g. "Warm-up 2/3", "Sprint 1/4", "Step 7", "Steady". */
-export const segLabel = (s: Pick<Segment, 'name' | 'part' | 'parts' | 'n'>, m: Messages) =>
-  m.segName[s.name] + (s.parts ? ` ${s.part}/${s.parts}` : s.n != null ? ` ${s.n}` : '');
+/** e.g. "Warm-up 2/3", "Sprint 1/4", "Step 7"; steady rowing by its rate: "20 strokes/min". */
+export const segLabel = (s: Pick<Segment, 'name' | 'part' | 'parts' | 'n' | 'spm'>, m: Messages) =>
+  byRate(s) ? m.game.strokeRate(s.spm) : m.segName[s.name] + (s.parts ? ` ${s.part}/${s.parts}` : s.n != null ? ` ${s.n}` : '');
 
 /** e.g. "30 min · Moderate", "2,000 m · Hard", "Fitness test". */
 export const planLabel = (mode: Mode, amount: number, int: Intensity, m: Messages, fmt: Fmt) =>

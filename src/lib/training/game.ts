@@ -11,7 +11,7 @@ import type { Messages } from '../i18n/locales/en';
 import { evaluateTest, testGoal, testHr, type TestResult } from './fitnessTest';
 import type { HistoryRun } from './history';
 import { segLabel } from './labels';
-import { coachDistAt, finalizePlan, mainEnd, mainLimit, makePlan, planKey, segAt, segWatt, setMainEnd, TECH_SCORED, TEST_COOL_SEC, type Intensity, type Mode, type Plan, type Segment } from './plan';
+import { byRate, coachDistAt, finalizePlan, mainEnd, mainLimit, makePlan, planKey, samePhase, segAt, segWatt, setMainEnd, TECH_SCORED, TEST_COOL_SEC, type Intensity, type Mode, type Plan, type Segment } from './plan';
 import { createOpponent, OVERTAKE_BONUS, stepOpponent, TAUNT_GAP_MS, updateLead, type Aggressiveness, type OpponentLines, type OpponentState } from './opponent';
 import { computeZone, type PowerZone, type RateZone } from './zones';
 import { createTechState, fitSlots, drillTargets, dueSlot, previewDue, previewLeft, techStroke, techTick, type TechEvent, type TechState } from '../technique/engine';
@@ -495,11 +495,14 @@ export class Game {
       if (seg.kind !== 'sprint') setTimeout(() => this.announce(seg), 2200);
       return;
     }
+    // steady rowing goes on at the same rate: nothing to announce, the watts change by a few
+    if (samePhase(prev, seg)) return;
     this.announce(seg);
   }
   announce(seg: Segment) {
     if (this.drillActive()) return; // the drill has the floor; its end sentence leads back
-    this.banner(this.m().game.segment(segLabel(seg, this.m()), seg.watt, seg.spm));
+    const label = segLabel(seg, this.m());
+    this.banner(byRate(seg) ? `${label} · ${seg.watt} W` : this.m().game.segment(label, seg.watt, seg.spm));
     // a drill is being announced: the new targets show on screen, the explanation is not cut off
     if (previewLeft(this.s.tech, this.planTime())) return;
     this.d.voice.say(this.P().seg(seg));

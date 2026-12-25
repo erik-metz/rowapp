@@ -74,9 +74,10 @@ function begin(st: TechState, i: number, pt: number): TechEvent[] {
   if (!id) return [];
   const d = drillById(id), f = d.format;
   const steps = slotSteps(slot, id);
-  // drills last as long as their slot (whole minutes); only the ones whose texts name a count end after it
+  // drills last as long as their slot; the ones whose texts name a count end after it, and like the sequences they may
+  // use the free time after the slot
   const total = !steps && 'strokes' in f ? f.strokes : null;
-  const end = slot.start + slot.dur;
+  const end = slot.start + slot.dur + (total != null || steps ? slot.room ?? 0 : 0);
   st.active = { slot: i, id, steps, step: 0, strokes: 0, stepStrokes: 0, total, start: Math.max(pt, slot.start), end, reminded: false };
   st.samples = [];
   const ev: TechEvent[] = [{ type: 'start', drill: id }];
@@ -183,6 +184,7 @@ export function drillTargets(seg: Pick<Segment, 'watt' | 'spm'>, a: ActiveDrill 
   const t: DrillTargets = { ...drillById(a.id).targets, ...cur.targets };
   let spm = seg.spm;
   if (t.spm != null) spm = Math.min(spm, t.spm);
+  if (t.spmSet != null) spm = t.spmSet;
   if (t.spmDelta != null) spm += t.spmDelta;
   if (t.spmLadder?.length) {
     const n = t.spmLadder.length, part = Math.max(1, (a.end - a.start) / n);

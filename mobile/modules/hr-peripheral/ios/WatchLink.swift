@@ -15,6 +15,9 @@ struct CompanionState: Codable, Equatable {
   var test = false
   /// When this state was set; an older one never replaces a newer one.
   var at: Double = 0
+  /// Distance of the ended workout, for Apple Health: [seconds since `start`, metres so far]; and its average watts.
+  var track: [[Double]]?
+  var watts: Double?
 
   var recording: Bool { start != nil && end == nil }
 }
@@ -35,6 +38,13 @@ struct WatchMessage: Codable {
     (info["m"] as? Data).flatMap { try? JSONDecoder().decode(WatchMessage.self, from: $0) }
   }
   var data: Data? { try? JSONEncoder().encode(self) }
+
+  /// The state for the watch: the distance goes along only once the workout has ended.
+  init(sending s: CompanionState) {
+    var s = s
+    if s.recording { s.track = nil }
+    state = s
+  }
 }
 
 /// Installs the handlers as early as possible: iOS launches the app in the background when the watch hands over its
@@ -142,7 +152,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
   func install() {
     guard !installed, HKHealthStore.isHealthDataAvailable() else { return }
     installed = true
-    HrPeripheral.shared.onCommand = { [weak self] cmd, test in self?.handle(cmd, test: test) }
+    HrPeripheral.shared.onCommand = { [weak self] c in self?.handle(c) }
     HrPeripheral.shared.onSubscriberCount = { [weak self] n in self?.subscribersChanged(n) }
     HrPeripheral.shared.status = { [weak self] in self?.status() ?? Data() }
     store.workoutSessionMirroringStartHandler = { [weak self] mirrored in
@@ -173,9 +183,8 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
 
   /// Ask for HealthKit access while the app is in the foreground.
   func requestAuthorization() async throws {
-    let share: Set<HKSampleType> = [HKObjectType.workoutType()]
     let read: Set<HKObjectType> = [HKQuantityType(.heartRate), HKObjectType.workoutType()]
-    try await store.requestAuthorization(toShare: share, read: read)
+    try await store.requestAuthorization(toShare: [HKObjectType.workoutType()], read: read)
   }
 
   // MARK: Connect / Stop
@@ -234,18 +243,29 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
   // MARK: Browser
 
   /// Commands the RowApp browser writes to the companion service.
-  private func handle(_ cmd: String, test: Bool) {
-    let now = Date().timeIntervalSince1970
-    switch cmd {
+  private func handle(_ c: BrowserCommand) {
+    let now = Date().timeIntervalSince1970, test = c.test
+    switch c.cmd {
     case "start":
       // Already recording: the browser repeats itself. A real workout replaces one of the test mode.
       if state.recording, !state.test || test { return }
-      change { $0.start = now; $0.end = nil; $0.test = test }
+      change { $0.start = now; $0.end = nil; $0.test = test; $0.track = nil; $0.watts = nil }
     case "end" where state.recording:
-      change { $0.end = now }
+      if let m = c.metres { addDistance(m, at: now, always: true) }
+      change { $0.end = now; $0.watts = c.watts }
     default: // "ping" wakes the app; unknown commands are ignored
+      if let m = c.metres { addDistance(m, at: now) }
       checkOrphans()
     }
+  }
+
+  /// Every ping says how far the rower is; a point every 20 s is enough. Kept for a relaunch, sent with the end.
+  private func addDistance(_ metres: Double, at now: Double, always: Bool = false) {
+    guard state.recording, !state.test, let start = state.start, metres.isFinite, metres >= 0 else { return }
+    let last = state.track?.last ?? [0, 0]
+    guard metres > last[1], now - start > last[0], always || now - start - last[0] >= 20 else { return }
+    state.track = (state.track ?? []) + [[now - start, metres]]
+    UserDefaults.standard.set(try? JSONEncoder().encode(state), forKey: Self.stateKey)
   }
 
   private func subscribersChanged(_ count: Int) {
@@ -286,7 +306,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
     edit(&state)
     state.at = max(Date().timeIntervalSince1970, state.at + 0.001)
     UserDefaults.standard.set(try? JSONEncoder().encode(state), forKey: Self.stateKey)
-    guard let data = WatchMessage(state: state).data else { return }
+    guard let data = WatchMessage(sending: state).data else { return }
     if let s = session { Task { try? await s.sendToRemoteWorkoutSession(data: data) } }
     let wc = WCSession.default
     if WCSession.isSupported(), wc.activationState == .activated, wc.isPaired, wc.isWatchAppInstalled {
@@ -332,7 +352,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
   }
 
   private func answer(_ s: HKWorkoutSession) {
-    guard let data = WatchMessage(state: state).data else { return }
+    guard let data = WatchMessage(sending: state).data else { return }
     Task { try? await s.sendToRemoteWorkoutSession(data: data) }
   }
 
@@ -382,7 +402,7 @@ final class WatchLink: NSObject, HKWorkoutSessionDelegate, WCSessionDelegate {
         self.viaMessage += 1
         self.received(m)
       }
-      replyHandler(WatchMessage(state: self.state).data.map { ["m": $0] } ?? [:])
+      replyHandler(WatchMessage(sending: self.state).data.map { ["m": $0] } ?? [:])
     }
   }
 
