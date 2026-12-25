@@ -28,12 +28,12 @@ Run lint and typecheck before declaring any task done.
 See [../docs/plans/11-mobile-app.md](../docs/plans/11-mobile-app.md). The phone broadcasts the Apple Watch heart
 rate as a standard Bluetooth heart-rate strap (GATT 0x180D) so the RowApp web app can connect to it. **Only the RowApp browser starts and ends workouts.** The phone app
 is one screen: Connect (start broadcasting + HealthKit access + open the watch app, which starts its session), then the
-heart rate and Stop. Neither button starts, ends or saves a workout.
+heart rate and Stop, and Connect again once the workout is over. Neither button starts, ends or saves a workout.
 
-**One watch session from Connect to Stop.** Watch apps only get a continuous heart rate during an HKWorkoutSession. It is
+**One watch session from Connect to the end of the workout (or Stop).** Watch apps only get a continuous heart rate during an HKWorkoutSession. It is
 never replaced in between: the browser's start and end only mark the span that is saved to Apple Health (`beginRecording` /
 `finishRecording`). Replacing it (builds up to 13) meant mirroring a new session to a locked iPhone, and the heart rate
-was gone for the whole workout. The session's own builder can save one workout; further ones before Stop use a plain
+was gone for the whole workout. The session's own builder can save one workout; further ones (after the test mode) use a plain
 `HKWorkoutBuilder` with the energy samples (no heart-rate statistics in that workout).
 
 **State, not commands.** The phone holds `CompanionState` (Connect on, start and end of the workout, test mode), keeps it
@@ -78,6 +78,8 @@ buttons. The app does not keep the screen on.
   (`WatchLink.workoutOrphanTimeout`, also after Stop in the app) and the heart rate after 20 minutes
   (`pulseOrphanTimeout`, like Stop); checked on every message too, since timers stand still while the app is suspended.
   The watch ends after 5 minutes without the iPhone (`WorkoutManager.orphanTimeout`) and saves a running workout.
+  The end of a workout ends everything else too (`WatchLink.finishWorkout`): the watch saves and ends its session, the
+  Live Activity and the broadcast stop, the phone shows Connect again. Only the test mode leaves the heart rate on.
   When nothing runs any more the watch app quits itself (`exit(0)` in `WorkoutManager.closeApp`, watchOS has no API to
   close an app), so the clock face shows instead of the idle screen.
 - Bundle id / package: `app.openrowapp` (Apple team `GS338K2H7M`).

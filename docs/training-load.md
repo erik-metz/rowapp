@@ -96,6 +96,8 @@ Changed after the workout of 2026-12-25 (`technique/slots.ts`, `technique/catalo
 - **Arms-only strokes at 32 strokes/min**: they are far shorter, 18 only fits once the body and the legs join in.
 - **Steady phases are named by their stroke rate** ("20 strokes/min"), on screen and spoken. Two in a row at the same rate
   are one phase and are not announced again.
+- **A sprint has no upper limit**, in watts (as before) or in stroke rate: the target is the minimum. A higher rate without
+  the watts still gets "more pressure". Intervals of several minutes keep the upper rate limit, for pacing.
 - **No comments on the stroke form in the warm-up and cool-down.**
 - The heart rate stays visible for the whole cool-down, also during its reverse drill.
 
