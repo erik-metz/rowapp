@@ -1,6 +1,6 @@
 /** Japanese. */
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
-import type { Intensity, SegName, Segment } from '../../training/plan';
+import { byRate, type Intensity, type SegName, type Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
 import { cueTable, guideTable } from '../../technique/texts';
 import guide from '../drillGuide/ja';
@@ -34,7 +34,7 @@ const friendly: Phrases = {
   ready: () => 'トレーニングの準備ができました。最初のひと漕ぎでタイマーが始まります。',
   go: (s: Segment) => `さあ、いきましょう。${segName[s.name]}。`,
   seg: (s: Segment) => s.kind === 'warm' ? `ウォームアップ。ゆったりと、レート${s.spm}、約${s.watt}ワット。` : s.kind === 'step' ? (s.n === 1 ? `テスト開始。ステージ1。${s.watt}ワット。1分ごとに少しずつ上がります。` : `ステージ${s.n}。${s.watt}ワット。`)
-    : `${segName[s.name]}。レート${s.spm}。パワー${s.watt}ワット。`,
+    : `${byRate(s) ? '' : `${segName[s.name]}。`}レート${s.spm}。パワー${s.watt}ワット。`,
   testLow: (s: Segment) => [`粘って！${s.watt}ワット。まだあきらめないで。`, `がんばって！脚でしっかり押して。${s.watt}ワット。`],
   testEnd: (w: number) => `テスト終了。あなたの最大パワーは${w}ワットです。数分間、軽く漕ぎましょう。`,
   sprintSoon: (s: Segment) => `5秒後にスプリント。レート${s.spm}。パワー${s.watt}ワット。`,
@@ -67,8 +67,8 @@ const drill: Phrases = {
   go: (s: Segment) => s.kind === 'warm' ? '出発！軽く漕いで、筋肉を温めろ。' : `行け、行け、行け！${segName[s.name]}！出発！`,
   seg: (s: Segment) => ({
     warm: `ウォームアップ。レート${s.spm}、約${s.watt}ワット。軽くだ、まだ飛ばすな。`,
-    base: `一定ペース！レート${s.spm}！${s.watt}ワット！言い訳は聞かん！`,
-    ramp: `漸増！レート${s.spm}！${s.watt}ワット！少しずつ上げていけ！`,
+    base: `レート${s.spm}！${s.watt}ワット！言い訳は聞かん！`,
+    ramp: `レート${s.spm}！${s.watt}ワット！少しずつ上げていけ！`,
     work: `高強度！レート${s.spm}！${s.watt}ワット！ここからが本番だ！`,
     sprint: `スプリント！レート${s.spm}！${s.watt}ワット！全部出し切れ！`,
     rest: `リカバリー！レート${s.spm}。息を整えろ、だが休むな！`,
@@ -266,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'テクニック',
     include: 'テクニック練習を入れる',
-    includeNote: "落ち着いた区間に練習を入れます：各練習の1分前に、コーチがやり方、注意点、目的を説明します。その後、2分間行います。",
+    includeNote: "落ち着いた区間に練習を入れます：各練習の1分前に、コーチがやり方、注意点、目的を説明します。その後、1分間行います。",
     freq: { few: '少なめ', normal: '普通', many: '多め' },
     levels: { basic: '基本', advanced: '上級' },
     optIn: '目を閉じる練習とストラップなしの練習も含める',
@@ -466,6 +466,7 @@ const ja: Messages = {
     sprintDone: 'スプリント達成！',
     sprintMissed: 'スプリント終了――次はもっと力を！',
     segment: (label: string, w: number, spm: number) => `${label}：${w} W · ${spm} 回/分`,
+    strokeRate: (spm: number) => `${spm} 回/分`,
     connectionLost: 'ローイングマシンとの接続が切れました。再接続中…',
     /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
     testHrLost: '心拍ベルトの接続が切れたため、体力テストを中止しました。ベルトを再接続して、テストをやり直してください。',

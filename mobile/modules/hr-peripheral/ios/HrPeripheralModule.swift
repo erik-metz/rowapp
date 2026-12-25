@@ -65,11 +65,19 @@ private let hrService = CBUUID(string: "180D")
 private let hrMeasurement = CBUUID(string: "2A37")
 private let bodySensorLocation = CBUUID(string: "2A38")
 /// RowApp companion service: the browser writes JSON commands ({"cmd":"start"} / {"cmd":"end"} / {"cmd":"ping"}, with
-/// "test": true from its test mode) and reads the state of the phone and the watch as JSON.
+/// "test": true from its test mode, "m": metres so far, "w": average watts) and reads the state of the phone and the watch as JSON.
 /// Keep in sync with COMPANION_UUID in src/lib/ble/heartRate.ts (web app).
 private let companionService = CBUUID(string: "FBD74837-DB3D-4D39-BAAE-B76BC721E8DA")
 private let companionControl = CBUUID(string: "BE670192-7469-4D4F-BD20-9E54C4106BDE")
 private let companionStatus = CBUUID(string: "7C6B0B0E-3B7E-4F4B-9C4C-6C5B5D0E8A21")
+
+/// "start", "end" or "ping"; from the browser's test mode or not; metres rowed so far (ping, end), average watts (end).
+struct BrowserCommand {
+  let cmd: String
+  var test = false
+  var metres: Double?
+  var watts: Double?
+}
 
 final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
   /// One instance for the JS module and the watch link (which may start it while the app runs in the background).
@@ -77,8 +85,8 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
   static let defaultName = "RowApp HR"
 
   var emit: ((String, [String: Any]) -> Void)?
-  /// Commands written by the browser to the companion service ("start", "end", "ping"), and whether its test mode sent it.
-  var onCommand: ((String, Bool) -> Void)?
+  /// Commands written by the browser to the companion service.
+  var onCommand: ((BrowserCommand) -> Void)?
   /// The value of the status characteristic.
   var status: (() -> Data)?
   /// Number of connected browsers changed (the watch link ends an orphaned watch workout).
@@ -264,7 +272,8 @@ final class HrPeripheral: NSObject, CBPeripheralManagerDelegate {
       if let data = r.value,
          let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
          let cmd = obj["cmd"] as? String {
-        onCommand?(cmd, obj["test"] as? Bool ?? false)
+        onCommand?(BrowserCommand(cmd: cmd, test: obj["test"] as? Bool ?? false,
+          metres: (obj["m"] as? NSNumber)?.doubleValue, watts: (obj["w"] as? NSNumber)?.doubleValue))
         emit?("onCommand", ["cmd": cmd])
       }
     }

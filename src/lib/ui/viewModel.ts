@@ -3,7 +3,7 @@
 import { clamp } from '../format';
 import { ISSUE_REGION } from '../coach/phrases';
 import type { CurveAnalysis } from '../analysis/curve';
-import { segAt, type Plan, type SegKind, type Segment } from '../training/plan';
+import { samePhase, segAt, type Plan, type SegKind, type Segment } from '../training/plan';
 import type { Tone } from './viewStyle';
 import type { TestState } from '../training/game';
 import type { Messages } from '../i18n/locales/en';
@@ -45,9 +45,9 @@ export interface SegmentInfo {
   index: number;
   seg: Segment;
   next: Segment | null;
-  /** 0–1 through the segment */
+  /** 0–1 through the phase (steady segments at the same rate count as one) */
   frac: number;
-  /** left in the segment: seconds, or metres in the last main segment of a distance workout */
+  /** left in the phase: seconds, or metres in the last main segment of a distance workout */
   left: number;
   /** until the next segment (or the finish): seconds or metres */
   nextIn: number;
@@ -57,13 +57,18 @@ export interface SegmentInfo {
 /** Where we are in the plan: current segment, progress and what comes next, on the clock. `metresLeft`: distance
  *  workouts in their main part; the last segment before the cool-down ends with the distance and counts metres. */
 export function segmentInfo(plan: Plan, pt: number, metresLeft: number | null = null): SegmentInfo {
-  const index = segAt(plan, pt), seg = plan.segs[index], next = plan.segs[index + 1] ?? null;
-  const frac = seg.dur > 0 ? clamp((pt - seg.start) / seg.dur, 0, 1) : 0;
+  const index = segAt(plan, pt), seg = plan.segs[index];
+  // steady segments at the same rate are one phase
+  let a = index, b = index;
+  while (samePhase(plan.segs[a - 1], seg)) a--;
+  while (samePhase(plan.segs[b + 1], seg)) b++;
+  const start = plan.segs[a].start, end = plan.segs[b].start + plan.segs[b].dur, next = plan.segs[b + 1] ?? null;
+  const frac = end > start ? clamp((pt - start) / (end - start), 0, 1) : 0;
   if (metresLeft != null && next?.kind === 'cool' && seg.kind !== 'cool' && seg.kind !== 'warm') {
     const left = Math.round(metresLeft);
     return { index, seg, next, frac, left, nextIn: left, unit: 'm' };
   }
-  const left = Math.max(0, seg.start + seg.dur - pt);
+  const left = Math.max(0, end - pt);
   return { index, seg, next, frac, left, nextIn: left, unit: 's' };
 }
 

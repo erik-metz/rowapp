@@ -21,11 +21,11 @@ export interface CueState {
   goodAt: number;
 }
 
-/** Flat-out segments: no technique hints there (a sprint or a test step is about holding the power, not about
- *  changing the stroke); power and stroke-rate hints still come. */
-export const NO_TECHNIQUE: Segment['kind'][] = ['sprint', 'step'];
+/** No comments on the stroke here: a sprint or a test step is about holding the power, and warm-up and cool-down are
+ *  for rowing easy. Power and stroke-rate hints still come. */
+export const NO_TECHNIQUE: Segment['kind'][] = ['sprint', 'step', 'warm', 'cool'];
 
-/** Hints that sound like "more force": not in warm-up/cool-down and not when the power is already on target. */
+/** Hints that sound like "more force": not when the power is already on target. */
 export const PRESSURE: IssueKey[] = ['startSlow', 'latePeak', 'armsEarly', 'earlyDrop'];
 
 /** Pick the next coach hint (or null). Increments `cue.n` and sets `cue.goodAt` on praise – like the prototype. */
@@ -35,7 +35,7 @@ export function pickCoachHint(recent: RecentStroke[], seg: Segment, cue: CueStat
   const count = (f: (x: RecentStroke) => boolean) => r.filter(f).length;
   const pick = (key: string, list: string[]) => { c.n[key] = (c.n[key] || 0) + 1; return list[(c.n[key] - 1) % list.length]; };
   let key: string | null = null, text: string | null = null;
-  // warm-up/cool-down: no pushing, only calm hints – and always in the friendly tone
+  // warm-up/cool-down: no pushing and no technique, only calm hints – and always in the friendly tone
   const easy = ['warm', 'cool'].includes(seg.kind);
   const ph = easy ? coach.friendly : coach[style || 'friendly'];
   // 1. target zone
@@ -48,12 +48,12 @@ export function pickCoachHint(recent: RecentStroke[], seg: Segment, cue: CueStat
     const cnt: Partial<Record<IssueKey, number>> = {};
     r.forEach((x) => { (x.issues || []).forEach((k) => (cnt[k] = (cnt[k] || 0) + 1)); if (x.rushed) cnt.rushed = (cnt.rushed || 0) + 1; });
     const powerOk = r.filter((x) => x.pz !== 'low').length >= 4;
-    if (easy || powerOk) PRESSURE.forEach((k) => delete cnt[k]);
+    if (powerOk) PRESSURE.forEach((k) => delete cnt[k]);
     const top = (Object.entries(cnt) as [IssueKey, number][]).sort((p, q) => q[1] - p[1])[0];
     if (top && top[1] >= 3) { key = top[0]; text = pick(key, ph.issue(top[0])); }
   }
   // 3. praise
-  if (!key) {
+  if (!key && !easy) {
     const qs = r.map((x) => x.q).filter((x): x is number => x != null);
     if (qs.length >= 4 && qs.every((x) => x >= 85) && r.every((x) => x.pz === 'ok') && t - c.goodAt > 120000) {
       key = 'good'; text = pick(key, ph.good()); c.goodAt = t;

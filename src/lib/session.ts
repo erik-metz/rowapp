@@ -62,7 +62,7 @@ export const game = new Game({
   onRowing: () => { if (!simRun) void companionCommand('start'); },
   onFinish: (aborted) => {
     metro.stop(); awake.off();
-    if (!simRun) void companionCommand('end');
+    if (!simRun) void companionCommand('end', false, totals());
     const { m, fmt } = i18n.get();
     const meta = liveMeta();
     const result = summarize(game.s, forces.analyses, aborted, settings.ref, m, fmt, simRun ? {} : meta, simRun, maxHrFrom(settings)?.value ?? null, maxHrFrom(settings)?.rest ?? null);
@@ -73,6 +73,12 @@ export const game = new Game({
     appState.set({ view: 'result', result });
   },
 });
+
+/** Distance and average power for Apple Health. */
+function totals() {
+  const s = game.s, n = s.strokeLog.length;
+  return { m: Math.round(s.dispDist), ...(n ? { w: Math.round(s.strokeLog.reduce((a, x) => a + x.p, 0) / n) } : {}) };
+}
 
 /** The workout so far (for the checkpoint every minute). */
 function snapshot(): HistoryRun | null {
@@ -111,8 +117,9 @@ export function wire() {
   sensorHooks.profile = () => calibratedProfile(settings.calibration);
   bleHooks.onLost = () => game.banner(i18n.get().m.game.connectionLost);
   hrHooks.onLost = () => { if (game.s.active) game.banner(i18n.get().m.heartRate.lost); };
+  hrHooks.metres = () => (game.s.active && game.s.started && !simRun ? game.s.dispDist : null);
   // closing or reloading the tab during a workout also ends the Apple Watch workout (best effort)
-  window.addEventListener('pagehide', () => { if (game.s.active && game.s.started && !simRun) void companionCommand('end'); });
+  window.addEventListener('pagehide', () => { if (game.s.active && game.s.started && !simRun) void companionCommand('end', false, totals()); });
   // simulated heart rate follows the load relative to the steady power
   hrSim.load = () => (now() - dev.lastActivity < 6000 ? dev.power / Math.max(10, settings.ref) : 0);
   forces.onCurve = (a) => game.onCurve(a, forces.analyses);

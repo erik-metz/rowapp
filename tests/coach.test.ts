@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { makePlan, type Segment } from "@/lib/training/plan";
+import { byRate, makePlan, type Segment } from "@/lib/training/plan";
 import { pickCoachHint, type CueState, type RecentStroke } from "@/lib/coach/rules";
 import { ISSUE_KEYS, type CoachStyle, type IssueKey, type Phrases } from "@/lib/coach/phrases";
 import de from "@/lib/i18n/locales/de";
@@ -37,9 +37,9 @@ describe("German coach texts – byte-identical to the prototype", () => {
         expect(mine.go(plan.segs[0])).toBe(theirs.go(protoLabel(plan.segs[0]).replace(/ \d\/\d/, "")));
         for (const s of plan.segs) {
           for (const f of SEG_FNS) {
-            // deliberate change: segment announcements say the segment's name, so the ramp-up steps are "Aufbau"
-            // (kind base) and the easy plan's short progressions "Steigerung" (kind sprint) instead of the kind
-            if (f === "seg" && style === "drill" && s.name === "ramp") { expect(mine.seg(s)).toBe(`Aufbau! Zugrate ${s.spm}! ${s.watt} Watt! Jetzt langsam steigern!`); continue; }
+            // deliberate change: steady rowing is announced by its stroke rate alone (no "Dauerzug"), and the easy plan's short progressions "Steigerung" (kind sprint) instead of the kind
+            if (f === "seg" && s.name === "ramp" && style === "drill") { expect(mine.seg(s)).toBe(`Zugrate ${s.spm}! ${s.watt} Watt! Jetzt langsam steigern!`); continue; }
+            if (f === "seg" && byRate(s)) { expect(mine.seg(s)).toBe(theirs.seg({ ...s, name: "base", label: "Dauerzug" }).replace(/^Dauerzug[.!] /, "")); continue; }
             if (f === "seg" && style === "friendly" && s.name !== s.kind) { expect(mine.seg(s)).toBe(theirs.seg({ ...s, label: protoLabel(s) }).replace(proto.KIND_NAME[s.kind], de.segName[s.name])); continue; }
             expect(mine[f](s)).toEqual(plain(theirs[f]({ ...s, label: protoLabel(s) })));
           }
@@ -71,8 +71,8 @@ describe("Coach rules – identical to the prototype", () => {
     const seen = new Set<string>();
     for (let i = 0; i < 3000; i++) {
       const style: CoachStyle = r() < 0.5 ? "friendly" : "drill";
-      // sprints differ on purpose (no technique hints there, see the behaviour tests)
-      const steady = plan.segs.filter((s) => s.kind !== "sprint");
+      // sprints, warm-up and cool-down differ on purpose (no technique hints there, see the behaviour tests)
+      const steady = plan.segs.filter((s) => !["sprint", "warm", "cool"].includes(s.kind));
       const seg = steady[Math.floor(r() * steady.length)];
       const recent = randomRecent(r, 3 + Math.floor(r() * 4));
       const t = 100000 + Math.floor(r() * 300000);
@@ -128,6 +128,13 @@ describe("Coach rules – behaviour", () => {
     low[0].pz = low[1].pz = "low";
     expect(pickCoachHint(low, seg("base"), cue(), 30000, "friendly", C)?.key).toBe("latePeak");
     expect(pickCoachHint(many({ issues: ["dip"] }), seg("base"), cue(), 30000, "friendly", C)?.text).toBe(C.friendly.issue("dip")[0]);
+  });
+  it("no comments on the stroke in warm-up and cool-down, not even praise", () => {
+    for (const k of ["warm", "cool"] as const) {
+      expect(pickCoachHint(many({ issues: ["dip"], rushed: true }), seg(k), cue(), 300000, "friendly", C)).toBeNull();
+      expect(pickCoachHint(many({ q: 95 }), seg(k), cue(), 300000, "friendly", C)).toBeNull();
+    }
+    expect(pickCoachHint(many({ q: 95 }), seg("base"), cue(), 300000, "friendly", C)?.key).toBe("good");
   });
   it("no technique hints in sprints and test steps, power hints still", () => {
     const hard = makePlan("time", 30, "hard", 50).segs.find((s) => s.kind === "sprint")!;

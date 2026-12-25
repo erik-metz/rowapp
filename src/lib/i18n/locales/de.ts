@@ -1,6 +1,6 @@
 /** German. The coach texts are byte-identical to prototype/app.js (checked by tests/coach.test.ts). */
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
-import type { Intensity, SegName, Segment } from '../../training/plan';
+import { byRate, type Intensity, type SegName, type Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
 import { cueTable, guideTable } from '../../technique/texts';
 import guide from '../drillGuide/de';
@@ -45,7 +45,7 @@ const friendly: Phrases = {
   ready: () => 'Training bereit. Der erste Zug startet die Uhr.',
   go: (s: Segment) => `Los gehts. ${segName[s.name]}.`,
   seg: (s: Segment) => s.kind === 'warm' ? `Warm-up. Ganz locker, Zugrate ${s.spm}, etwa ${s.watt} Watt.` : s.kind === 'step' ? (s.n === 1 ? `Der Test beginnt. Stufe 1. ${s.watt} Watt. Jede Minute wird es etwas mehr.` : `Stufe ${s.n}. ${s.watt} Watt.`)
-    : `${segName[s.name]}. Zugrate ${s.spm}. Leistung ${s.watt} Watt.`,
+    : `${byRate(s) ? '' : `${segName[s.name]}. `}Zugrate ${s.spm}. Leistung ${s.watt} Watt.`,
   testLow: (s: Segment) => [`Halten! ${s.watt} Watt. Noch nicht aufgeben.`, `Dranbleiben! Kräftig mit den Beinen. ${s.watt} Watt.`],
   testEnd: (w: number) => `Test beendet. Deine Maximalleistung: ${w} Watt. Jetzt ein paar Minuten locker ausrudern.`,
   sprintSoon: (s: Segment) => `Sprint in 5 Sekunden. Zugrate ${s.spm}. Leistung ${s.watt} Watt.`,
@@ -67,8 +67,8 @@ const drill: Phrases = {
   go: (s: Segment) => s.kind === 'warm' ? 'Abmarsch! Locker einrudern, die Muskeln warm machen.' : `Los, los, los! ${segName[s.name]}! Abmarsch!`,
   seg: (s: Segment) => ({
     warm: `Warm-up. Zugrate ${s.spm}, etwa ${s.watt} Watt. Ganz locker, noch nicht powern.`,
-    base: `Dauerzug! Zugrate ${s.spm}! ${s.watt} Watt! Keine Ausreden!`,
-    ramp: `Aufbau! Zugrate ${s.spm}! ${s.watt} Watt! Jetzt langsam steigern!`,
+    base: `Zugrate ${s.spm}! ${s.watt} Watt! Keine Ausreden!`,
+    ramp: `Zugrate ${s.spm}! ${s.watt} Watt! Jetzt langsam steigern!`,
     work: `Belastung! Zugrate ${s.spm}! ${s.watt} Watt! Jetzt wird gearbeitet!`,
     sprint: `Sprint! Zugrate ${s.spm}! ${s.watt} Watt! Gib alles, was du hast!`,
     rest: `Erholung! Zugrate ${s.spm}. Durchatmen, aber nicht ausruhen!`,
@@ -266,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: 'Technik',
     include: 'Technikübungen einbauen',
-    includeNote: "Übungen in den ruhigen Phasen: Eine Minute vorher erklärt der Trainer, wie sie geht, worauf du achtest und wozu sie dient. Dann ruderst du sie zwei Minuten lang.",
+    includeNote: "Übungen in den ruhigen Phasen: Eine Minute vorher erklärt der Trainer, wie sie geht, worauf du achtest und wozu sie dient. Dann ruderst du sie eine Minute lang.",
     freq: { few: 'selten', normal: 'normal', many: 'oft' },
     levels: { basic: 'Grundlagen', advanced: 'Fortgeschritten' },
     optIn: 'Auch Übungen mit geschlossenen Augen und ohne Fußgurte',
@@ -466,6 +466,7 @@ const de: Messages = {
     sprintDone: 'Sprint geschafft!',
     sprintMissed: 'Sprint vorbei – nächstes Mal mehr Druck!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} Züge/min`,
+    strokeRate: (spm: number) => `${spm} Schläge/min`,
     connectionLost: 'Verbindung zum Rudergerät verloren – verbinde neu …',
     /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
     testHrLost: 'Pulsgurt getrennt – Leistungstest abgebrochen. Verbinde den Gurt neu und starte den Test noch einmal.',

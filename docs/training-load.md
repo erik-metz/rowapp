@@ -86,8 +86,18 @@ cool-down follows it. Until then the plan shows an estimate from the pace so far
 | Main | the rest of the chosen time or distance | 3 min at 78 % / 20 strokes/min, 2 min at 86 % / 22, 1 min at 120 % / 26, 1 min easy |
 | Cool-down | 10 % likewise, 2–5 min | 50 → 40 % at 18 |
 
-Technique drills last two minutes (one in recovery segments); only drills that name a number of strokes (such as
-"10 power strokes") end after those.
+Changed after the workout of 2026-12-25 (`technique/slots.ts`, `technique/catalog.ts`):
+
+- **Drills last one minute**, after one minute of explanation while rowing on. Drills that count strokes end after those,
+  90 s at most.
+- **Drills wait for the rhythm:** 3 min of steady rowing after the ramp-up (2 min if the main part is under 15 min), 2 min
+  after a sprint or interval, 1 min after a faster block, and 2 min between a drill and the next announcement. In a short
+  hard workout there may be no room for a drill.
+- **Arms-only strokes at 32 strokes/min**: they are far shorter, 18 only fits once the body and the legs join in.
+- **Steady phases are named by their stroke rate** ("20 strokes/min"), on screen and spoken. Two in a row at the same rate
+  are one phase and are not announced again.
+- **No comments on the stroke form in the warm-up and cool-down.**
+- The heart rate stays visible for the whole cool-down, also during its reverse drill.
 
 **Same work per stroke.** Watts = work per stroke × stroke rate / 60, so a fixed wattage at a lower rate means pulling
 harder. The old plan asked for up to 350 J per stroke at 20 strokes/min, about 85 % of what the rower managed per stroke in

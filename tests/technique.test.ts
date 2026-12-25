@@ -3,7 +3,7 @@ import { LOCALES, loadMessages } from "@/lib/i18n";
 import { COACH_STYLES } from "@/lib/coach/phrases";
 import { makePlan, type Intensity, type Plan } from "@/lib/training/plan";
 import { DRILLS, DRILL_IDS, DRILL_CATEGORIES, drillById, warmupSteps, cooldownSteps, type DrillId } from "@/lib/technique/catalog";
-import { planSlots, AFTER_SPRINT, BEFORE_SPRINT, SLOT_SEC, type TechSlot } from "@/lib/technique/slots";
+import { afterHard, planSlots, BEFORE_SPRINT, settleAfter, settleStart, SLOT_SEC, type TechSlot } from "@/lib/technique/slots";
 import { eligible, pickDrill, seededRandom, type SelectContext } from "@/lib/technique/select";
 import { createTechState, drillTargets, PREVIEW_SEC, previewLeft, techStroke, techTick, type TechEvent } from "@/lib/technique/engine";
 import { deviceCaps, experienceDefaults, migrateDevice, migrateTechnique, techKey, DEFAULT_TECHNIQUE, type Frequency, type TechniqueSettings } from "@/lib/technique/settings";
@@ -90,7 +90,7 @@ describe("Slot planner", () => {
       for (const seg of plan.segs) if (seg.start < sl.start + sl.dur - 1e-6 && seg.start + seg.dur > sl.start + 1e-6) expect(["base", "rest"]).toContain(seg.kind);
       for (const sp of sprints) {
         const before = sl.start + sl.dur <= sp.start - BEFORE_SPRINT + 1e-6;
-        const after = sl.start >= sp.start + sp.dur + AFTER_SPRINT - 1e-6;
+        const after = sl.start >= sp.start + sp.dur + afterHard(sp) - 1e-6;
         expect(before || after, `slot ${sl.start} vs sprint ${sp.start}`).toBe(true);
       }
     }
@@ -99,7 +99,7 @@ describe("Slot planner", () => {
 
   for (const [name, plan] of plans) {
     for (const freq of FREQS) {
-      it(`${name} · ${freq}: never in sprints/work, ≥ 20 s before and ≥ 30 s after a sprint`, () => {
+      it(`${name} · ${freq}: never in sprints/work, ≥ 20 s before a sprint, recovery first after it`, () => {
         const slots = planSlots(plan, tech({ freq }));
         checkRules(plan, slots);
       });
@@ -119,23 +119,23 @@ describe("Slot planner", () => {
     const w = planSlots(makePlan("time", 30, "mod", 40), { ...DEFAULT_TECHNIQUE, warmup: true });
     expect(w.map((s) => s.phase)).toEqual(["warm", "cool"]);
   });
-  it("many: a drill 30 s after every sprint that is followed by a calm segment", () => {
+  it("many: a drill after every sprint, once recovered, that is followed by a calm segment", () => {
     const plan = makePlan("time", 30, "mod", 40);
     const slots = planSlots(plan, tech({ freq: "many" }));
     const sprints = plan.segs.filter((s) => s.kind === "sprint");
     // the drill comes once its announcement fits after the sprint, in the steady segment after the short recovery
     const calmAt = (t: number) => plan.segs.find((x) => t >= x.start && t + SLOT_SEC <= x.start + x.dur && x.kind === "base");
-    const followed = sprints.filter((sp) => calmAt(sp.start + sp.dur + AFTER_SPRINT));
+    const followed = sprints.filter((sp) => calmAt(sp.start + sp.dur + afterHard(sp)));
     expect(followed.length).toBeGreaterThan(0);
-    for (const sp of followed) expect(slots.some((s) => Math.abs(s.start - (sp.start + sp.dur + AFTER_SPRINT)) < 1e-6)).toBe(true);
+    for (const sp of followed) expect(slots.some((s) => Math.abs(s.start - (sp.start + sp.dur + afterHard(sp))) < 1e-6)).toBe(true);
   });
   it("normal: after every second sprint (1st, 3rd …)", () => {
     const plan = makePlan("time", 60, "mod", 40);
     const slots = planSlots(plan, tech({ freq: "normal" }));
     const sprints = plan.segs.filter((s) => s.kind === "sprint");
     sprints.forEach((sp, k) => {
-      const at = slots.some((s) => Math.abs(s.start - (sp.start + sp.dur + AFTER_SPRINT)) < 1e-6);
-      const t = sp.start + sp.dur + AFTER_SPRINT;
+      const at = slots.some((s) => Math.abs(s.start - (sp.start + sp.dur + afterHard(sp))) < 1e-6);
+      const t = sp.start + sp.dur + afterHard(sp);
       const calm = plan.segs.find((x) => t >= x.start && t + SLOT_SEC <= x.start + x.dur && x.kind === "base");
       if (calm && k % 2 === 0) expect(at, `sprint ${k + 1}`).toBe(true);
     });
@@ -159,7 +159,11 @@ describe("Slot planner", () => {
     for (const [i, s] of plan.segs.entries()) if (s.kind === "base" && s.dur > 240) expect(slots.some((x) => x.seg === i)).toBe(true);
   });
   it("normal: at least one drill in workouts of 15 min or more", () => {
-    for (const int of INTS) for (const min of [15, 20, 30]) expect(planSlots(makePlan("time", min, int, 40), tech({ freq: "normal" })).length).toBeGreaterThan(0);
+    for (const int of INTS) for (const min of [15, 20, 30]) {
+      // 15 min hard: three minutes after the warm-up the intervals start, no time to settle in first
+      if (int === "hard" && min === 15) continue;
+      expect(planSlots(makePlan("time", min, int, 40), tech({ freq: "normal" })).length).toBeGreaterThan(0);
+    }
   });
   it("hard workouts: drills only in the steady parts, never between the intervals", () => {
     const plan = makePlan("time", 45, "hard", 40);
@@ -178,6 +182,25 @@ describe("Slot planner", () => {
         for (const o of slots) if (o !== sl) expect(o.start + o.dur <= pre + 1e-6 || o.start >= sl.start + sl.dur - 1e-6).toBe(true);
       }
     }
+  });
+  it("undisturbed rowing first: after the warm-up, after every sprint or interval and after a drill", () => {
+    for (const [name, plan] of plans) for (const freq of FREQS) {
+      const slots = planSlots(plan, tech({ freq }));
+      slots.forEach((sl, i) => {
+        const announced = sl.start - PREVIEW_SEC;
+        expect(sl.dur, name).toBe(60);
+        expect(announced - plan.warm, name).toBeGreaterThanOrEqual(settleStart(plan) - 1e-6);
+        expect(settleStart(plan)).toBeGreaterThanOrEqual(120);
+        for (const x of plan.segs) if (["sprint", "work"].includes(x.kind) && x.start < sl.start) expect(announced - x.start - x.dur, name).toBeGreaterThanOrEqual(settleAfter(x) - 1e-6);
+        if (i) expect(announced - slots[i - 1].start - slots[i - 1].dur, name).toBeGreaterThanOrEqual(120 - 1e-6);
+      });
+    }
+    expect(settleAfter({ name: "sprint" })).toBe(120);
+  });
+  it("arms only at a high rate, everything with more of the body at the calm rate of the segment", () => {
+    const at = (drill: DrillId) => drillTargets({ watt: 30, spm: 18 }, { slot: 0, id: "pick-drill", steps: [{ drill, strokes: 0 }], step: 0, strokes: 0, stepStrokes: 0, total: null, start: 0, end: 100, reminded: false }).spm;
+    expect(at("arms-only")).toBe(32);
+    for (const d of ["arms-body", "quarter-slide", "half-slide", "full-slide"] as const) expect(at(d)).toBe(18);
   });
   it("distance workouts: slots inside the main part", () => {
     const plan = makePlan("dist", 5000, "mod", 40);
@@ -262,10 +285,10 @@ describe("Drill engine", () => {
     const st = createTechState(slots, ["pick-drill", "reverse-pick"]);
     const ev: TechEvent[] = [];
     ev.push(...techTick(st, 0));
-    expect(ev).toEqual([{ type: "start", drill: "pick-drill" }, { type: "stage", n: 1, drill: "arms-only", strokes: 10 }]);
+    expect(ev).toEqual([{ type: "start", drill: "pick-drill" }, { type: "stage", n: 1, drill: "arms-only", strokes: 20 }]);
     const stages: [number, DrillId][] = [];
     for (let k = 1; k <= 60; k++) for (const e of techStroke(st, k * 3)) if (e.type === "stage") stages.push([k, e.drill]);
-    expect(stages).toEqual([[10, "arms-body"], [20, "quarter-slide"], [30, "half-slide"], [40, "full-slide"]]);
+    expect(stages).toEqual([[20, "arms-body"], [30, "quarter-slide"], [40, "half-slide"], [50, "full-slide"]]);
     expect(st.active).not.toBeNull();
     expect(drillTargets({ watt: 30, spm: 18 }, st.active)).toEqual({ watt: 30, spm: 18, power: false });
     expect(techTick(st, plan.warm)).toEqual([{ type: "end", drill: "pick-drill" }]);
@@ -294,7 +317,7 @@ describe("Drill engine", () => {
     const st = createTechState(slots, slots.map((s) => (s.steps ? (s.phase === "warm" ? "pick-drill" : "reverse-pick") : "ratio-1-2")));
     const pre = techPrefetch(en.technique, "drill", st);
     expect(pre).toContain(en.technique.drill.end());
-    expect(pre).toContain("Stage 1: arms only, 10 strokes! Legs flat, lean back slightly, arms only, nothing else!");
+    expect(pre).toContain("Stage 1: arms only, 20 strokes! Legs flat, lean back slightly, arms only, nothing else!");
     expect(pre).toContain(en.technique.drill.cues["ratio-1-2"].remind);
   });
 });
@@ -403,7 +426,7 @@ describe("Workout with technique drills (simulation)", () => {
     expect(bestKey).toBe("time|20|mod|tech");
     expect(game.s.key).toBe("time|20|mod|tech");
     const done = game.s.tech!.done;
-    expect(done.length).toBeGreaterThanOrEqual(3);
+    expect(done.length).toBeGreaterThanOrEqual(2);
     expect(recorded).toEqual(done.map((d) => d.id));
     expect(said.filter((x) => x.startsWith("Technique: ")).length).toBe(done.length);
     expect(said.filter((x) => x === en.technique.friendly.end()).length).toBe(done.length);
@@ -419,7 +442,7 @@ describe("Workout with technique drills (simulation)", () => {
 
   it("the coach boat rows alongside during drills, even at the hardest level", () => {
     const { game, drillPhases } = run(tech({ freq: "many" }), 1, 20, undefined, 3);
-    expect(game.s.tech!.done.length).toBeGreaterThanOrEqual(3);
+    expect(game.s.tech!.done.length).toBeGreaterThanOrEqual(2);
     expect([...drillPhases]).toEqual(["alongside"]);
     expect(game.s.opponent.level).toBe(3);
   });
@@ -430,7 +453,7 @@ describe("Workout with technique drills (simulation)", () => {
     expect(i).toBeGreaterThan(0);
     const stages = said.filter((x) => x.startsWith("Stage "));
     expect(stages.slice(0, 5).map((x) => x.split(":")[0])).toEqual(["Stage 1", "Stage 2", "Stage 3", "Stage 4", "Stage 5"]);
-    expect(stages[0]).toBe("Stage 1: arms only, 10 strokes. " + en.technique.friendly.cues["arms-only"].cue);
+    expect(stages[0]).toBe("Stage 1: arms only, 20 strokes. " + en.technique.friendly.cues["arms-only"].cue);
     // warm-up segment announcements are replaced by the drill
     expect(said.some((x) => x.startsWith("Warm-up. Nice and easy"))).toBe(false);
     expect(game.s.tech!.done.map((d) => d.id)).toEqual(["pick-drill", "reverse-pick"]);

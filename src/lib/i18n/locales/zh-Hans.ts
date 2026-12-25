@@ -1,6 +1,6 @@
 /** Simplified Chinese. */
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
-import type { Intensity, SegName, Segment } from '../../training/plan';
+import { byRate, type Intensity, type SegName, type Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
 import { cueTable, guideTable } from '../../technique/texts';
 import guide from '../drillGuide/zh-Hans';
@@ -34,7 +34,7 @@ const friendly: Phrases = {
   ready: () => '训练准备好了。第一桨开始计时。',
   go: (s: Segment) => `开始吧。${segName[s.name]}。`,
   seg: (s: Segment) => s.kind === 'warm' ? `热身。轻松划，桨频${s.spm}，大约${s.watt}瓦。` : s.kind === 'step' ? (s.n === 1 ? `测试开始。第1阶段。${s.watt}瓦。每分钟会加一点。` : `第${s.n}阶段。${s.watt}瓦。`)
-    : `${segName[s.name]}。桨频${s.spm}。功率${s.watt}瓦。`,
+    : `${byRate(s) ? '' : `${segName[s.name]}。`}桨频${s.spm}。功率${s.watt}瓦。`,
   testLow: (s: Segment) => [`坚持住！${s.watt}瓦。先别放弃。`, `顶住！腿用力蹬。${s.watt}瓦。`],
   testEnd: (w: number) => `测试结束。你的最大功率：${w}瓦。现在轻松划几分钟。`,
   sprintSoon: (s: Segment) => `5秒后冲刺。桨频${s.spm}。功率${s.watt}瓦。`,
@@ -67,8 +67,8 @@ const drill: Phrases = {
   go: (s: Segment) => s.kind === 'warm' ? '出发！轻松划，把肌肉热起来。' : `快，快，快！${segName[s.name]}！出发！`,
   seg: (s: Segment) => ({
     warm: `热身。桨频${s.spm}，大约${s.watt}瓦。轻松划，先别发力。`,
-    base: `匀速划！桨频${s.spm}！${s.watt}瓦！没有借口！`,
-    ramp: `递增！桨频${s.spm}！${s.watt}瓦！慢慢加上去！`,
+    base: `桨频${s.spm}！${s.watt}瓦！没有借口！`,
+    ramp: `桨频${s.spm}！${s.watt}瓦！慢慢加上去！`,
     work: `强度段！桨频${s.spm}！${s.watt}瓦！开始干活！`,
     sprint: `冲刺！桨频${s.spm}！${s.watt}瓦！拿出你的全部！`,
     rest: `恢复！桨频${s.spm}。喘口气，但别偷懒！`,
@@ -266,7 +266,7 @@ const technique: Messages['technique'] = {
   ui: {
     title: '技术',
     include: '加入技术练习',
-    includeNote: "在平稳阶段加入练习：每个练习开始前一分钟，教练会讲解做法、注意点和目的。然后你练习两分钟。",
+    includeNote: "在平稳阶段加入练习：每个练习开始前一分钟，教练会讲解做法、注意点和目的。然后你练习一分钟。",
     freq: { few: '少', normal: '正常', many: '多' },
     levels: { basic: '基础', advanced: '进阶' },
     optIn: '也包括闭眼和松开脚带的练习',
@@ -466,6 +466,7 @@ const zh: Messages = {
     sprintDone: '冲刺完成！',
     sprintMissed: '冲刺结束——下次多加点力！',
     segment: (label: string, w: number, spm: number) => `${label}：${w} W · ${spm} 桨/分钟`,
+    strokeRate: (spm: number) => `${spm} 桨/分钟`,
     connectionLost: '与划船机的连接已断开——正在重新连接…',
     /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
     testHrLost: '心率带已断开——体能测试已中止。请重新连接心率带并重新开始测试。',

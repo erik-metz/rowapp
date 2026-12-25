@@ -56,11 +56,11 @@ it is present – a normal chest strap keeps working unchanged.
 | Value | HealthKit | Note |
 |---|---|---|
 | Workout type | `HKWorkoutActivityType.rowing` + `HKMetadataKeyIndoorWorkout = true` | |
-| Distance | `distanceRowing` (iOS 18 / watchOS 11) | cumulative, m |
+| Distance | `distanceRowing` (iOS 18 / watchOS 11) | cumulative, m. Before watchOS 11: the total of an `HKWorkout` saved the old way, which Fitness shows too. Samples the iPhone adds to a saved workout are not shown |
 | Speed | `rowingSpeed` (iOS 18 / watchOS 11) | m/s, from the split |
 | Heart rate | `heartRate` | collected by the watch itself |
 | Active energy | `activeEnergyBurned` | ours, computed from watts (decision below); the watch estimate is not used |
-| **Power** | **no rowing type** | only `runningPower` and `cyclingPower` exist. Test whether `cyclingPower` samples on a rowing workout are accepted and shown; otherwise only metadata (`avg/max watts`, custom keys) that the Fitness app does not display |
+| **Power** | **no rowing type** | only `runningPower` and `cyclingPower` exist. The average is saved as workout metadata (`RowApp average power`), which the Fitness app does not display |
 | Stroke rate / count | no type | metadata only |
 
 Health Connect (Android) is better here: `ExerciseSessionRecord` with `EXERCISE_TYPE_ROWING_MACHINE`,
@@ -110,7 +110,7 @@ Health Connect (Android) is better here: `ExerciseSessionRecord` with `EXERCISE_
 
 - **kcal:** ours, computed from watts, is written to Health (not the watch estimate).
 - **Minimum versions:** iOS 18 / watchOS 10. watchOS 10 is the oldest with workout mirroring and the last for
-  Series 4/5; `distanceRowing` (watchOS 11) is only written when available.
+  Series 4/5; `distanceRowing` (watchOS 11) is only written when available, otherwise the total distance.
 
 ## Open
 

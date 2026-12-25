@@ -246,7 +246,7 @@ describe("Workout: drills measured, scored and stored (10.5)", () => {
   it("by need: rushed strokes bring rushed drills; each drill is measured, scored and gets one feedback sentence", () => {
     const { game, said } = row(tech({ select: "need" }), 1.1);
     const done = game.s.tech!.done;
-    expect(done.length).toBeGreaterThanOrEqual(3);
+    expect(done.length).toBeGreaterThanOrEqual(2);
     const rushedDrills = DRILLS.filter((d) => d.issues.includes("rushed")).map((d) => d.id);
     // after the first slot (no strokes yet to judge from) every drill works on the rushed recovery
     for (const d of done.slice(1)) expect(rushedDrills, d.id).toContain(d.id);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mainEnd, buildPlan, coachDistAt, coachTimeAtDist, makePlan, makeTestPlan, MOD_BASE, segAt, TEST_MAX_SPM, testSteps, type Intensity, type Plan } from "@/lib/training/plan";
 import { planLabel, runLabel, segLabel } from "@/lib/training/labels";
+import { segmentInfo } from "@/lib/ui/viewModel";
 import { makeFmt } from "@/lib/format";
 import de from "@/lib/i18n/locales/de";
 import en from "@/lib/i18n/locales/en";
@@ -12,7 +13,7 @@ const INTS: Intensity[] = ["easy", "mod", "hard"];
 /** The plan as the prototype stores it: German `label` instead of the language-neutral name fields. */
 const germanLabels = (plan: Plan) => ({
   ...plan,
-  segs: plan.segs.map(({ name: _n, part: _p, parts: _ps, ...s }) => ({ ...s, label: segLabel({ name: _n, part: _p, parts: _ps, n: s.n }, de) })),
+  segs: plan.segs.map(({ name: _n, part: _p, parts: _ps, ...s }) => ({ ...s, label: segLabel({ name: _n, part: _p, parts: _ps, n: s.n, spm: s.spm }, de) })),
 });
 
 describe("Step test – identical to the prototype (German labels)", () => {
@@ -89,6 +90,17 @@ describe("Plan generation – properties", () => {
     expect(sprints.map((s) => segLabel(s, en))).toEqual(sprints.map((_, i) => `Sprint ${i + 1}/${sprints.length}`));
     expect(sprints[0].watt).toBe(Math.round(40 * 1.2));
     expect(sprints[0].spm).toBe(26);
+  });
+  it("steady rowing is named by its stroke rate, and goes on as one phase while the rate stays the same", () => {
+    const p = makePlan("time", 30, "mod", 115), i = p.segs.findIndex((s) => s.name === "ramp" && s.spm === 20);
+    expect(segLabel(p.segs[i], de)).toBe("20 Schläge/min");
+    expect(p.segs[i + 1]).toMatchObject({ name: "base", spm: 20 });
+    const info = segmentInfo(p, p.segs[i].start + 10);
+    // ramp-up and steady at 20: what comes next is the higher rate
+    expect(info.next).toMatchObject({ name: "base", spm: 22 });
+    expect(info.nextIn).toBeCloseTo(info.next!.start - p.segs[i].start - 10);
+    expect(segLabel(info.next!, de)).toBe("22 Schläge/min");
+    expect(info.frac).toBeCloseTo(10 / (info.next!.start - p.segs[i].start));
   });
   it("short workouts (< 15 min): 3 min warm-up, 2 min cool-down, no ramp-up", () => {
     const p = buildPlan(600, "easy");

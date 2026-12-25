@@ -14,9 +14,9 @@ import type { Register } from "./frame";
 export default function FocusStage({ register }: { register: Register }) {
   const { m } = useI18n();
   const root = useRef<HTMLDivElement>(null);
-  // the segment kind as an attribute: CSS shows the heart rate only in the cool-down
+  // the segment kind as an attribute: CSS shows the heart rate in the whole cool-down, also during its reverse drill
   useEffect(() => register((f) => {
-    const el = root.current, kind = f.drill ? "drill" : f.info.seg.kind;
+    const el = root.current, kind = f.drill && f.info.seg.kind !== "cool" ? "drill" : f.info.seg.kind;
     if (el && el.dataset.kind !== kind) el.dataset.kind = kind;
   }), [register]);
   const noop = useCallback(() => {}, []);

@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /** Fake strap; with `companion` it also has the control characteristic of the RowApp companion app. */
 function fakeStrap(companion: boolean, status?: object) {
-  const log: string[] = [];
+  const log: string[] = [], sent: Record<string, unknown>[] = [];
   const pending: { resolve: () => void; reject: (e: Error) => void }[] = [];
   const state = { hold: false, inFlight: 0, overlap: false, disconnects: 0 };
   const control = {
     writeValue: (v: Uint8Array) => {
       if (state.inFlight) state.overlap = true;
-      log.push(JSON.parse(new TextDecoder().decode(v)).cmd);
+      sent.push(JSON.parse(new TextDecoder().decode(v)));
+      log.push(sent.at(-1)!.cmd as string);
       if (!state.hold) return Promise.resolve();
       state.inFlight++;
       return new Promise<void>((resolve, reject) => pending.push({
@@ -36,7 +37,7 @@ function fakeStrap(companion: boolean, status?: object) {
       }),
     },
   });
-  return { device, log, pending, state };
+  return { device, log, sent, pending, state };
 }
 
 async function connect(companion: boolean, status?: object) {
@@ -50,6 +51,22 @@ async function connect(companion: boolean, status?: object) {
 describe("Companion keepalive", () => {
   beforeEach(() => { vi.resetModules(); vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it("tells the app the distance for Apple Health: metres with every ping, metres and watts with the end", async () => {
+    const s = await connect(true);
+    let m: number | null = null;
+    s.hrHooks.metres = () => m;
+    await vi.advanceTimersByTimeAsync(s.KEEPALIVE_MS);
+    m = 123.4;
+    await vi.advanceTimersByTimeAsync(s.KEEPALIVE_MS);
+    await s.companionCommand("end", false, { m: 5000, w: 90 });
+    expect(s.sent).toEqual([{ cmd: "ping" }, { cmd: "ping", m: 123 }, { cmd: "end", m: 5000, w: 90 }]);
+    // an end that could not be delivered keeps its totals
+    s.device.dispatchEvent(new Event("gattserverdisconnected"));
+    await s.companionCommand("end", false, { m: 6000, w: 91 });
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(s.sent).toContainEqual({ cmd: "end", m: 6000, w: 91 });
+  });
 
   it("pings the companion app often enough that the heart rate never goes stale", async () => {
     const s = await connect(true);

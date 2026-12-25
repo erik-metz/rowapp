@@ -1,6 +1,6 @@
 /** English. This file defines the shape of every locale (`Messages`); the other locales must match it exactly. */
 import type { CoachTexts, IssueKey, Phrases } from '../../coach/phrases';
-import type { Intensity, SegName, Segment } from '../../training/plan';
+import { byRate, type Intensity, type SegName, type Segment } from '../../training/plan';
 import type { MetroMode } from '../../audio/metronome';
 import { cueTable, guideTable, type TechniqueTexts, type TechniqueVoice } from '../../technique/texts';
 import guide from '../drillGuide/en';
@@ -35,7 +35,7 @@ const friendly: Phrases = {
   ready: () => 'Workout ready. Your first stroke starts the clock.',
   go: (s: Segment) => `Let's go. ${segName[s.name]}.`,
   seg: (s: Segment) => s.kind === 'warm' ? `Warm-up. Nice and easy, stroke rate ${s.spm}, about ${s.watt} watts.` : s.kind === 'step' ? (s.n === 1 ? `The test begins. Step 1. ${s.watt} watts. It gets a little harder every minute.` : `Step ${s.n}. ${s.watt} watts.`)
-    : `${segName[s.name]}. Stroke rate ${s.spm}. Power ${s.watt} watts.`,
+    : `${byRate(s) ? '' : `${segName[s.name]}. `}Stroke rate ${s.spm}. Power ${s.watt} watts.`,
   testLow: (s: Segment) => [`Hold it! ${s.watt} watts. Don't give up yet.`, `Stay with it! Push hard with the legs. ${s.watt} watts.`],
   testEnd: (w: number) => `Test complete. Your maximum power: ${w} watts. Now row easy for a few minutes.`,
   sprintSoon: (s: Segment) => `Sprint in 5 seconds. Stroke rate ${s.spm}. Power ${s.watt} watts.`,
@@ -68,8 +68,8 @@ const drill: Phrases = {
   go: (s: Segment) => s.kind === 'warm' ? 'Move out! Easy rowing, get those muscles warm.' : `Go, go, go! ${segName[s.name]}! Move out!`,
   seg: (s: Segment) => ({
     warm: `Warm-up. Stroke rate ${s.spm}, about ${s.watt} watts. Nice and easy, no power yet.`,
-    base: `Steady state! Rate ${s.spm}! ${s.watt} watts! No excuses!`,
-    ramp: `Ramp-up! Rate ${s.spm}! ${s.watt} watts! Build into it!`,
+    base: `Rate ${s.spm}! ${s.watt} watts! No excuses!`,
+    ramp: `Rate ${s.spm}! ${s.watt} watts! Build into it!`,
     work: `Work interval! Rate ${s.spm}! ${s.watt} watts! Time to earn it!`,
     sprint: `Sprint! Rate ${s.spm}! ${s.watt} watts! Give it everything you've got!`,
     rest: `Recovery! Rate ${s.spm}. Breathe, but don't slack off!`,
@@ -267,7 +267,7 @@ const technique = {
   ui: {
     title: 'Technique',
     include: 'Include technique drills',
-    includeNote: "Drills in the calm phases: a minute before each one, the coach explains how it works, what to watch and what it is for. Then you row it for two minutes.",
+    includeNote: "Drills in the calm phases: a minute before each one, the coach explains how it works, what to watch and what it is for. Then you row it for one minute.",
     freq: { few: 'few', normal: 'normal', many: 'many' } as Record<Frequency, string>,
     levels: { basic: 'basic', advanced: 'advanced' } as Record<DrillLevel, string>,
     optIn: 'Also drills with eyes closed and feet out of the straps',
@@ -468,6 +468,8 @@ const en = {
     sprintDone: 'Sprint done!',
     sprintMissed: 'Sprint over – more pressure next time!',
     segment: (label: string, w: number, spm: number) => `${label}: ${w} W · ${spm} strokes/min`,
+    /** name of a steady phase */
+    strokeRate: (spm: number) => `${spm} strokes/min`,
     connectionLost: 'Connection to the rowing machine lost – reconnecting …',
     /** the heart-rate strap stayed lost during the step test: the test stops (also spoken) */
     testHrLost: 'Heart-rate strap lost – fitness test stopped. Reconnect the strap and start the test again.',

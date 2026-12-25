@@ -2,6 +2,9 @@
 
 Status: **10.1–10.5 implemented** (2026-12-15); 10.6 (programmes) open. Code: `src/lib/technique/` (catalog, slot planner, selector, engine, checks, settings, texts), texts in the `technique` section of every locale, library page `/technique`.
 
+**Update 2026-12-25:** drills are shorter again (one minute, 90 s at most) and wait for steady rowing after the warm-up
+and after hard segments, see [training load, section 4](../training-load.md). Lengths below are history.
+
 **Update 2026-12-22 (after a 10 km workout where drills came as one sentence and were over before they made sense):**
 every drill in the main part is announced and explained **a minute before it starts** (`PREVIEW_SEC`, event
 `preview`): how it is done (two or three sentences, `i18n/drillGuide/<locale>.ts`), what to watch (the reminder) and
